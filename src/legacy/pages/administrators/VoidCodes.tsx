@@ -1,7 +1,6 @@
 // @ts-nocheck
 import React, { useCallback, useEffect, useMemo, useState } from 'react'
 import { CheckCircle2, Clock, Copy, Hash, Loader2, RefreshCw, ShieldCheck, XCircle } from 'lucide-react'
-import { ListPageHeader } from '../../components/lists'
 import { useToast } from '../../contexts/toast'
 import { generateVoidCode, getVoidCodes } from '../../services/adminService'
 
@@ -70,9 +69,9 @@ function normalizeGeneratedCode(item: any): GeneratedVoidCode {
 }
 
 function formatDateTime(value?: string | null) {
-  if (!value) return 'Not available'
+  if (!value) return '—'
   const parsed = new Date(value)
-  if (Number.isNaN(parsed.getTime())) return 'Not available'
+  if (Number.isNaN(parsed.getTime())) return '—'
   return parsed.toLocaleString()
 }
 
@@ -127,10 +126,16 @@ function describeUsage(item: VoidCodeHistoryItem) {
   return `Used${reference}`
 }
 
-function statusClasses(status: VoidCodeHistoryItem['status']) {
-  if (status === 'USED') return 'border-emerald-200 bg-emerald-50 text-emerald-700'
-  if (status === 'EXPIRED') return 'border-rose-200 bg-rose-50 text-rose-700'
-  return 'border-sky-200 bg-sky-50 text-sky-700'
+function statusBadge(status: VoidCodeHistoryItem['status']) {
+  if (status === 'USED') return 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300'
+  if (status === 'EXPIRED') return 'border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950/40 dark:text-rose-300'
+  return 'border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-950/40 dark:text-sky-300'
+}
+
+function StatusIcon({ status }: { status: VoidCodeHistoryItem['status'] }) {
+  if (status === 'USED') return <CheckCircle2 size={13} />
+  if (status === 'EXPIRED') return <XCircle size={13} />
+  return <Clock size={13} />
 }
 
 export default function VoidCodes() {
@@ -232,108 +237,124 @@ export default function VoidCodes() {
     }
   }
 
+  const busy = loading || refreshing || generating
+
   return (
     <div className="space-y-6">
-      <ListPageHeader
-        icon={Hash}
-        title="Void Code Generator"
-        subtitle="Generate one-time 6-digit codes for job order edit unlocks and VOID actions. Each code expires automatically and can only be used once."
-        stats={[
-          { label: 'Active Codes', value: activeCount },
-          { label: 'Recent Codes', value: history.length },
-        ]}
-      />
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
-        <section className="rounded-2xl border border-slate-200/70 bg-white p-6 shadow-card">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-sky-200 bg-sky-50 px-3 py-1 text-xs font-semibold text-sky-700">
-                <ShieldCheck size={14} />
-                Server-enforced expiry and single use
-              </div>
-              <h2 className="mt-4 text-xl font-semibold text-slate-900">Generate a fresh code</h2>
-              <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500">
-                Use this for sensitive operations only. Once a code is used on a job order unlock or VOID action, it becomes invalid immediately.
-              </p>
+      {/* Page header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div>
+          <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+            <Hash size={14} />
+            Void Codes
+          </div>
+          <h1 className="mt-3 text-2xl font-semibold text-slate-900 dark:text-slate-100">Void Code Generator</h1>
+          <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
+            Generate one-time 6-digit codes for job order edit unlocks and VOID actions. Each code is single-use and expires automatically.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800">
+            <span className="text-slate-500 dark:text-slate-400">Active</span>
+            <span className="font-semibold text-slate-900 dark:text-slate-100">{activeCount}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => loadCodes({ refreshButton: true })}
+            disabled={busy}
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+          >
+            <RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} />
+            Refresh
+          </button>
+        </div>
+      </div>
+
+      {/* Generator + Code display */}
+      <div className="grid gap-6 lg:grid-cols-2">
+
+        {/* Generator */}
+        <section className="rounded-2xl border border-slate-200/70 bg-white p-6 shadow-card dark:border-slate-700 dark:bg-slate-800">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-50 text-sky-600 dark:bg-sky-500/10 dark:text-sky-300">
+              <ShieldCheck size={20} />
             </div>
-
-            <button
-              type="button"
-              onClick={() => { void loadCodes({ refreshButton: true }) }}
-              disabled={loading || refreshing}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 transition hover:border-slate-300 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <RefreshCw size={16} />
-              {refreshing ? 'Refreshing...' : 'Refresh'}
-            </button>
+            <div>
+              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Generate Code</h2>
+              <p className="text-sm text-slate-500 dark:text-slate-400">Set expiry and generate a one-time code.</p>
+            </div>
           </div>
 
-          <div className="mt-6 grid gap-4 md:grid-cols-[minmax(0,220px)_auto] md:items-end">
+          <div className="mt-6 space-y-4">
             <div>
-              <label htmlFor="void-code-expiry" className="block text-sm font-medium text-slate-700">
+              <label htmlFor="void-code-expiry" className="mb-2 block text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
                 Expires in (minutes)
               </label>
-              <input
-                id="void-code-expiry"
-                type="number"
-                min={MIN_EXPIRY_MINUTES}
-                max={MAX_EXPIRY_MINUTES}
-                step={1}
-                value={expiryMinutes}
-                onChange={event => setExpiryMinutes(Number(event.target.value))}
-                className="mt-2 w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-900 outline-none transition focus:border-bosch-blue focus:ring-2 focus:ring-bosch-blue/15"
-              />
-              <p className="mt-2 text-xs text-slate-500">Allowed range: 1 to 1440 minutes.</p>
+              <div className="flex gap-3">
+                <input
+                  id="void-code-expiry"
+                  type="number"
+                  min={MIN_EXPIRY_MINUTES}
+                  max={MAX_EXPIRY_MINUTES}
+                  step={1}
+                  value={expiryMinutes}
+                  onChange={e => setExpiryMinutes(Number(e.target.value))}
+                  disabled={generating}
+                  className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-900 outline-none transition focus:border-bosch-blue focus:ring-2 focus:ring-bosch-blue/15 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+                />
+                <button
+                  type="button"
+                  onClick={handleGenerate}
+                  disabled={generating}
+                  className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-bosch-blue px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-sky-500 disabled:cursor-not-allowed disabled:opacity-70"
+                >
+                  {generating ? <Loader2 size={16} className="animate-spin" /> : <Hash size={16} />}
+                  {generating ? 'Generating...' : 'Generate'}
+                </button>
+              </div>
+              <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">Range: 1 – 1440 minutes</p>
             </div>
 
-            <button
-              type="button"
-              onClick={handleGenerate}
-              disabled={generating}
-              className="inline-flex h-[50px] items-center justify-center gap-2 rounded-xl bg-bosch-blue px-5 text-sm font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-70"
-            >
-              {generating ? <Loader2 size={16} className="animate-spin" /> : <Hash size={16} />}
-              {generating ? 'Generating...' : 'Generate Code'}
-            </button>
-          </div>
-
-          <div className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-            A code is valid for one use only. If it expires or gets consumed by another user, it cannot be used again.
+            <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-800/50 dark:bg-amber-950/30 dark:text-amber-300">
+              Each code is valid for one use only. Once consumed or expired, it cannot be reused.
+            </div>
           </div>
         </section>
 
-        <section className="rounded-2xl border border-slate-200/70 bg-white p-6 shadow-card">
-          <div className="flex items-start justify-between gap-4">
+        {/* Latest code display */}
+        <section className="rounded-2xl border border-slate-200/70 bg-white p-6 shadow-card dark:border-slate-700 dark:bg-slate-800">
+          <div className="flex items-center justify-between gap-3">
             <div>
-              <div className="text-sm font-medium text-slate-500">Latest generated code</div>
-              <div className="mt-1 text-xs text-slate-400">This is the only place the full code is shown.</div>
+              <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Latest Code</h2>
+              <p className="text-sm text-slate-500 dark:text-slate-400">Full code shown here only once.</p>
             </div>
-            <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${statusClasses(latestStatus)}`}>
-              {latestStatus === 'USED' ? <CheckCircle2 size={14} /> : latestStatus === 'EXPIRED' ? <XCircle size={14} /> : <Clock size={14} />}
+            <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${statusBadge(latestStatus)}`}>
+              <StatusIcon status={latestStatus} />
               {latestStatus}
             </span>
           </div>
 
-          <div className="mt-6 rounded-2xl bg-slate-950 px-5 py-6 text-center text-white">
-            <div className="text-xs uppercase tracking-[0.3em] text-slate-400">6-digit code</div>
-            <div className="mt-3 font-mono text-4xl font-semibold tracking-[0.35em]">
-              {latestCode?.code || '------'}
+          <div className="mt-5 rounded-xl bg-slate-950 px-4 py-5 text-center dark:bg-slate-900/80">
+            <div className="text-[11px] uppercase tracking-[0.25em] text-slate-500">6-digit code</div>
+            <div className="mt-2 font-mono text-4xl font-bold tracking-[0.3em] text-white">
+              {latestCode?.code || '——————'}
             </div>
-            <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs text-slate-200">
-              <Clock size={13} />
-              {latestCode ? formatValidityText(latestCode.expiresAt, latestStatus) : 'Generate a code to start'}
+            <div className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs text-slate-300">
+              <Clock size={12} />
+              {latestCode ? formatValidityText(latestCode.expiresAt, latestStatus) : 'No code generated yet'}
             </div>
           </div>
 
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-              <div className="text-xs font-medium uppercase tracking-wide text-slate-400">Generated</div>
-              <div className="mt-1 text-sm font-semibold text-slate-800">{formatDateTime(latestCode?.generatedDateTime)}</div>
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 dark:border-slate-700 dark:bg-slate-900/40">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Generated</div>
+              <div className="mt-1 text-sm font-medium text-slate-800 dark:text-slate-200">{formatDateTime(latestCode?.generatedDateTime)}</div>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
-              <div className="text-xs font-medium uppercase tracking-wide text-slate-400">Expires</div>
-              <div className="mt-1 text-sm font-semibold text-slate-800">{formatDateTime(latestCode?.expiresAt)}</div>
+            <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 dark:border-slate-700 dark:bg-slate-900/40">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">Expires</div>
+              <div className="mt-1 text-sm font-medium text-slate-800 dark:text-slate-200">{formatDateTime(latestCode?.expiresAt)}</div>
             </div>
           </div>
 
@@ -341,70 +362,72 @@ export default function VoidCodes() {
             type="button"
             onClick={handleCopy}
             disabled={!latestCode?.code || copying}
-            className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-3 text-sm font-medium text-slate-700 transition hover:border-slate-300 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
           >
-            <Copy size={16} />
+            <Copy size={15} />
             {copying ? 'Copying...' : 'Copy Code'}
           </button>
         </section>
       </div>
 
-      <section className="rounded-2xl border border-slate-200/70 bg-white shadow-card">
-        <div className="flex items-center justify-between gap-4 border-b border-slate-100 px-6 py-4">
-          <div>
-            <h2 className="text-lg font-semibold text-slate-900">Recent code history</h2>
-            <p className="mt-1 text-sm text-slate-500">Full codes stay visible here for owner review, together with where each code was eventually used.</p>
-          </div>
+      {/* History */}
+      <section className="rounded-2xl border border-slate-200/70 bg-white shadow-card dark:border-slate-700 dark:bg-slate-800">
+        <div className="border-b border-slate-100 px-6 py-4 dark:border-slate-700">
+          <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Recent Code History</h2>
+          <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">Last 25 codes with full details and usage information.</p>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="min-w-full">
+          <table className="min-w-full text-sm">
             <thead>
-              <tr className="border-b border-slate-100 bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <tr className="border-b border-slate-100 bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500 dark:border-slate-700 dark:bg-slate-900/40 dark:text-slate-400">
                 <th className="px-6 py-3">Code</th>
                 <th className="px-6 py-3">Status</th>
                 <th className="px-6 py-3">Generated</th>
                 <th className="px-6 py-3">Expires</th>
-                <th className="px-6 py-3">Used On</th>
+                <th className="px-6 py-3">Usage</th>
               </tr>
             </thead>
             <tbody>
               {loading && history.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-6 py-12 text-center text-sm text-slate-500">
+                  <td colSpan={5} className="px-6 py-12 text-center text-sm text-slate-400 dark:text-slate-500">
+                    <Loader2 size={18} className="mx-auto mb-2 animate-spin" />
                     Loading code history...
                   </td>
                 </tr>
               ) : history.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-6 py-12 text-center text-sm text-slate-500">
+                  <td colSpan={5} className="px-6 py-12 text-center text-sm text-slate-400 dark:text-slate-500">
                     No codes generated yet.
                   </td>
                 </tr>
               ) : history.map(item => (
-                <tr key={item.id} className="border-b border-slate-100 last:border-b-0 hover:bg-slate-50/70">
-                  <td className="px-6 py-4 align-top">
-                    <div className="font-mono text-lg font-semibold tracking-[0.25em] text-slate-900">{item.code?.trim() || item.maskedCode}</div>
-                    <div className="mt-1 text-xs text-slate-400">
-                      Generated by {item.generatedByName?.trim() || `User #${item.generatedById || 0}`}
+                <tr key={item.id} className="border-b border-slate-100 last:border-0 hover:bg-slate-50/70 dark:border-slate-700/60 dark:hover:bg-slate-700/20">
+                  <td className="px-6 py-4 align-middle">
+                    <div className="font-mono text-base font-semibold tracking-[0.2em] text-slate-900 dark:text-slate-100">
+                      {item.code?.trim() || item.maskedCode}
+                    </div>
+                    <div className="mt-0.5 text-xs text-slate-400 dark:text-slate-500">
+                      by {item.generatedByName?.trim() || `User #${item.generatedById || 0}`}
                     </div>
                   </td>
-                  <td className="px-6 py-4 align-top">
-                    <span className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold ${statusClasses(item.status)}`}>
-                      {item.status === 'USED' ? <CheckCircle2 size={14} /> : item.status === 'EXPIRED' ? <XCircle size={14} /> : <Clock size={14} />}
+                  <td className="px-6 py-4 align-middle">
+                    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${statusBadge(item.status)}`}>
+                      <StatusIcon status={item.status} />
                       {item.status}
                     </span>
-                    <div className="mt-2 text-xs text-slate-400">{formatValidityText(item.expiresAt, item.status)}</div>
+                    <div className="mt-1.5 text-xs text-slate-400 dark:text-slate-500">{formatValidityText(item.expiresAt, item.status)}</div>
                   </td>
-                  <td className="px-6 py-4 align-top text-sm text-slate-600">{formatDateTime(item.generatedDateTime)}</td>
-                  <td className="px-6 py-4 align-top text-sm text-slate-600">{formatDateTime(item.expiresAt)}</td>
-                  <td className="px-6 py-4 align-top">
-                    <div className="text-sm font-medium text-slate-700">{describeUsage(item)}</div>
-                    <div className="mt-1 text-xs text-slate-400">
+                  <td className="px-6 py-4 align-middle text-sm text-slate-600 dark:text-slate-300">{formatDateTime(item.generatedDateTime)}</td>
+                  <td className="px-6 py-4 align-middle text-sm text-slate-600 dark:text-slate-300">{formatDateTime(item.expiresAt)}</td>
+                  <td className="px-6 py-4 align-middle">
+                    <div className="text-sm font-medium text-slate-700 dark:text-slate-200">{describeUsage(item)}</div>
+                    <div className="mt-0.5 text-xs text-slate-400 dark:text-slate-500">
                       {item.usedDateTime
-                        ? `Used by ${item.usedByName?.trim() || (item.usedById ? `User #${item.usedById}` : 'Unknown user')} at ${formatDateTime(item.usedDateTime)}`
+                        ? `by ${item.usedByName?.trim() || (item.usedById ? `User #${item.usedById}` : 'Unknown')} · ${formatDateTime(item.usedDateTime)}`
                         : item.status === 'ACTIVE'
-                          ? 'Not used yet'
+                          ? 'Not yet used'
                           : 'Never used'}
                     </div>
                   </td>

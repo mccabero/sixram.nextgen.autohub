@@ -1,11 +1,12 @@
 // @ts-nocheck
 import React, { useState, useEffect } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
-import { Sliders, Search, Hash, Tag, FileText } from 'lucide-react'
+import { Sliders, Hash, Tag, FileText, Layers } from 'lucide-react'
 import { useToast } from '../../contexts/toast'
 import configService from '../../services/configService'
 import { useAuth } from '../../auth/useAuth'
 import getCurrentUserId from '../../auth/getCurrentUserId'
+import SearchableSelect from '../../components/ui/SearchableSelect'
 
 export default function ManageParameters(){
   const params = useParams()
@@ -20,9 +21,6 @@ export default function ManageParameters(){
   const [form, setForm] = useState({ group: '', code: '', name: '', sortOrder: 0, numericData: 0, otherData: '', description: '' })
   const [errors, setErrors] = useState<{ group?: string; name?: string; code?: string; description?: string }>({})
   const [groups, setGroups] = useState<any[]>([])
-  const [groupFilter, setGroupFilter] = useState('')
-  const [showGroupDropdown, setShowGroupDropdown] = useState(false)
-  const [groupDisplay, setGroupDisplay] = useState('')
 
   useEffect(()=>{
     if (!id || isAdd) return
@@ -55,11 +53,6 @@ export default function ManageParameters(){
     return ()=>{ mounted = false }
   },[])
 
-  useEffect(()=>{
-    const match = groups.find(g => String(g.id) === String(form.group) || String(g.name) === String(form.group))
-    setGroupDisplay(match ? (match.name ?? '') : '')
-  },[groups, form.group])
-
   function updateField(key: string, value: any){ setForm(f=> ({ ...f, [key]: value})); setErrors(e=> ({ ...e, [key]: '' })) }
 
   function validate(){
@@ -83,7 +76,8 @@ export default function ManageParameters(){
         otherData: form.otherData,
         description: form.description,
       }
-      if (groupDisplay) body.group = groupDisplay
+      const groupMatch = groups.find(g => String(g.id) === String(form.group))
+      if (groupMatch) body.group = groupMatch.name
       else if (form.group) body.group = form.group
       if (form.group && !Number.isNaN(Number(form.group))) body.parameterGroupId = Number(form.group)
       if (isAdd && typeof currentUserId === 'number') body.createdById = currentUserId
@@ -110,27 +104,17 @@ export default function ManageParameters(){
             </div>
             <div className="p-4 grid grid-cols-1 gap-4">
 
-              <div className="relative">
+              <div>
                 <label className="block text-sm font-medium text-slate-700">Parameter Group <span className="text-rose-600">*</span></label>
-                <div className={`mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2${errors.group ? ' border-rose-400' : ''}`}>
-                  <Search className="text-slate-400 shrink-0" size={16} />
-                  <input
-                    value={groupFilter || groupDisplay}
-                    onChange={e=>{ setGroupFilter(e.target.value); setGroupDisplay(''); updateField('group', ''); setShowGroupDropdown(true) }}
-                    onFocus={()=>{ setShowGroupDropdown(true); setGroupFilter(groupDisplay || groupFilter) }}
-                    onBlur={()=>{ setTimeout(()=> setShowGroupDropdown(false), 150) }}
-                    placeholder="Search group"
-                    className="w-full bg-transparent outline-none text-sm"
-                  />
-                </div>
-                {showGroupDropdown && (
-                  <div className="absolute z-20 mt-1 w-full max-h-40 overflow-auto bg-white border rounded shadow-sm">
-                    {groups.filter(g => (g.name||'').toLowerCase().includes((groupFilter||groupDisplay).toLowerCase())).map(g => (
-                      <div key={g.id} onMouseDown={() => { updateField('group', String(g.id)); setGroupDisplay(g.name); setGroupFilter(''); setShowGroupDropdown(false) }} className="px-3 py-2 cursor-pointer hover:bg-slate-50 text-sm text-slate-700">{g.name}{g.code ? (' (' + g.code + ')') : ''}</div>
-                    ))}
-                    {groups.filter(g => (g.name||'').toLowerCase().includes((groupFilter||groupDisplay).toLowerCase())).length === 0 && <div className="p-3 text-sm text-slate-500">No groups</div>}
-                  </div>
-                )}
+                <SearchableSelect
+                  options={groups.map(g => ({ value: String(g.id), label: g.name + (g.code ? ` (${g.code})` : '') }))}
+                  value={form.group}
+                  onChange={v => updateField('group', v)}
+                  placeholder="Select parameter group"
+                  icon={<Layers size={16} />}
+                  hasError={!!errors.group}
+                  noResultsText="No groups"
+                />
                 {errors.group && <div className="text-rose-600 text-sm mt-1">{errors.group}</div>}
               </div>
 

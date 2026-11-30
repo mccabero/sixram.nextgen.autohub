@@ -1,8 +1,19 @@
 // @ts-nocheck
 import React, { useEffect, useMemo, useState } from 'react'
-import { FileText, ShieldCheck, Save, Loader2, RefreshCw } from 'lucide-react'
+import { FileText, ShieldCheck, Save, Loader2, RefreshCw, ChevronDown } from 'lucide-react'
 import { useToast } from '../../contexts/toast'
 import { getLoginSettings, updateLoginSettings } from '../../services/adminService'
+import HtmlEditor from '../../components/ui/HtmlEditor'
+
+function ensureHtml(text: string): string {
+  if (!text) return ''
+  if (/<[a-z][\s\S]*>/i.test(text)) return text
+  return text
+    .split('\n')
+    .map(line => line.trim() ? `<p>${line}</p>` : '')
+    .filter(Boolean)
+    .join('') || `<p>${text}</p>`
+}
 
 type LegalContentState = {
   termsAndConditions: string
@@ -21,6 +32,8 @@ export default function ManageLegalPages() {
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [termsExpanded, setTermsExpanded] = useState(true)
+  const [privacyExpanded, setPrivacyExpanded] = useState(true)
 
   async function loadContent(showRefreshState = false) {
     if (showRefreshState) setRefreshing(true)
@@ -29,8 +42,8 @@ export default function ManageLegalPages() {
     try {
       const data: any = await getLoginSettings()
       const nextState = {
-        termsAndConditions: String(data?.termsAndConditions ?? ''),
-        privacyPolicy: String(data?.privacyPolicy ?? ''),
+        termsAndConditions: ensureHtml(String(data?.termsAndConditions ?? '')),
+        privacyPolicy: ensureHtml(String(data?.privacyPolicy ?? '')),
       }
       setContent(nextState)
       setSavedContent(nextState)
@@ -112,45 +125,69 @@ export default function ManageLegalPages() {
         </div>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-2">
-        <section className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-card dark:border-slate-700 dark:bg-slate-800">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-sky-50 text-sky-600 dark:bg-sky-500/10 dark:text-sky-300">
+      <div className="grid gap-6">
+        <section className="rounded-2xl border border-slate-200/70 bg-white shadow-card dark:border-slate-700 dark:bg-slate-800">
+          <button
+            type="button"
+            onClick={() => setTermsExpanded(prev => !prev)}
+            className="flex w-full items-center gap-3 p-5 text-left"
+          >
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-600 dark:bg-sky-500/10 dark:text-sky-300">
               <FileText size={20} />
             </div>
-            <div>
+            <div className="flex-1">
               <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Terms & Conditions</h2>
               <p className="text-sm text-slate-500 dark:text-slate-400">Shown when the login page terms link is clicked.</p>
             </div>
-          </div>
+            <ChevronDown
+              size={18}
+              className={`shrink-0 text-slate-400 transition-transform duration-200 ${termsExpanded ? 'rotate-180' : ''}`}
+            />
+          </button>
 
-          <textarea
-            value={content.termsAndConditions}
-            onChange={e => setContent(prev => ({ ...prev, termsAndConditions: e.target.value }))}
-            placeholder="Enter your Terms & Conditions content here"
-            disabled={busy}
-            className="mt-5 min-h-[420px] w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-bosch-blue focus:ring-2 focus:ring-bosch-blue/15 disabled:cursor-not-allowed disabled:opacity-70 dark:border-slate-700 dark:bg-slate-900/30 dark:text-slate-100"
-          />
+          {termsExpanded && (
+            <div className="px-5 pb-5">
+              <HtmlEditor
+                value={content.termsAndConditions}
+                onChange={html => setContent(prev => ({ ...prev, termsAndConditions: html }))}
+                placeholder="Enter your Terms & Conditions content here..."
+                disabled={busy}
+                minHeight={420}
+              />
+            </div>
+          )}
         </section>
 
-        <section className="rounded-2xl border border-slate-200/70 bg-white p-5 shadow-card dark:border-slate-700 dark:bg-slate-800">
-          <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300">
+        <section className="rounded-2xl border border-slate-200/70 bg-white shadow-card dark:border-slate-700 dark:bg-slate-800">
+          <button
+            type="button"
+            onClick={() => setPrivacyExpanded(prev => !prev)}
+            className="flex w-full items-center gap-3 p-5 text-left"
+          >
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600 dark:bg-violet-500/10 dark:text-violet-300">
               <ShieldCheck size={20} />
             </div>
-            <div>
+            <div className="flex-1">
               <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">Privacy Policy</h2>
               <p className="text-sm text-slate-500 dark:text-slate-400">Shown when the login page privacy link is clicked.</p>
             </div>
-          </div>
+            <ChevronDown
+              size={18}
+              className={`shrink-0 text-slate-400 transition-transform duration-200 ${privacyExpanded ? 'rotate-180' : ''}`}
+            />
+          </button>
 
-          <textarea
-            value={content.privacyPolicy}
-            onChange={e => setContent(prev => ({ ...prev, privacyPolicy: e.target.value }))}
-            placeholder="Enter your Privacy Policy content here"
-            disabled={busy}
-            className="mt-5 min-h-[420px] w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-bosch-blue focus:ring-2 focus:ring-bosch-blue/15 disabled:cursor-not-allowed disabled:opacity-70 dark:border-slate-700 dark:bg-slate-900/30 dark:text-slate-100"
-          />
+          {privacyExpanded && (
+            <div className="px-5 pb-5">
+              <HtmlEditor
+                value={content.privacyPolicy}
+                onChange={html => setContent(prev => ({ ...prev, privacyPolicy: html }))}
+                placeholder="Enter your Privacy Policy content here..."
+                disabled={busy}
+                minHeight={420}
+              />
+            </div>
+          )}
         </section>
       </div>
     </div>

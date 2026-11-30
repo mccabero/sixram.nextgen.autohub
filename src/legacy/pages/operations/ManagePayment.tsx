@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
   Calendar,
+  ChevronDown,
   CreditCard,
   DollarSign,
   Hash,
@@ -217,65 +218,76 @@ function SearchableSelect({
 }) {
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const containerRef = useRef<HTMLDivElement>(null)
   const selected = options.find(option => option.value === value)
   const filtered = query.trim()
     ? options.filter(option => option.label.toLowerCase().includes(query.toLowerCase()))
     : options
 
+  function handleOpen() {
+    setQuery('')
+    setOpen(true)
+    setTimeout(() => searchRef.current?.focus(), 10)
+  }
+
+  useEffect(() => {
+    if (!open) return
+    function handler(e: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false); setQuery('')
+      }
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [open])
+
   return (
-    <div className="relative w-full">
-      <div className="mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2">
+    <div ref={containerRef} className="relative w-full">
+      <div
+        onClick={handleOpen}
+        className="mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2 cursor-pointer hover:border-slate-400 transition-colors"
+      >
         <Search className="text-slate-400 shrink-0" size={16} />
-        <input
-          type="text"
-          value={open ? query : (selected?.label ?? '')}
-          onChange={e => {
-            setQuery(e.target.value)
-            setOpen(true)
-          }}
-          onFocus={() => {
-            setQuery('')
-            setOpen(true)
-          }}
-          onBlur={() => setTimeout(() => setOpen(false), 150)}
-          placeholder={placeholder}
-          className="w-full bg-transparent outline-none text-sm"
-        />
+        <span className={`flex-1 text-sm truncate ${selected?.label ? 'text-slate-800' : 'text-slate-400'}`}>
+          {selected?.label || placeholder}
+        </span>
         {value && onClear && (
           <button
             type="button"
-            onMouseDown={e => {
-              e.preventDefault()
-              onClear()
-              setQuery('')
-              setOpen(false)
-            }}
+            onMouseDown={e => { e.stopPropagation(); e.preventDefault(); onClear(); setQuery(''); setOpen(false) }}
             className="text-slate-400 hover:text-slate-600 shrink-0"
           >
             <X size={14} />
           </button>
         )}
+        <ChevronDown size={14} className={`shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
       </div>
 
       {open && (
-        <div className="absolute left-0 right-0 top-full mt-1 bg-white border rounded shadow z-50 max-h-64 overflow-y-auto">
-          {filtered.length === 0 ? (
-            <div className="px-3 py-2 text-sm text-slate-400">No results</div>
-          ) : filtered.map(option => (
-            <button
-              key={option.value}
-              type="button"
-              onMouseDown={e => {
-                e.preventDefault()
-                onChange(option.value)
-                setQuery('')
-                setOpen(false)
-              }}
-              className={`w-full px-3 py-2 text-left hover:bg-slate-50 text-sm ${option.value === value ? 'bg-blue-50 font-medium' : ''}`}
-            >
-              {option.label}
-            </button>
-          ))}
+        <div className="absolute left-0 right-0 top-full mt-1 bg-white border rounded shadow z-50">
+          <div className="flex items-center gap-2 px-3 py-2 border-b border-slate-100">
+            <Search size={14} className="text-slate-400 shrink-0" />
+            <input ref={searchRef} type="text" value={query}
+              onChange={e => setQuery(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Escape') { setOpen(false); setQuery('') } }}
+              onBlur={() => setTimeout(() => { setOpen(false); setQuery('') }, 150)}
+              placeholder="Search…" className="flex-1 text-sm bg-transparent outline-none" />
+          </div>
+          <div className="max-h-56 overflow-y-auto">
+            {filtered.length === 0 ? (
+              <div className="px-3 py-2 text-sm text-slate-400">No results</div>
+            ) : filtered.map(option => (
+              <button
+                key={option.value}
+                type="button"
+                onMouseDown={e => { e.preventDefault(); onChange(option.value); setQuery(''); setOpen(false) }}
+                className={`w-full px-3 py-2 text-left hover:bg-slate-50 text-sm ${option.value === value ? 'bg-blue-50 font-medium' : ''}`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
         </div>
       )}
     </div>

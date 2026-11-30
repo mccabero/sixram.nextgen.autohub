@@ -48,10 +48,15 @@ export default function PrivacyPolicy() {
                 <Loader2 size={16} className="animate-spin" />
                 Loading privacy policy...
               </div>
+            ) : content ? (
+              <div
+                className="legal-html-content text-sm leading-7 text-slate-700 dark:text-slate-300"
+                dangerouslySetInnerHTML={{ __html: content }}
+              />
             ) : (
-              <div className="whitespace-pre-wrap text-sm leading-7 text-slate-700 dark:text-slate-300">
-                {content || 'Privacy Policy content has not been published yet.'}
-              </div>
+              <p className="text-sm text-slate-500 dark:text-slate-400">
+                Privacy Policy content has not been published yet.
+              </p>
             )}
           </div>
         </div>

@@ -14,6 +14,7 @@ import {
   testHikvisionSnapshotSettings,
 } from '../../services/adminService'
 import { useCanDeletePermission } from '../../hooks/useCanDeletePermission'
+import { useEffectivePermissionKey } from '../../hooks/useEffectivePermissionKey'
 
 type LoginSettingsState = {
   companyName: string
@@ -86,6 +87,7 @@ export default function ManageSettings() {
   const [testingSnapshot, setTestingSnapshot] = useState(false)
   const [testSnapshotUrl, setTestSnapshotUrl] = useState('')
   const canDelete = useCanDeletePermission()
+  const canViewCameraEvents = useEffectivePermissionKey('page.administrator.camera_events.view')
 
   async function loadSettings(showRefreshState = false) {
     if (showRefreshState) setRefreshing(true)
@@ -311,33 +313,30 @@ export default function ManageSettings() {
           </div>
           <h1 className="mt-3 text-2xl font-semibold text-slate-900 dark:text-slate-100">Manage Settings</h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-500 dark:text-slate-400">
-            Configure the login page background and logo. Uploaded images are stored in Vercel Blob and apply automatically on the login screen.
+            Recommended: wide image for the background, transparent PNG or WebP for the logo, a short company name for the sign-in card, and enable the IsChangan switch only when your team uses it.
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => loadSettings(true)}
-          disabled={busy}
-          className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
-        >
-          <RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} />
-          Refresh
-        </button>
-      </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={() => loadSettings(true)}
+            disabled={busy}
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+          >
+            <RefreshCw size={16} className={refreshing ? 'animate-spin' : ''} />
+            Refresh
+          </button>
 
-      <div className="rounded-2xl border border-slate-200/70 bg-white p-4 shadow-card dark:border-slate-700 dark:bg-slate-800">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <div className="text-sm font-semibold text-slate-900 dark:text-slate-100">Login page assets</div>
-            <div className="text-sm text-slate-500 dark:text-slate-400">
-              Recommended: wide image for the background, transparent PNG or WebP for the logo, a short company name for the sign-in card, and enable the IsChangan switch only when your team uses it.
-            </div>
-          </div>
-          <div className="inline-flex items-center gap-2 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600 dark:bg-slate-700/60 dark:text-slate-300">
-            <Monitor size={14} />
-            Updates are visible on the next visit to the login page
-          </div>
+          <button
+            type="button"
+            onClick={handleSaveSettings}
+            disabled={!canSaveSettings}
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-amber-500 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {savingSettings ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
+            Save Settings
+          </button>
         </div>
       </div>
 
@@ -400,7 +399,7 @@ export default function ManageSettings() {
               </div>
             </div>
 
-            {!settings.showIsChanganOption && (
+            {!settings.showIsChanganOption && canViewCameraEvents && (
               <>
                 <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-4 dark:border-slate-700 dark:bg-slate-900/30">
                   <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
@@ -451,90 +450,83 @@ export default function ManageSettings() {
                       </button>
                     </div>
 
-                    <div className="grid gap-3 lg:grid-cols-4">
-                      <div>
-                        <label className="mb-2 block text-xs font-medium uppercase text-slate-500 dark:text-slate-400">Camera IP</label>
-                        <input
-                          type="text"
-                          value={cameraSettings.cameraIp}
-                          onChange={e => setCameraSettings(prev => ({ ...prev, cameraIp: e.target.value }))}
-                          placeholder="192.168.254.64"
-                          disabled={savingSettings}
-                          className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-900 outline-none focus:border-amber-400 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                        />
-                      </div>
+                    {cameraSettings.snapshotCaptureEnabled && (
+                      <>
+                        <div className="grid gap-3 lg:grid-cols-4">
+                          <div>
+                            <label className="mb-2 block text-xs font-medium uppercase text-slate-500 dark:text-slate-400">Camera IP</label>
+                            <input
+                              type="text"
+                              value={cameraSettings.cameraIp}
+                              onChange={e => setCameraSettings(prev => ({ ...prev, cameraIp: e.target.value }))}
+                              placeholder="192.168.254.64"
+                              disabled={savingSettings}
+                              className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-900 outline-none focus:border-amber-400 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                            />
+                          </div>
 
-                      <div>
-                        <label className="mb-2 block text-xs font-medium uppercase text-slate-500 dark:text-slate-400">Username</label>
-                        <input
-                          type="text"
-                          value={cameraSettings.username}
-                          onChange={e => setCameraSettings(prev => ({ ...prev, username: e.target.value }))}
-                          disabled={savingSettings}
-                          className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-900 outline-none focus:border-amber-400 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                        />
-                      </div>
+                          <div>
+                            <label className="mb-2 block text-xs font-medium uppercase text-slate-500 dark:text-slate-400">Username</label>
+                            <input
+                              type="text"
+                              value={cameraSettings.username}
+                              onChange={e => setCameraSettings(prev => ({ ...prev, username: e.target.value }))}
+                              disabled={savingSettings}
+                              className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-900 outline-none focus:border-amber-400 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                            />
+                          </div>
 
-                      <div>
-                        <label className="mb-2 block text-xs font-medium uppercase text-slate-500 dark:text-slate-400">
-                          Password{cameraSettings.passwordConfigured ? ' saved' : ''}
-                        </label>
-                        <input
-                          type="password"
-                          value={cameraSettings.password}
-                          onChange={e => setCameraSettings(prev => ({ ...prev, password: e.target.value }))}
-                          placeholder={cameraSettings.passwordConfigured ? 'Leave blank to keep' : 'Camera password'}
-                          disabled={savingSettings}
-                          className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-900 outline-none focus:border-amber-400 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                        />
-                      </div>
+                          <div>
+                            <label className="mb-2 block text-xs font-medium uppercase text-slate-500 dark:text-slate-400">
+                              Password{cameraSettings.passwordConfigured ? ' saved' : ''}
+                            </label>
+                            <input
+                              type="password"
+                              value={cameraSettings.password}
+                              onChange={e => setCameraSettings(prev => ({ ...prev, password: e.target.value }))}
+                              placeholder={cameraSettings.passwordConfigured ? 'Leave blank to keep' : 'Camera password'}
+                              disabled={savingSettings}
+                              className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-900 outline-none focus:border-amber-400 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                            />
+                          </div>
 
-                      <div>
-                        <label className="mb-2 block text-xs font-medium uppercase text-slate-500 dark:text-slate-400">Channel</label>
-                        <input
-                          type="text"
-                          value={cameraSettings.snapshotChannel}
-                          onChange={e => setCameraSettings(prev => ({ ...prev, snapshotChannel: e.target.value }))}
-                          disabled={savingSettings}
-                          className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-900 outline-none focus:border-amber-400 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
-                        />
-                      </div>
-                    </div>
+                          <div>
+                            <label className="mb-2 block text-xs font-medium uppercase text-slate-500 dark:text-slate-400">Channel</label>
+                            <input
+                              type="text"
+                              value={cameraSettings.snapshotChannel}
+                              onChange={e => setCameraSettings(prev => ({ ...prev, snapshotChannel: e.target.value }))}
+                              disabled={savingSettings}
+                              className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-900 outline-none focus:border-amber-400 disabled:cursor-not-allowed disabled:opacity-60 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                            />
+                          </div>
+                        </div>
 
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                      <button
-                        type="button"
-                        onClick={handleTestSnapshot}
-                        disabled={busy || !cameraSettings.cameraIp.trim() || !cameraSettings.username.trim()}
-                        className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
-                      >
-                        {testingSnapshot ? <Loader2 size={16} className="animate-spin" /> : <Camera size={16} />}
-                        {testingSnapshot ? 'Testing...' : 'Test Snapshot'}
-                      </button>
+                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                          <button
+                            type="button"
+                            onClick={handleTestSnapshot}
+                            disabled={busy || !cameraSettings.cameraIp.trim() || !cameraSettings.username.trim()}
+                            className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
+                          >
+                            {testingSnapshot ? <Loader2 size={16} className="animate-spin" /> : <Camera size={16} />}
+                            {testingSnapshot ? 'Testing...' : 'Test Snapshot'}
+                          </button>
 
-                      {testSnapshotUrl && (
-                        <a href={testSnapshotUrl} target="_blank" rel="noreferrer" className="block h-20 w-32 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-900">
-                          <img src={testSnapshotUrl} alt="Hikvision test snapshot" className="h-full w-full object-cover" />
-                        </a>
-                      )}
-                    </div>
+                          {testSnapshotUrl && (
+                            <a href={testSnapshotUrl} target="_blank" rel="noreferrer" className="block h-20 w-32 overflow-hidden rounded-lg border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-900">
+                              <img src={testSnapshotUrl} alt="Hikvision test snapshot" className="h-full w-full object-cover" />
+                            </a>
+                          )}
+                        </div>
+                      </>
+                    )}
                   </div>
                 </div>
               </>
             )}
           </div>
 
-          <div className="lg:self-start lg:pt-[30px]">
-            <button
-              type="button"
-              onClick={handleSaveSettings}
-              disabled={!canSaveSettings}
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-lg bg-amber-500 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-600 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Save size={16} />
-              Save Settings
-            </button>
-          </div>
         </div>
       </section>
 

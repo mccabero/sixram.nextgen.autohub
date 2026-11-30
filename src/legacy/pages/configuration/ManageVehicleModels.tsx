@@ -7,6 +7,7 @@ import configService from '../../services/configService'
 import { useAuth } from '../../auth/useAuth'
 import getCurrentUserId from '../../auth/getCurrentUserId'
 import VehicleModelApplicableProductsTable from '../../components/tables/VehicleModelApplicableProductsTable'
+import SearchableSelect from '../../components/ui/SearchableSelect'
 
 const TABS = ['General Information', 'Applicable Products']
 
@@ -25,19 +26,8 @@ export default function ManageVehicleModels(){
   const [activeTab, setActiveTab] = useState(0)
   const [errors, setErrors] = useState<{ name?: string; description?: string }>({})
   const [vehicleMakes, setVehicleMakes] = useState<any[]>([])
-  const [makeFilter, setMakeFilter] = useState('')
-  const [showMakeDropdown, setShowMakeDropdown] = useState(false)
-  const [makeDisplay, setMakeDisplay] = useState('')
-
   const [bodyTypes, setBodyTypes] = useState<any[]>([])
-  const [bodyFilter, setBodyFilter] = useState('')
-  const [showBodyDropdown, setShowBodyDropdown] = useState(false)
-  const [bodyDisplay, setBodyDisplay] = useState('')
-
   const [classifications, setClassifications] = useState<any[]>([])
-  const [classFilter, setClassFilter] = useState('')
-  const [showClassDropdown, setShowClassDropdown] = useState(false)
-  const [classDisplay, setClassDisplay] = useState('')
 
   useEffect(()=>{
     if (!id || isAdd) return
@@ -46,10 +36,10 @@ export default function ManageVehicleModels(){
         const data: any = await configService.getVehicleModel(id as string)
         if (data) setForm({
           name: data.name ?? '',
-          vehicleMake: data.vehicleMakeId ?? data.vehicleMake?.id ?? data.vehicleMake ?? '',
+          vehicleMake: String(data.vehicleMakeId ?? data.vehicleMake?.id ?? data.vehicleMake ?? ''),
           description: data.description ?? '',
-          bodyType: data.bodyParameterId ?? data.bodyParameter?.id ?? data.bodyTypeParameterId ?? data.bodyTypeParameter?.id ?? data.bodyType ?? '',
-          classification: data.classificationParameterId ?? data.classificationParameter?.id ?? data.classification ?? ''
+          bodyType: String(data.bodyParameterId ?? data.bodyParameter?.id ?? data.bodyTypeParameterId ?? data.bodyTypeParameter?.id ?? data.bodyType ?? ''),
+          classification: String(data.classificationParameterId ?? data.classificationParameter?.id ?? data.classification ?? '')
         })
       }catch(e){ showToast('Error loading Vehicle Model', 'error') }
     })()
@@ -82,9 +72,6 @@ export default function ManageVehicleModels(){
 
   function updateField(key: string, value: any){ setForm(f=> ({ ...f, [key]: value})); setErrors(e=> ({ ...e, [key]: '' })) }
 
-  useEffect(()=>{ const m = vehicleMakes.find(x=> String(x.id) === String(form.vehicleMake) || x.id === form.vehicleMake); setMakeDisplay(m ? (m.name ?? '') : '') },[vehicleMakes, form.vehicleMake])
-  useEffect(()=>{ const b = bodyTypes.find(x=> String(x.id) === String(form.bodyType) || x.id === form.bodyType); setBodyDisplay(b ? (b.name ?? '') : '') },[bodyTypes, form.bodyType])
-  useEffect(()=>{ const c = classifications.find(x=> String(x.id) === String(form.classification) || x.id === form.classification); setClassDisplay(c ? (c.name ?? '') : '') },[classifications, form.classification])
   useEffect(() => {
     if (activeTab > visibleTabs.length - 1) setActiveTab(0)
   }, [activeTab, visibleTabs.length])
@@ -158,52 +145,40 @@ export default function ManageVehicleModels(){
                       {errors.name && <div className="text-rose-600 text-sm mt-1">{errors.name}</div>}
                     </div>
 
-                    <div className="relative">
+                    <div>
                       <label className="block text-sm font-medium text-slate-700">Vehicle Make</label>
-                      <div className="mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2">
-                        <Truck className="text-slate-400 shrink-0" size={16} />
-                        <input value={makeFilter || makeDisplay} onChange={e=>{ setMakeFilter(e.target.value); setShowMakeDropdown(true) }} onFocus={()=>{ setShowMakeDropdown(true); setMakeFilter(''); setMakeDisplay('') }} onBlur={()=>{ setTimeout(()=> setShowMakeDropdown(false),150) }} placeholder="Search vehicle make" className="w-full bg-transparent outline-none text-sm" />
-                      </div>
-                      {showMakeDropdown && (
-                        <div className="absolute z-20 mt-1 w-full max-h-40 overflow-auto bg-white border rounded shadow-sm">
-                          {vehicleMakes.filter(m=> (m.name||'').toLowerCase().includes((makeFilter||makeDisplay).toLowerCase())).map(m=> (
-                            <div key={m.id} onMouseDown={()=>{ updateField('vehicleMake', String(m.id)); setMakeDisplay(m.name); setMakeFilter(''); setShowMakeDropdown(false) }} className="px-3 py-2 cursor-pointer hover:bg-slate-50 text-sm text-slate-700">{m.name}</div>
-                          ))}
-                          {vehicleMakes.filter(m=> (m.name||'').toLowerCase().includes((makeFilter||makeDisplay).toLowerCase())).length === 0 && <div className="p-3 text-sm text-slate-500">No vehicle makes</div>}
-                        </div>
-                      )}
+                      <SearchableSelect
+                        options={vehicleMakes.map(m => ({ value: String(m.id), label: m.name ?? '' }))}
+                        value={form.vehicleMake}
+                        onChange={v => updateField('vehicleMake', v)}
+                        placeholder="Select vehicle make"
+                        icon={<Truck size={16} />}
+                        noResultsText="No vehicle makes"
+                      />
                     </div>
 
-                    <div className="relative">
+                    <div>
                       <label className="block text-sm font-medium text-slate-700">Body Type</label>
-                      <div className="mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2">
-                        <Car className="text-slate-400 shrink-0" size={16} />
-                        <input value={bodyFilter || bodyDisplay} onChange={e=>{ setBodyFilter(e.target.value); setShowBodyDropdown(true) }} onFocus={()=>{ setShowBodyDropdown(true); setBodyFilter(''); setBodyDisplay('') }} onBlur={()=>{ setTimeout(()=> setShowBodyDropdown(false),150) }} placeholder="Search body type" className="w-full bg-transparent outline-none text-sm" />
-                      </div>
-                      {showBodyDropdown && (
-                        <div className="absolute z-20 mt-1 w-full max-h-40 overflow-auto bg-white border rounded shadow-sm">
-                          {bodyTypes.filter(b=> (b.name||'').toLowerCase().includes((bodyFilter||bodyDisplay).toLowerCase())).map(b=> (
-                            <div key={b.id} onMouseDown={()=>{ updateField('bodyType', String(b.id)); setBodyDisplay(b.name); setBodyFilter(''); setShowBodyDropdown(false) }} className="px-3 py-2 cursor-pointer hover:bg-slate-50 text-sm text-slate-700">{b.name}</div>
-                          ))}
-                          {bodyTypes.filter(b=> (b.name||'').toLowerCase().includes((bodyFilter||bodyDisplay).toLowerCase())).length === 0 && <div className="p-3 text-sm text-slate-500">No body types</div>}
-                        </div>
-                      )}
+                      <SearchableSelect
+                        options={bodyTypes.map(b => ({ value: String(b.id), label: b.name ?? '' }))}
+                        value={form.bodyType}
+                        onChange={v => updateField('bodyType', v)}
+                        placeholder="Select body type"
+                        icon={<Car size={16} />}
+                        noResultsText="No body types"
+                      />
                     </div>
 
-                    <div className="relative">
+                    <div>
                       <label className="block text-sm font-medium text-slate-700">Classification</label>
-                      <div className="mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2">
-                        <Grid3x3 className="text-slate-400 shrink-0" size={16} />
-                        <input value={classFilter || classDisplay} onChange={e=>{ setClassFilter(e.target.value); setShowClassDropdown(true) }} onFocus={()=>{ setShowClassDropdown(true); setClassFilter(''); setClassDisplay('') }} onBlur={()=>{ setTimeout(()=> setShowClassDropdown(false),150) }} placeholder="Search classification" className="w-full bg-transparent outline-none text-sm" />
-                      </div>
-                      {showClassDropdown && (
-                        <div className="absolute z-20 mt-1 w-full max-h-40 overflow-auto bg-white border rounded shadow-sm">
-                          {classifications.filter(c=> (c.name||'').toLowerCase().includes((classFilter||classDisplay).toLowerCase())).map(c=> (
-                            <div key={c.id} onMouseDown={()=>{ updateField('classification', String(c.id)); setClassDisplay(c.name); setClassFilter(''); setShowClassDropdown(false) }} className="px-3 py-2 cursor-pointer hover:bg-slate-50 text-sm text-slate-700">{c.name}</div>
-                          ))}
-                          {classifications.filter(c=> (c.name||'').toLowerCase().includes((classFilter||classDisplay).toLowerCase())).length === 0 && <div className="p-3 text-sm text-slate-500">No classifications</div>}
-                        </div>
-                      )}
+                      <SearchableSelect
+                        options={classifications.map(c => ({ value: String(c.id), label: c.name ?? '' }))}
+                        value={form.classification}
+                        onChange={v => updateField('classification', v)}
+                        placeholder="Select classification"
+                        icon={<Grid3x3 size={16} />}
+                        noResultsText="No classifications"
+                      />
                     </div>
 
                     <div className="sm:col-span-2">

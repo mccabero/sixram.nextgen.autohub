@@ -6,7 +6,7 @@ import { useAuth } from '../auth/useAuth'
 import { useToast } from '../contexts/toast'
 import { createVehicle, updateVehicle, fetchVehicleById } from '../services/vehicleService'
 import { fetchCustomerById } from '../services/customerService'
-import { Hash, Truck, Calendar, Key, Wrench, Layers, Settings, Cpu, Activity, Gauge, Building, Search } from 'lucide-react'
+import { Hash, Truck, Calendar, Key, Wrench, Layers, Settings, Cpu, Activity, Gauge, Building, Search, ChevronDown } from 'lucide-react'
 import VehicleInspectionTable from '../components/tables/VehicleInspectionTable'
 import VehicleJobOrderTable from '../components/tables/VehicleJobOrderTable'
 import { useShowIsChanganOption } from '../hooks/useShowIsChanganOption'
@@ -30,7 +30,10 @@ function SearchableSelect({ options, value, displayValue, onChange, onSearch, on
 }) {
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const containerRef = useRef<HTMLDivElement>(null)
   const selected = options.find(o => o.value === value)
+  const displayLabel = selected?.label ?? displayValue ?? ''
   const filteredOptions = onSearch
     ? options
     : query.trim()
@@ -40,41 +43,70 @@ function SearchableSelect({ options, value, displayValue, onChange, onSearch, on
         )
       : options
 
+  function handleOpen() {
+    if (disabled) return
+    setQuery('')
+    onOpen?.()
+    setOpen(true)
+    setTimeout(() => searchRef.current?.focus(), 10)
+  }
+
+  useEffect(() => {
+    if (!open) return
+    function handler(e: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false)
+        setQuery('')
+      }
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [open])
+
   return (
-    <div className="flex-1 relative">
-      <input
-        type="text"
-        value={open ? query : (selected?.label ?? displayValue ?? query)}
-        onChange={e => {
-          const next = e.target.value
-          setQuery(next)
-          onSearch?.(next)
-          setOpen(true)
-        }}
-        onFocus={() => {
-          setQuery(onSearch ? (selected?.label ?? displayValue ?? query) : '')
-          onOpen?.()
-          setOpen(true)
-        }}
-        onBlur={() => setTimeout(() => setOpen(false), 150)}
+    <div ref={containerRef} className="flex-1 relative">
+      <button
+        type="button"
         disabled={disabled}
-        placeholder={placeholder}
-        className="w-full bg-transparent outline-none text-sm disabled:text-slate-400"
-      />
+        onClick={handleOpen}
+        className="w-full flex items-center gap-1 text-left disabled:opacity-50"
+      >
+        <span className={`flex-1 text-sm truncate ${displayLabel ? 'text-slate-800' : 'text-slate-400'}`}>
+          {displayLabel || placeholder}
+        </span>
+        <ChevronDown size={14} className={`shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
       {open && (
-        <div className="absolute left-0 right-0 top-full mt-1 bg-white border rounded shadow z-50 max-h-64 overflow-y-auto">
-          {filteredOptions.length === 0 && !loading ? (
-            <div className="px-3 py-2 text-sm text-slate-500">{noResultsText ?? 'No results found'}</div>
-          ) : filteredOptions.map(o => (
-            <div
-              key={o.value}
-              onMouseDown={e => { e.preventDefault(); onChange(o.value); setQuery(''); setOpen(false) }}
-              className={`px-3 py-2 hover:bg-slate-50 cursor-pointer border-b last:border-0 ${o.value === value ? 'bg-blue-50' : ''}`}
-            >
-              <div className="text-sm text-slate-800 font-medium">{o.label}</div>
-              {o.subtitle && <div className="text-xs text-slate-400 mt-0.5">{o.subtitle}</div>}
-            </div>
-          ))}
+        <div className="absolute left-0 right-0 top-full mt-1 bg-white border rounded shadow z-50">
+          <div className="flex items-center gap-2 px-3 py-2 border-b border-slate-100">
+            <Search size={14} className="text-slate-400 shrink-0" />
+            <input
+              ref={searchRef}
+              type="text"
+              value={query}
+              onChange={e => { setQuery(e.target.value); onSearch?.(e.target.value) }}
+              onKeyDown={e => { if (e.key === 'Escape') { setOpen(false); setQuery('') } }}
+              onBlur={() => setTimeout(() => { setOpen(false); setQuery('') }, 150)}
+              placeholder="Search…"
+              className="flex-1 text-sm bg-transparent outline-none"
+            />
+          </div>
+          <div className="max-h-56 overflow-y-auto">
+            {loading ? (
+              <div className="px-3 py-2 text-sm text-slate-400">Loading…</div>
+            ) : filteredOptions.length === 0 ? (
+              <div className="px-3 py-2 text-sm text-slate-500">{noResultsText ?? 'No results found'}</div>
+            ) : filteredOptions.map(o => (
+              <div
+                key={o.value}
+                onMouseDown={e => { e.preventDefault(); onChange(o.value); setQuery(''); setOpen(false) }}
+                className={`px-3 py-2 hover:bg-slate-50 cursor-pointer border-b last:border-0 ${o.value === value ? 'bg-blue-50' : ''}`}
+              >
+                <div className="text-sm text-slate-800 font-medium">{o.label}</div>
+                {o.subtitle && <div className="text-xs text-slate-400 mt-0.5">{o.subtitle}</div>}
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>

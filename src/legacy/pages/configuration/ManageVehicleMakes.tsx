@@ -6,6 +6,7 @@ import { useToast } from '../../contexts/toast'
 import configService from '../../services/configService'
 import { useAuth } from '../../auth/useAuth'
 import getCurrentUserId from '../../auth/getCurrentUserId'
+import SearchableSelect from '../../components/ui/SearchableSelect'
 
 export default function ManageVehicleMakes(){
   const params = useParams()
@@ -20,16 +21,13 @@ export default function ManageVehicleMakes(){
   const [form, setForm] = useState({ name: '', region: '', description: '' })
   const [errors, setErrors] = useState<{ name?: string; description?: string }>({})
   const [regions, setRegions] = useState<any[]>([])
-  const [regionFilter, setRegionFilter] = useState('')
-  const [showRegionDropdown, setShowRegionDropdown] = useState(false)
-  const [regionDisplay, setRegionDisplay] = useState('')
 
   useEffect(()=>{
     if (!id || isAdd) return
     ;(async ()=>{
       try{
         const data: any = await configService.getVehicleMake(id as string)
-        if (data) setForm({ name: data.name ?? '', region: (data.regionParameterId ?? data.regionParameter?.id ?? '') as any, description: data.description ?? '' })
+        if (data) setForm({ name: data.name ?? '', region: String(data.regionParameterId ?? data.regionParameter?.id ?? ''), description: data.description ?? '' })
       }catch(e){ showToast('Error loading Vehicle Make', 'error') }
     })()
   },[id, location.pathname])
@@ -41,19 +39,26 @@ export default function ManageVehicleMakes(){
         const res: any = await configService.getParameters()
         if (!mounted) return
         if (!Array.isArray(res)) return
-        const filtered = res.filter((p: any) => (p.parameterGroup && p.parameterGroup.name === 'REGION') || (p.parameterGroupName === 'REGION'))
+        const filtered = res.filter((p: any) => {
+          const name = (p.parameterGroup?.name ?? p.parameterGroupName ?? '').toLowerCase()
+          const code = (p.parameterGroup?.code ?? p.parameterGroupCode ?? '').toLowerCase()
+          return name.includes('region') || code.includes('region')
+        })
         setRegions(filtered)
       }catch(e){ /* ignore */ }
     })()
     return ()=>{ mounted = false }
   },[])
 
-  useEffect(()=>{
-    const match = regions.find(r => String(r.id) === String(form.region) || (r.id === form.region))
-    setRegionDisplay(match ? (match.name ?? '') : '')
-  },[regions, form.region])
 
-  function updateField(key: string, value: any){ setForm(f=> ({ ...f, [key]: value})); setErrors(e=> ({ ...e, [key]: '' })) }
+  function updateField(key: string, value: any){
+    setForm(f => {
+      const next = { ...f, [key]: value }
+      if (key === 'name' && (!f.description || f.description === f.name)) next.description = value
+      return next
+    })
+    setErrors(e => ({ ...e, [key]: '' }))
+  }
 
   function validate(){ const e: any = {}; if (!form.name || !String(form.name).trim()) e.name = 'Required'; if (!form.description || !String(form.description).trim()) e.description = 'Required'; setErrors(e); return Object.keys(e).length === 0 }
 
@@ -94,27 +99,16 @@ export default function ManageVehicleMakes(){
                 {errors.name && <div className="text-rose-600 text-sm mt-1">{errors.name}</div>}
               </div>
 
-              <div className="relative">
+              <div>
                 <label className="block text-sm font-medium text-slate-700">Region</label>
-                <div className="mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2">
-                  <MapPin className="text-slate-400 shrink-0" size={16} />
-                  <input
-                    value={regionFilter || regionDisplay}
-                    onChange={e=>{ setRegionFilter(e.target.value); setShowRegionDropdown(true) }}
-                    onFocus={()=>{ setShowRegionDropdown(true); setRegionFilter(''); setRegionDisplay('') }}
-                    onBlur={()=>{ setTimeout(()=> setShowRegionDropdown(false), 150) }}
-                    placeholder="Search region"
-                    className="w-full bg-transparent outline-none text-sm"
-                  />
-                </div>
-                {showRegionDropdown && (
-                  <div className="absolute z-20 mt-1 w-full max-h-40 overflow-auto bg-white border rounded shadow-sm">
-                    {regions.filter(r => (r.name||'').toLowerCase().includes((regionFilter||regionDisplay).toLowerCase())).map(r => (
-                      <div key={r.id} onMouseDown={() => { updateField('region', String(r.id)); setRegionDisplay(r.name); setRegionFilter(''); setShowRegionDropdown(false) }} className="px-3 py-2 cursor-pointer hover:bg-slate-50 text-sm text-slate-700">{r.name}</div>
-                    ))}
-                    {regions.filter(r => (r.name||'').toLowerCase().includes((regionFilter||regionDisplay).toLowerCase())).length === 0 && <div className="p-3 text-sm text-slate-500">No regions</div>}
-                  </div>
-                )}
+                <SearchableSelect
+                  options={regions.map(r => ({ value: String(r.id), label: r.name ?? '' }))}
+                  value={form.region}
+                  onChange={v => updateField('region', v)}
+                  placeholder="Select region"
+                  icon={<MapPin size={16} />}
+                  noResultsText="No regions"
+                />
               </div>
 
               <div className="sm:col-span-2">

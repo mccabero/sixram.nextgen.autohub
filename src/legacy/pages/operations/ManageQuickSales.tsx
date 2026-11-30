@@ -1,7 +1,7 @@
 // @ts-nocheck
-import React, { useEffect, useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useLocation, useParams } from 'react-router-dom'
-import { Search, Hash, Calendar, File, User, Plus, Trash2, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, DollarSign, CreditCard, Tag, X } from 'lucide-react'
+import { Search, Hash, Calendar, File, User, Plus, Trash2, ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, DollarSign, CreditCard, Tag, X } from 'lucide-react'
 import { useToast } from '../../contexts/toast'
 import { useAuth } from '../../auth/useAuth'
 import getCurrentUserId from '../../auth/getCurrentUserId'
@@ -117,7 +117,10 @@ function SearchableSelect({
 }) {
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
+  const containerRef = useRef<HTMLDivElement>(null)
+  const searchRef = useRef<HTMLInputElement>(null)
   const selected = options.find(option => option.value === value)
+  const displayLabel = selected?.label ?? ''
   const filtered = query.trim()
     ? options.filter(option =>
         option.label.toLowerCase().includes(query.toLowerCase())
@@ -125,63 +128,74 @@ function SearchableSelect({
       )
     : options
 
+  useEffect(() => {
+    function handleOutside(e: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false)
+        setQuery('')
+      }
+    }
+    document.addEventListener('mousedown', handleOutside)
+    return () => document.removeEventListener('mousedown', handleOutside)
+  }, [])
+
+  function handleOpen() {
+    if (open) { setOpen(false); setQuery(''); return }
+    setOpen(true)
+    setTimeout(() => searchRef.current?.focus(), 50)
+  }
+
   return (
-    <div className="relative w-full">
-      <div className="flex items-center gap-2">
-        <Search className="text-slate-400 shrink-0" size={16} />
-        <input
-          type="text"
-          value={open ? query : (selected?.label ?? '')}
-          onChange={e => {
-            setQuery(e.target.value)
-            setOpen(true)
-          }}
-          onFocus={() => {
-            setQuery('')
-            setOpen(true)
-          }}
-          onBlur={() => setTimeout(() => setOpen(false), 150)}
-          placeholder={placeholder}
-          className="w-full bg-transparent outline-none text-sm"
-        />
+    <div ref={containerRef} className="relative w-full">
+      <div
+        onClick={handleOpen}
+        className="mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2 cursor-pointer select-none"
+      >
+        <span className={`flex-1 text-sm truncate ${displayLabel ? 'text-slate-800' : 'text-slate-400'}`}>
+          {displayLabel || placeholder}
+        </span>
         {value && onClear && (
-          <button
-            type="button"
-            onMouseDown={e => {
-              e.preventDefault()
-              onClear()
-              setQuery('')
-              setOpen(false)
-            }}
-            className="text-slate-400 hover:text-slate-600 shrink-0"
+          <span
+            role="button"
+            onMouseDown={e => { e.stopPropagation(); onClear(); setQuery(''); setOpen(false) }}
+            className="text-slate-400 hover:text-slate-600 shrink-0 cursor-pointer"
           >
             <X size={14} />
-          </button>
+          </span>
         )}
+        <ChevronDown size={14} className={`shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
       </div>
 
       {open && (
-        <div
-          className="absolute z-30 left-0 right-0 top-full mt-0.5 bg-white border rounded shadow-lg max-h-64 overflow-y-auto"
-          onMouseDown={e => e.preventDefault()}
-        >
-          {filtered.length > 0 ? filtered.map(option => (
-            <button
-              key={option.value}
-              type="button"
-              onClick={() => {
-                onChange(option.value)
-                setQuery('')
-                setOpen(false)
-              }}
-              className={`w-full px-3 py-2 text-left hover:bg-slate-50 ${option.value === value ? 'bg-sky-50' : ''}`}
-            >
-              <div className="text-sm text-slate-700">{option.label}</div>
-              {option.subtitle && <div className="text-xs text-slate-500">{option.subtitle}</div>}
-            </button>
-          )) : (
-            <div className="px-3 py-2 text-sm text-slate-500">{noResultsText ?? 'No results found.'}</div>
-          )}
+        <div className="absolute z-50 left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded shadow-lg">
+          <div className="flex items-center gap-2 px-3 py-2 border-b border-slate-100">
+            <Search size={14} className="text-slate-400 shrink-0" />
+            <input
+              ref={searchRef}
+              type="text"
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Escape') { setOpen(false); setQuery('') } }}
+              onBlur={() => setTimeout(() => { setOpen(false); setQuery('') }, 150)}
+              placeholder="Search…"
+              className="flex-1 text-sm bg-transparent outline-none"
+            />
+          </div>
+          <div className="max-h-56 overflow-y-auto" onMouseDown={e => e.preventDefault()}>
+            {filtered.length > 0 ? filtered.map(option => (
+              <button
+                key={option.value}
+                type="button"
+                onMouseDown={e => { e.preventDefault(); onChange(option.value); setQuery(''); setOpen(false) }}
+                className={`w-full text-left px-3 py-2 hover:bg-slate-50 ${option.value === value ? 'bg-blue-50' : ''}`}
+              >
+                <div className="text-sm text-slate-800">{option.label}</div>
+                {option.subtitle && <div className="text-xs text-slate-400 mt-0.5">{option.subtitle}</div>}
+              </button>
+            )) : (
+              <div className="px-3 py-2 text-sm text-slate-500">{noResultsText ?? 'No results found.'}</div>
+            )}
+          </div>
         </div>
       )}
     </div>
@@ -638,46 +652,40 @@ export default function ManageQuickSales(){
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-slate-700">Customer</label>
-                  <div className="mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2">
-                    <SearchableSelect
-                      options={customerOptions}
-                      value={String(form.customerId ?? '')}
-                      onChange={handleCustomerChange}
-                      onClear={() => handleCustomerChange('')}
-                      placeholder="Search customer by name or mobile"
-                      noResultsText="No customers found."
-                    />
-                  </div>
+                  <SearchableSelect
+                    options={customerOptions}
+                    value={String(form.customerId ?? '')}
+                    onChange={handleCustomerChange}
+                    onClear={() => handleCustomerChange('')}
+                    placeholder="Search customer by name or mobile"
+                    noResultsText="No customers found."
+                  />
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium text-slate-700">Payment Type</label>
-                  <div className="mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2">
-                    <SearchableSelect
-                      options={paymentTypeOptions}
-                      value={String(form.paymentTypeParameterId ?? '')}
-                      onChange={value => updateField('paymentTypeParameterId', value)}
-                      onClear={() => updateField('paymentTypeParameterId', '')}
-                      placeholder="Search payment type"
-                      noResultsText="No payment types found."
-                    />
-                  </div>
+                  <SearchableSelect
+                    options={paymentTypeOptions}
+                    value={String(form.paymentTypeParameterId ?? '')}
+                    onChange={value => updateField('paymentTypeParameterId', value)}
+                    onClear={() => updateField('paymentTypeParameterId', '')}
+                    placeholder="Search payment type"
+                    noResultsText="No payment types found."
+                  />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-slate-700">Sales Person</label>
-                  <div className="mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2">
-                    <SearchableSelect
-                      options={userOptions}
-                      value={String(form.salesPersonUserId ?? '')}
-                      onChange={value => updateField('salesPersonUserId', value)}
-                      onClear={() => updateField('salesPersonUserId', '')}
-                      placeholder="Search sales person"
-                      noResultsText="No users found."
-                    />
-                  </div>
+                  <SearchableSelect
+                    options={userOptions}
+                    value={String(form.salesPersonUserId ?? '')}
+                    onChange={value => updateField('salesPersonUserId', value)}
+                    onClear={() => updateField('salesPersonUserId', '')}
+                    placeholder="Search sales person"
+                    noResultsText="No users found."
+                  />
                 </div>
               </div>
 

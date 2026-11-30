@@ -32,6 +32,45 @@ export default function Breadcrumbs() {
     }).join(' ')
   }
 
+  // Fetch resource name for configuration detail pages in an effect to avoid
+  // triggering setState (via loadingManager) during render.
+  useEffect(() => {
+    if (parts[0] !== 'configuration' || !parts[2] || parts[2] === 'add') return
+    const resource = parts[1]
+    const id = parts[2]
+    if (loadedNames[id]) return
+
+    let mounted = true
+    ;(async () => {
+      try {
+        let data: any = null
+        switch (resource) {
+          case 'parameters': data = await configService.getParameter(id); break
+          case 'parameter-groups': data = await configService.getParameterGroup(id); break
+          case 'vehicle-makes': data = await configService.getVehicleMake(id); break
+          case 'vehicle-models': data = await configService.getVehicleModel(id); break
+          case 'unit-of-measures': data = await configService.getUnitOfMeasure(id); break
+          case 'job-statuses': data = await configService.getJobStatus(id); break
+          case 'inspection-templates': data = await configService.getInspectionChecklistTemplate(id); break
+          case 'product-groups': data = await configService.getProductGroup(id); break
+          case 'product-categories': data = await configService.getProductCategory(id); break
+          case 'service-categories': data = await configService.getServiceCategory(id); break
+          case 'service-groups': data = await configService.getServiceGroup(id); break
+          default: data = null
+        }
+        let name: any = null
+        if (resource === 'parameters') {
+          name = data?.parameterGroup?.name || data?.name || data?.code || data?.title || data?.description
+        } else {
+          name = data?.name || data?.parameterGroup?.name || data?.code || data?.title || data?.description
+        }
+        if (mounted && name) setLoadedNames(s => ({ ...s, [id]: toTitleCase(String(name)) }))
+      } catch (e) { /* ignore */ }
+    })()
+
+    return () => { mounted = false }
+  }, [loc.pathname])
+
   let acc = ''
   const SKIP_TOP_LEVEL = new Set(['operations', 'management', 'reports', 'configuration', 'administrators'])
   const crumbs: Array<{ path: string; label: string; isLast: boolean }> = []
@@ -41,32 +80,23 @@ export default function Breadcrumbs() {
     acc += `/${p}`
     const isLast = i === parts.length - 1
 
-    // If top-level is a section we want to hide (Operations, Management, etc.), skip adding it
-    if (i === 0 && SKIP_TOP_LEVEL.has(p)) {
-      // continue but keep acc so subsequent crumbs build correct paths
-      continue
-    }
+    if (i === 0 && SKIP_TOP_LEVEL.has(p)) continue
 
-    // Special-case customer routes: first segment should be 'Customers' and link to /customers
     if (i === 0 && (p === 'customers' || p === 'customer')) {
       crumbs.push({ path: '/customers', label: 'Customers', isLast })
       continue
     }
 
-    // Special-case administrators/company: show Company Information link at second segment
     if (i === 1 && parts[0] === 'administrators' && p === 'company') {
       crumbs.push({ path: '/administrators/company-information', label: 'Company Information', isLast })
       continue
     }
 
-    // When on /administrators/company/:id, show the raw id
     if (i === 2 && parts[0] === 'administrators' && parts[1] === 'company') {
-      const id = p
-      crumbs.push({ path: acc, label: id, isLast })
+      crumbs.push({ path: acc, label: p, isLast })
       continue
     }
 
-    // Second segment under customers: show Add or Edit
     if (i === 1 && (parts[0] === 'customers' || parts[0] === 'customer')) {
       const second = parts[1]
       let label = ''
@@ -77,47 +107,12 @@ export default function Breadcrumbs() {
       continue
     }
 
-    // Configuration resources: when path is /configuration/{resource}/{id}, show the resource name
-    // Accept non-numeric ids (GUIDs) but skip the 'add' sentinel
     if (parts[0] === 'configuration' && i === 2 && p !== 'add') {
-      const id = p
-      if (!loadedNames[id]) {
-        ;(async ()=>{
-          try{
-            const resource = parts[1]
-            let data: any = null
-            switch(resource) {
-              case 'parameters': data = await configService.getParameter(id); break
-              case 'parameter-groups': data = await configService.getParameterGroup(id); break
-              case 'vehicle-makes': data = await configService.getVehicleMake(id); break
-              case 'vehicle-models': data = await configService.getVehicleModel(id); break
-              case 'unit-of-measures': data = await configService.getUnitOfMeasure(id); break
-              case 'job-statuses': data = await configService.getJobStatus(id); break
-              case 'inspection-templates': data = await configService.getInspectionChecklistTemplate(id); break
-              case 'product-groups': data = await configService.getProductGroup(id); break
-              case 'product-categories': data = await configService.getProductCategory(id); break
-              case 'service-categories': data = await configService.getServiceCategory(id); break
-              case 'service-groups': data = await configService.getServiceGroup(id); break
-              default: data = null
-            }
-            let name: any = null
-            if (resource === 'parameters') {
-              // show the parameter's group name when available
-              name = data?.parameterGroup?.name || data?.name || data?.code || data?.title || data?.description
-            } else {
-              name = data?.name || data?.parameterGroup?.name || data?.code || data?.title || data?.description
-            }
-            if (name) setLoadedNames(s => ({ ...s, [id]: toTitleCase(String(name)) }))
-          }catch(e){ /* ignore */ }
-        })()
-      }
-      const labelForId = id
-      crumbs.push({ path: acc, label: labelForId, isLast })
+      crumbs.push({ path: acc, label: loadedNames[p] || p, isLast })
       continue
     }
 
     let label = LABELS[p] || prettify(p)
-    // Special-case: under administrators, the company page should link to company-information
     let pathForCrumb = acc
     if (p === 'company' && parts[0] === 'administrators') {
       label = 'Company Information'

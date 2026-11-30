@@ -11,6 +11,7 @@ import {
   Search,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   ChevronsLeft,
   ChevronsRight,
   X,
@@ -234,36 +235,61 @@ function SearchableSelect({ options, value, onChange, disabled, placeholder }: {
 }) {
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const containerRef = useRef<HTMLDivElement>(null)
   const selected = options.find(o => o.value === value)
   const filtered = query.trim()
     ? options.filter(o => o.label.toLowerCase().includes(query.toLowerCase()))
     : options
 
+  function handleOpen() {
+    if (disabled) return
+    setQuery('')
+    setOpen(true)
+    setTimeout(() => searchRef.current?.focus(), 10)
+  }
+
+  useEffect(() => {
+    if (!open) return
+    function handler(e: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false); setQuery('')
+      }
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [open])
+
   return (
-    <div className="flex-1 relative">
-      <input
-        type="text"
-        value={open ? query : (selected?.label ?? '')}
-        onChange={e => { setQuery(e.target.value); setOpen(true) }}
-        onFocus={() => { setQuery(''); setOpen(true) }}
-        onBlur={() => setTimeout(() => setOpen(false), 150)}
-        disabled={disabled}
-        placeholder={placeholder}
-        className="w-full bg-transparent outline-none text-sm disabled:text-slate-400"
-      />
+    <div ref={containerRef} className="flex-1 relative">
+      <button type="button" disabled={disabled} onClick={handleOpen}
+        className="w-full flex items-center gap-1 text-left disabled:opacity-50">
+        <span className={`flex-1 text-sm truncate ${selected?.label ? 'text-slate-800' : 'text-slate-400'}`}>
+          {selected?.label || placeholder}
+        </span>
+        <ChevronDown size={14} className={`shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
       {open && (
-        <div className="absolute left-0 right-0 top-full mt-1 bg-white border rounded shadow z-50 max-h-64 overflow-y-auto">
-          {filtered.length === 0 ? (
-            <div className="px-3 py-2 text-sm text-slate-400">No results</div>
-          ) : filtered.map(o => (
-            <div
-              key={o.value}
-              onMouseDown={e => { e.preventDefault(); onChange(o.value); setQuery(''); setOpen(false) }}
-              className={`px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm ${o.value === value ? 'bg-blue-50 font-medium' : ''}`}
-            >
-              {o.label}
-            </div>
-          ))}
+        <div className="absolute left-0 right-0 top-full mt-1 bg-white border rounded shadow z-50">
+          <div className="flex items-center gap-2 px-3 py-2 border-b border-slate-100">
+            <Search size={14} className="text-slate-400 shrink-0" />
+            <input ref={searchRef} type="text" value={query}
+              onChange={e => setQuery(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Escape') { setOpen(false); setQuery('') } }}
+              onBlur={() => setTimeout(() => { setOpen(false); setQuery('') }, 150)}
+              placeholder="Search…" className="flex-1 text-sm bg-transparent outline-none" />
+          </div>
+          <div className="max-h-56 overflow-y-auto">
+            {filtered.length === 0 ? (
+              <div className="px-3 py-2 text-sm text-slate-400">No results</div>
+            ) : filtered.map(o => (
+              <div key={o.value}
+                onMouseDown={e => { e.preventDefault(); onChange(o.value); setQuery(''); setOpen(false) }}
+                className={`px-3 py-2 hover:bg-slate-50 cursor-pointer text-sm ${o.value === value ? 'bg-blue-50 font-medium' : ''}`}>
+                {o.label}
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>
@@ -279,6 +305,8 @@ function PersonnelSelect({ options, value, onChange, disabled, placeholder }: {
 }) {
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
+  const searchRef = useRef<HTMLInputElement>(null)
+  const containerRef = useRef<HTMLDivElement>(null)
   const selected = options.find(o => o.value === value)
   const filtered = query.trim()
     ? options.filter(o =>
@@ -287,32 +315,55 @@ function PersonnelSelect({ options, value, onChange, disabled, placeholder }: {
       )
     : options
 
+  function handleOpen() {
+    if (disabled) return
+    setQuery('')
+    setOpen(true)
+    setTimeout(() => searchRef.current?.focus(), 10)
+  }
+
+  useEffect(() => {
+    if (!open) return
+    function handler(e: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false); setQuery('')
+      }
+    }
+    document.addEventListener('mousedown', handler)
+    return () => document.removeEventListener('mousedown', handler)
+  }, [open])
+
   return (
-    <div className="flex-1 relative">
-      <input
-        type="text"
-        value={open ? query : (selected?.label ?? '')}
-        onChange={e => { setQuery(e.target.value); setOpen(true) }}
-        onFocus={() => { setQuery(''); setOpen(true) }}
-        onBlur={() => setTimeout(() => setOpen(false), 150)}
-        disabled={disabled}
-        placeholder={placeholder}
-        className="w-full bg-transparent outline-none text-sm disabled:text-slate-400"
-      />
+    <div ref={containerRef} className="flex-1 relative">
+      <button type="button" disabled={disabled} onClick={handleOpen}
+        className="w-full flex items-center gap-1 text-left disabled:opacity-50">
+        <span className={`flex-1 text-sm truncate ${selected?.label ? 'text-slate-800' : 'text-slate-400'}`}>
+          {selected?.label || placeholder}
+        </span>
+        <ChevronDown size={14} className={`shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
       {open && (
-        <div className="absolute left-0 right-0 mt-1 bg-white border rounded shadow z-50 max-h-48 overflow-y-auto">
-          {filtered.length === 0 ? (
-            <div className="px-3 py-2 text-sm text-slate-400">No results</div>
-          ) : filtered.map(o => (
-            <div
-              key={o.value}
-              onMouseDown={e => { e.preventDefault(); onChange(o.value); setQuery(''); setOpen(false) }}
-              className="px-3 py-2 hover:bg-slate-50 cursor-pointer"
-            >
-              <div className="text-sm text-slate-800">{o.label}</div>
-              {o.badge && <div className="text-xs text-slate-400 mt-0.5">{o.badge}</div>}
-            </div>
-          ))}
+        <div className="absolute left-0 right-0 top-full mt-1 bg-white border rounded shadow z-50">
+          <div className="flex items-center gap-2 px-3 py-2 border-b border-slate-100">
+            <Search size={14} className="text-slate-400 shrink-0" />
+            <input ref={searchRef} type="text" value={query}
+              onChange={e => setQuery(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Escape') { setOpen(false); setQuery('') } }}
+              onBlur={() => setTimeout(() => { setOpen(false); setQuery('') }, 150)}
+              placeholder="Search…" className="flex-1 text-sm bg-transparent outline-none" />
+          </div>
+          <div className="max-h-48 overflow-y-auto">
+            {filtered.length === 0 ? (
+              <div className="px-3 py-2 text-sm text-slate-400">No results</div>
+            ) : filtered.map(o => (
+              <div key={o.value}
+                onMouseDown={e => { e.preventDefault(); onChange(o.value); setQuery(''); setOpen(false) }}
+                className="px-3 py-2 hover:bg-slate-50 cursor-pointer">
+                <div className="text-sm text-slate-800">{o.label}</div>
+                {o.badge && <div className="text-xs text-slate-400 mt-0.5">{o.badge}</div>}
+              </div>
+            ))}
+          </div>
         </div>
       )}
     </div>
@@ -553,9 +604,9 @@ export default function ManageJobOrder() {
           ...f,
           isChangan,
           customer: customerName || f.customer,
-          customerId: customerId || f.customerId,
+          customerId: String(customerId || f.customerId || ''),
           vehicle: vehicleLabel || f.vehicle,
-          vehicleId: src?.id ?? src?.vehicleId ?? src?.vehicle_id ?? selectedVehicleId,
+          vehicleId: String(src?.id ?? src?.vehicleId ?? src?.vehicle_id ?? selectedVehicleId ?? ''),
         }))
       } catch (error: any) {
         if (error?.name !== 'AbortError') {
@@ -656,14 +707,14 @@ export default function ManageJobOrder() {
           expirationDate: String(data.ExpirationDate ?? data.expirationDate ?? f.expirationDate ?? '').slice(0, 10),
           estimatedDays: data.EstimatedDays ?? data.estimatedDays ?? f.estimatedDays,
           serviceGroup: sgName || f.serviceGroup,
-          serviceGroupId: data.ServiceGroupId ?? data.serviceGroupId ?? f.serviceGroupId,
+          serviceGroupId: String(data.ServiceGroupId ?? data.serviceGroupId ?? f.serviceGroupId ?? ''),
           customer: customerName || f.customer,
-          customerId: data.CustomerId ?? data.customerId ?? customerObj?.Id ?? customerObj?.id ?? f.customerId,
+          customerId: String(data.CustomerId ?? data.customerId ?? customerObj?.Id ?? customerObj?.id ?? f.customerId ?? ''),
           vehicle: vehicleLabel || f.vehicle,
-          vehicleId: data.VehicleId ?? data.vehicleId ?? vehicleObj?.Id ?? vehicleObj?.id ?? f.vehicleId,
-          serviceAdvisorId: data.AdvisorUserId ?? data.advisorUserId ?? data.AdvisorUser?.Id ?? f.serviceAdvisorId,
-          estimatorId: data.EstimatorUserId ?? data.estimatorUserId ?? data.EstimatorUser?.Id ?? f.estimatorId,
-          approvedById: data.ApproverUserId ?? data.approverUserId ?? data.ApproverUser?.Id ?? f.approvedById,
+          vehicleId: String(data.VehicleId ?? data.vehicleId ?? vehicleObj?.Id ?? vehicleObj?.id ?? f.vehicleId ?? ''),
+          serviceAdvisorId: String(data.AdvisorUserId ?? data.advisorUserId ?? data.AdvisorUser?.Id ?? f.serviceAdvisorId ?? ''),
+          estimatorId: String(data.EstimatorUserId ?? data.estimatorUserId ?? data.EstimatorUser?.Id ?? f.estimatorId ?? ''),
+          approvedById: String(data.ApproverUserId ?? data.approverUserId ?? data.ApproverUser?.Id ?? f.approvedById ?? ''),
           odometer: data.Odometer ?? data.odometer ?? f.odometer,
           nextServiceReminderDays: data.NextOdometerReminder ?? data.nextOdometerReminder ?? data.nextServiceReminderDays ?? f.nextServiceReminderDays,
           customerPO: data.CustomerPO ?? data.customerPO ?? f.customerPO,
