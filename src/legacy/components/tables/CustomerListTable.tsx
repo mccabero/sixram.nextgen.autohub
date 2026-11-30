@@ -261,9 +261,7 @@ export default function CustomerListTable(){
                     <button onClick={()=>navigate(`/customer/${c.id}`)} className="group inline-flex items-center gap-3 text-left">
                       <span className={
                         'h-9 w-9 shrink-0 rounded-full flex items-center justify-center text-xs font-semibold text-white shadow-sm ' +
-                        (c.clientType === 'CHANGAN'
-                          ? 'bg-gradient-to-br from-sky-500 to-indigo-500'
-                          : 'bg-gradient-to-br from-amber-500 to-orange-500')
+                        'bg-gradient-to-br from-blue-500 to-indigo-500'
                       }>
                         {getInitials(c.name)}
                       </span>

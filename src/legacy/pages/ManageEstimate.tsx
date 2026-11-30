@@ -1260,7 +1260,7 @@ export default function ManageEstimate() {
       />
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <h2 className="text-lg font-semibold">{isAdd ? 'Add Estimate' : 'Manage Estimate'}</h2>
+          <h2 className="text-lg font-semibold">{isAdd ? 'Add Availment' : 'Manage Availment'}</h2>
           <span className={`px-3 py-1 rounded-full ${statusClass} text-sm flex items-center gap-2`}>
             <StatusIcon size={14} />
             <span className="font-medium">{currentStatus}</span>
@@ -1271,7 +1271,7 @@ export default function ManageEstimate() {
           {isAdd && (
             <span className="px-3 py-1 rounded-full bg-amber-500 text-white text-sm flex items-center gap-2">
               <User size={14} />
-              <span className="font-medium">New Estimate</span>
+              <span className="font-medium">New Availment</span>
             </span>
           )}
         </div>
@@ -1282,7 +1282,7 @@ export default function ManageEstimate() {
           <LinkedTransactionNotice
             label="Converted Job Order"
             referenceNo={linkedJobOrderReference}
-            hint="This estimate already produced a job order, so converting again is blocked."
+            hint="This availment already produced a job order, so converting again is blocked."
             onOpen={() => navigate(`/operations/job-order/${linkedJobOrderId}`)}
           />
         )}
@@ -1311,7 +1311,7 @@ export default function ManageEstimate() {
                 <button
                   onClick={handleConvertToJobOrder}
                   disabled={(!canConvertToJobOrder && !linkedJobOrderId) || converting}
-                  title={linkedJobOrderId ? 'Open the linked job order' : canConvertToJobOrder ? 'Convert to job order from the job order module' : 'Only OPEN estimates can be converted to a job order'}
+                  title={linkedJobOrderId ? 'Open the linked job order' : canConvertToJobOrder ? 'Convert to job order from the job order module' : 'Only OPEN availments can be converted to a job order'}
                   className={`px-4 py-2 rounded text-sm flex items-center gap-2 ${(canConvertToJobOrder || linkedJobOrderId) && !converting ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-emerald-200 text-emerald-700 opacity-60 cursor-not-allowed'}`}
                 >
                   <UserPlus size={14} /> {linkedJobOrderId ? 'Open Job Order' : 'Convert to Job Order'}
@@ -1321,7 +1321,7 @@ export default function ManageEstimate() {
                   disabled={isAdd || printing}
                   className={`px-4 py-2 rounded text-sm flex items-center gap-2 ${isAdd || printing ? 'bg-slate-200 text-slate-500 cursor-not-allowed' : 'bg-slate-200 text-slate-600 hover:bg-slate-300'}`}
                 >
-                  <Printer size={14} /> {printing ? 'Printing...' : 'Print Estimate Form'}
+                  <Printer size={14} /> {printing ? 'Printing...' : 'Print Availment Form'}
                 </button>
               </div>
             </div>
@@ -1333,7 +1333,7 @@ export default function ManageEstimate() {
             { label: 'Services', value: activeServiceCount, tone: 'bg-sky-50 text-sky-700 border-sky-100', icon: Wrench },
             { label: 'Products', value: activeProductCount, tone: 'bg-emerald-50 text-emerald-700 border-emerald-100', icon: Box },
             { label: 'Technicians', value: selectedTechnicianCount, tone: 'bg-violet-50 text-violet-700 border-violet-100', icon: User },
-            { label: 'Estimate Total', value: fmt(totalAmount), tone: 'bg-amber-50 text-amber-700 border-amber-100', icon: DollarSign }
+            { label: 'Availment Total', value: fmt(totalAmount), tone: 'bg-amber-50 text-amber-700 border-amber-100', icon: DollarSign }
           ].map(card => (
             <div key={card.label} className={`rounded border px-4 py-3 ${card.tone}`}>
               <div className="flex items-start justify-between gap-3">
@@ -1785,7 +1785,7 @@ export default function ManageEstimate() {
               <div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-slate-700">Service Advisor <span className="text-rose-600">*</span></label>
+                    <label className="block text-sm font-medium text-slate-700">Marketer <span className="text-rose-600">*</span></label>
                     <div className={`mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2 ${errors.serviceAdvisorId ? 'border-rose-500' : ''}`}>
                       <User className="text-slate-400 shrink-0" size={16} />
                       <PersonnelSelect

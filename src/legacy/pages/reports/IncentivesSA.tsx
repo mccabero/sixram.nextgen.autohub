@@ -6,7 +6,7 @@ import OpenDateRangePdfReport from './OpenDateRangePdfReport'
 export default function IncentivesSA() {
   return (
     <OpenDateRangePdfReport
-      title="Incentives Service Advisor"
+      title="Incentives Marketer"
       launchKey="incentives-sa"
       openPdf={openIncentivesSAReportPdf}
     />

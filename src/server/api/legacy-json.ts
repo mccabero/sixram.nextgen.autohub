@@ -29,12 +29,17 @@ function toLegacyValue(value: unknown): unknown {
   }
 
   if (typeof value === "object") {
+    // Detect Prisma Decimal (decimal.js-light). The constructor name check can fail
+    // when bundlers mangle class names, so also check for the {s, e, d} internal shape.
     if (
       "toJSON" in value &&
-      typeof value.toJSON === "function" &&
-      value.constructor?.name === "Decimal"
+      typeof (value as any).toJSON === "function" &&
+      (
+        (value as any).constructor?.name === "Decimal" ||
+        ("s" in value && "e" in value && "d" in value && Array.isArray((value as any).d))
+      )
     ) {
-      return value.toJSON();
+      return (value as any).toJSON();
     }
 
     return Object.fromEntries(

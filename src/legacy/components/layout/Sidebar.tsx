@@ -166,7 +166,7 @@ export default function Sidebar({ mobileOpen, onClose }: { mobileOpen?: boolean,
             </div>
           )}
           <div className="min-w-0 flex-1">
-            <div className="font-semibold text-white dark:text-[#dceaf3] truncate leading-tight text-sm">
+            <div className="font-semibold text-white dark:text-[#dceaf3] leading-tight text-sm line-clamp-2 break-words">
               {companyName}
             </div>
             <div className={`text-xs ${C.labelMuted} truncate mt-0.5`}>{companyTag}</div>

@@ -243,7 +243,7 @@ export default function CustomerEstimateTable({ customerId }: { customerId?: str
   function handleDelete(row: EstimateRow) {
     const status = String(row.status ?? '').trim().toUpperCase()
     if (status !== 'OPEN') {
-      showToast('Only OPEN estimates can be deleted', 'error')
+      showToast('Only OPEN availments can be deleted', 'error')
       return
     }
     setDeleteTargetId(row.id)
@@ -282,9 +282,9 @@ export default function CustomerEstimateTable({ customerId }: { customerId?: str
     <div className="w-full">
       <ListPageHeader
         icon={FileText}
-        title="Customer Estimates"
-        subtitle="Estimates created for the selected customer"
-        addLabel="Add Estimate"
+        title="Customer Availments"
+        subtitle="Availments created for the selected customer"
+        addLabel="Add Availment"
         onAdd={handleAdd}
         stats={[{ label: 'Total', value: counts.all }]}
       />
@@ -323,7 +323,7 @@ export default function CustomerEstimateTable({ customerId }: { customerId?: str
                 <th className="px-5 py-3 w-16">ID</th>
                 {showClientType && <th className="px-5 py-3">Client Type</th>}
                 <th className="px-5 py-3">Reference No.</th>
-                <th className="px-5 py-3">Estimate Date</th>
+                <th className="px-5 py-3">Availment Date</th>
                 <th className="px-5 py-3">Customer Name</th>
                 <th className="px-5 py-3">Vehicle</th>
                 <th className="px-5 py-3">Plate No.</th>
@@ -335,7 +335,7 @@ export default function CustomerEstimateTable({ customerId }: { customerId?: str
               </tr>
             </thead>
             <tbody>
-              {paged.length === 0 && <EmptyState colSpan={showClientType ? 10 : 9} title="No estimates found" description="This customer does not have matching estimate records yet." />}
+              {paged.length === 0 && <EmptyState colSpan={showClientType ? 10 : 9} title="No availments found" description="This customer does not have matching availment records yet." />}
               {paged.map(row => (
                 <tr key={row.id} className="border-b border-slate-100 dark:border-slate-700/60 last:border-b-0 hover:bg-slate-50/70 dark:hover:bg-slate-700/30 transition-colors">
                   <td className="px-5 py-4 align-middle text-sm text-slate-500 dark:text-slate-400 font-mono">#{row.id}</td>

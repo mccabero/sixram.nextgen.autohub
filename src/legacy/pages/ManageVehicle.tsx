@@ -6,7 +6,7 @@ import { useAuth } from '../auth/useAuth'
 import { useToast } from '../contexts/toast'
 import { createVehicle, updateVehicle, fetchVehicleById } from '../services/vehicleService'
 import { fetchCustomerById } from '../services/customerService'
-import { Hash, Truck, Calendar, Key, Wrench, Layers, Settings, Cpu, Activity, Gauge, Building, Search, ChevronDown } from 'lucide-react'
+import { Hash, Truck, Calendar, Key, Wrench, Layers, Settings, Building, Search, ChevronDown } from 'lucide-react'
 import VehicleInspectionTable from '../components/tables/VehicleInspectionTable'
 import VehicleJobOrderTable from '../components/tables/VehicleJobOrderTable'
 import { useShowIsChanganOption } from '../hooks/useShowIsChanganOption'
@@ -164,21 +164,15 @@ export default function ManageVehicle(){
   const allCustomersCache = useRef<{ id: string; name: string; mobile: string }[] | null>(null)
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const [vehicleModelResults, setVehicleModelResults] = useState<{ id: number; name: string }[]>([])
+  const [vehicleModelResults, setVehicleModelResults] = useState<{ id: number; name: string; makeName: string }[]>([])
   const [showModelDrop, setShowModelDrop] = useState(false)
   const [modelSearchLoading, setModelSearchLoading] = useState(false)
-  const allModelsCache = useRef<{ id: number; name: string }[] | null>(null)
+  const allModelsCache = useRef<{ id: number; name: string; makeName: string }[] | null>(null)
   const modelDebounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const [transmissionOptions, setTransmissionOptions] = useState<ParamOption[]>([])
-  const [engineTypeOptions, setEngineTypeOptions] = useState<ParamOption[]>([])
-  const [engineSizeOptions, setEngineSizeOptions] = useState<ParamOption[]>([])
-  const [odometerOptions, setOdometerOptions] = useState<ParamOption[]>([])
   const [registrationTypeOptions, setRegistrationTypeOptions] = useState<ParamOption[]>([])
   const transmissionSelectOptions = transmissionOptions.map(o => ({ value: String(o.id), label: o.name }))
-  const engineTypeSelectOptions = engineTypeOptions.map(o => ({ value: String(o.id), label: o.name }))
-  const engineSizeSelectOptions = engineSizeOptions.map(o => ({ value: String(o.id), label: o.name }))
-  const odometerSelectOptions = odometerOptions.map(o => ({ value: String(o.id), label: o.name }))
   const registrationTypeSelectOptions = registrationTypeOptions.map(o => ({ value: String(o.id), label: o.name }))
 
   function toId(v: any): number | undefined {
@@ -193,7 +187,7 @@ export default function ManageVehicle(){
     const ctl = new AbortController()
     fetchVehicleById(id!, ctl.signal)
       .then((d: any) => {
-        const src = d?.data ?? d?.vehicle ?? d
+        const src = (d?.data && typeof d.data === 'object') ? d.data : d
         const isChangan = src?.isChangan === true || src?.is_changan === true || Number(src?.isChangan) === 1 || Number(src?.is_changan) === 1 || String(src?.clientType ?? '').toUpperCase() === 'CHANGAN'
         const extractName = (x: any): string => {
           if (!x) return ''
@@ -209,19 +203,13 @@ export default function ManageVehicle(){
           plate: src?.plateNo ?? src?.plateNumber ?? src?.plate ?? src?.reg_no ?? '',
           model: src?.vehicleModel?.name ?? src?.modelName ?? src?.model ?? '',
           vehicleModelId: src?.vehicleModel?.id ?? src?.vehicleModelId ?? src?.vehicle_model_id ?? src?.VehicleModelId ?? undefined,
-          make: src?.vehicleMake?.name ?? src?.makeName ?? src?.make ?? '',
+          make: src?.vehicleModel?.vehicleMake?.name ?? src?.vehicleMake?.name ?? src?.makeName ?? src?.make ?? '',
           yearModel: src?.yearModel ?? src?.year ?? src?.modelYear ?? '',
           vin: src?.vin ?? src?.VIN ?? src?.vinNumber ?? src?.chassisVin ?? '',
           engineNo: src?.engineNo ?? src?.engineNumber ?? src?.engine_number ?? src?.engine_no ?? src?.EngineNo ?? '',
           chasisNo: src?.chasisNo ?? src?.chasis_number ?? src?.chasis ?? src?.chassis ?? src?.chassis_number ?? src?.ChasisNo ?? '',
           transmissionType: src?.transmissionType ?? src?.transmission ?? src?.transmission_type ?? '',
           transmissionParameterId: toId(src?.transmissionParameterId ?? src?.transmission_parameter_id ?? src?.transmissionId ?? src?.transmission?.id ?? src?.transmission?.parameterId ?? src?.transmission?.parameter_id ?? src?.transmissionTypeParameterId ?? src?.TransmissionParameterId ?? src?.transmission_type_parameter_id),
-          engineType: src?.engineType ?? src?.engine_type ?? src?.fuelType ?? src?.fuel_type ?? '',
-          engineTypeParameterId: toId(src?.engineTypeParameterId ?? src?.engine_type_parameter_id ?? src?.engineTypeId ?? src?.engineType?.id ?? src?.EngineTypeParameterId ?? src?.engine_type_id),
-          engineSize: src?.engineSize ?? src?.engine_size ?? src?.displacement ?? '',
-          engineSizeParameterId: toId(src?.engineSizeParameterId ?? src?.engine_size_parameter_id ?? src?.engineSizeId ?? src?.engineSize?.id ?? src?.EngineSizeParameterId ?? src?.engine_size_id),
-          odometerType: src?.odometerType ?? src?.odometer_type ?? src?.odometer ?? '',
-          odometerParameterId: toId(src?.odometerParameterId ?? src?.odometer_parameter_id ?? src?.odometerId ?? src?.odometer?.id ?? src?.OdometerParameterId ?? src?.odometer_type_parameter_id ?? src?.odometer_type_id),
           customerRegistrationType: src?.customerRegistrationType ?? src?.registrationType ?? src?.registration_type ?? '',
           customerRegistrationTypeParameterId: toId(src?.customerRegistrationTypeParameterId ?? src?.customer_registration_type_parameter_id ?? src?.registrationTypeParameterId ?? src?.registration_type_parameter_id ?? src?.registrationTypeId ?? src?.registrationType?.id ?? src?.CustomerRegistrationTypeParameterId),
           clientType: isChangan ? 'CHANGAN' : 'BOSCH',
@@ -280,19 +268,18 @@ export default function ManageVehicle(){
     const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null
     const headers: Record<string, string> = { Accept: 'application/json' }
     if (token) headers['Authorization'] = `Bearer ${token}`
-    fetch('/api/config/parameters', { headers })
-      .then(r => r.json())
-      .then((data: any[]) => {
-        const group = (keyword: string) =>
-          data.filter((p: any) => String(p?.parameterGroup?.name ?? p?.parameterGroup?.code ?? '').toLowerCase().includes(keyword))
-               .map((p: any) => ({ id: Number(p.id), name: String(p.name) }))
-        setTransmissionOptions(group('transmission'))
-        setEngineTypeOptions(group('engine type'))
-        setEngineSizeOptions(group('engine size'))
-        setOdometerOptions(group('odometer'))
-        setRegistrationTypeOptions(group('registration'))
-      })
-      .catch(() => {})
+    const fetchGroup = (code: string) =>
+      fetch(`/api/config/parameters?parameterGroup=${code}`, { headers })
+        .then(r => r.json())
+        .then((data: any) => (Array.isArray(data) ? data : []).map((p: any) => ({ id: Number(p.id), name: String(p.name) })))
+        .catch(() => [] as ParamOption[])
+    Promise.all([
+      fetchGroup('VEHICLE_TRANSMISSION'),
+      fetchGroup('VEHICLE_REGISTRATION_TYPE'),
+    ]).then(([trans, regType]) => {
+      setTransmissionOptions(trans)
+      setRegistrationTypeOptions(regType)
+    })
   }, [])
 
   function updateField<K extends keyof VehicleForm>(key: K, value: VehicleForm[K]){ setForm(f=> ({ ...f, [key]: value })); setErrors(e => ({ ...e, [String(key)]: '' })) }
@@ -302,11 +289,7 @@ export default function ManageVehicle(){
     if (!form.customerId) e.customerId = 'Required'
     if (!form.plate || !String(form.plate).trim()) e.plate = 'Required'
     if (!form.model || !String(form.model).trim()) e.model = 'Required'
-    if (!form.yearModel || String(form.yearModel).trim() === '') e.yearModel = 'Required'
     if (!form.transmissionParameterId) e.transmissionParameterId = 'Required'
-    if (!form.engineTypeParameterId) e.engineTypeParameterId = 'Required'
-    if (!form.engineSizeParameterId) e.engineSizeParameterId = 'Required'
-    if (!form.odometerParameterId) e.odometerParameterId = 'Required'
     if (!form.customerRegistrationTypeParameterId) e.customerRegistrationTypeParameterId = 'Required'
     setErrors(e)
     return Object.keys(e).length === 0
@@ -383,7 +366,11 @@ export default function ManageVehicle(){
     const data = await res.json()
     const items: any[] = Array.isArray(data) ? data : (data?.items ?? data?.data ?? [])
     const mapped = items
-      .map((m: any) => ({ id: Number(m?.id ?? m?.vehicleModelId ?? 0), name: String(m?.name ?? m?.modelName ?? m?.vehicleModel ?? '') }))
+      .map((m: any) => ({
+        id: Number(m?.id ?? m?.vehicleModelId ?? 0),
+        name: String(m?.name ?? m?.modelName ?? m?.vehicleModel ?? ''),
+        makeName: String(m?.vehicleMake?.name ?? m?.makeName ?? m?.make ?? ''),
+      }))
       .filter(m => m.name)
     allModelsCache.current = mapped
     return mapped
@@ -396,7 +383,9 @@ export default function ManageVehicle(){
     if (!value.trim()) { setShowModelDrop(false); setVehicleModelResults([]); return }
     if (allModelsCache.current) {
       const lq = value.toLowerCase()
-      setVehicleModelResults(allModelsCache.current.filter(m => m.name.toLowerCase().includes(lq)).slice(0, 10))
+      setVehicleModelResults(allModelsCache.current.filter(m =>
+        m.name.toLowerCase().includes(lq) || m.makeName.toLowerCase().includes(lq)
+      ).slice(0, 10))
       setShowModelDrop(true)
       return
     }
@@ -405,7 +394,9 @@ export default function ManageVehicle(){
       try {
         const all = await loadAndCacheModels()
         const lq = value.toLowerCase()
-        setVehicleModelResults(all.filter(m => m.name.toLowerCase().includes(lq)).slice(0, 10))
+        setVehicleModelResults(all.filter(m =>
+          m.name.toLowerCase().includes(lq) || m.makeName.toLowerCase().includes(lq)
+        ).slice(0, 10))
         setShowModelDrop(true)
       } catch {
         showToast('Vehicle model search failed', 'error')
@@ -421,7 +412,9 @@ export default function ManageVehicle(){
     try {
       const all = allModelsCache.current ?? await loadAndCacheModels()
       const q = String(form.model ?? '').trim().toLowerCase()
-      setVehicleModelResults(q ? all.filter(m => m.name.toLowerCase().includes(q)).slice(0, 10) : all.slice(0, 10))
+      setVehicleModelResults(q ? all.filter(m =>
+        m.name.toLowerCase().includes(q) || m.makeName.toLowerCase().includes(q)
+      ).slice(0, 10) : all.slice(0, 10))
     } catch {
       showToast('Vehicle model search failed', 'error')
     } finally {
@@ -429,8 +422,9 @@ export default function ManageVehicle(){
     }
   }
 
-  function selectModel(m: { id: number; name: string }) {
+  function selectModel(m: { id: number; name: string; makeName: string }) {
     updateField('model', m.name)
+    updateField('make', m.makeName)
     updateField('vehicleModelId', m.id)
     setShowModelDrop(false)
     setVehicleModelResults([])
@@ -459,10 +453,7 @@ export default function ManageVehicle(){
         engineNo: form.engineNo ?? null,
         chasisNo: form.chasisNo ?? null,
         transmissionParameterId: form.transmissionParameterId ? Number(form.transmissionParameterId) : 0,
-        odometerParameterId: form.odometerParameterId ? Number(form.odometerParameterId) : 0,
         customerRegistrationTypeParameterId: form.customerRegistrationTypeParameterId ? Number(form.customerRegistrationTypeParameterId) : 0,
-        engineSizeParameterId: form.engineSizeParameterId ? Number(form.engineSizeParameterId) : 0,
-        engineTypeParameterId: form.engineTypeParameterId ? Number(form.engineTypeParameterId) : 0,
       }
 
       const resolvedUpdatedById = Number(
@@ -476,10 +467,7 @@ export default function ManageVehicle(){
         EngineNo: dto.engineNo ?? null,
         ChasisNo: dto.chasisNo ?? null,
         TransmissionParameterId: dto.transmissionParameterId ?? 0,
-        OdometerParameterId: dto.odometerParameterId ?? 0,
         CustomerRegistrationTypeParameterId: dto.customerRegistrationTypeParameterId ?? 0,
-        EngineSizeParameterId: dto.engineSizeParameterId ?? 0,
-        EngineTypeParameterId: dto.engineTypeParameterId ?? 0,
         IsChangan: dto.isChangan ?? false,
         updatedById: Number.isFinite(resolvedUpdatedById) ? resolvedUpdatedById : 0,
       }
@@ -584,14 +572,14 @@ export default function ManageVehicle(){
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-slate-700">Vehicle Model <span className="text-rose-600">*</span></label>
+                      <label className="block text-sm font-medium text-slate-700">Vehicle <span className="text-rose-600">*</span></label>
                       <div className="relative">
                         <div className={`mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2 ${errors.model ? 'border-rose-500' : ''}`}>
                           <Truck className="text-slate-400 shrink-0" size={16} />
                           <SearchableSelect
-                            options={(showModelDrop ? vehicleModelResults : []).map(m => ({ value: String(m.id), label: m.name }))}
+                            options={(showModelDrop ? vehicleModelResults : []).map(m => ({ value: String(m.id), label: m.makeName ? `${m.makeName} ${m.name}` : m.name }))}
                             value={String(form.vehicleModelId ?? '')}
-                            displayValue={String(form.model ?? '')}
+                            displayValue={form.make && form.model ? `${form.make} ${form.model}` : String(form.model ?? '')}
                             onSearch={handleModelSearch}
                             onOpen={openModelDropdown}
                             onChange={id => {
@@ -599,8 +587,8 @@ export default function ManageVehicle(){
                               if (sel) selectModel(sel)
                             }}
                             loading={modelSearchLoading}
-                            placeholder="Type to search model"
-                            noResultsText="No models found"
+                            placeholder="Type to search vehicle"
+                            noResultsText="No vehicles found"
                           />
                         </div>
                       </div>
@@ -608,7 +596,7 @@ export default function ManageVehicle(){
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-slate-700">Year Model <span className="text-rose-600">*</span></label>
+                      <label className="block text-sm font-medium text-slate-700">Year Model</label>
                       <div className="mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2">
                         <Calendar className="text-slate-400 shrink-0" size={16} />
                         <input type="number" placeholder="2024" value={form.yearModel ?? ''} onChange={e => updateField('yearModel', e.target.value ? Number(e.target.value) : '')} className="w-full bg-transparent outline-none text-sm" />
@@ -657,51 +645,6 @@ export default function ManageVehicle(){
                         />
                       </div>
                       {errors.transmissionParameterId && <div className="text-rose-600 text-sm mt-1">{errors.transmissionParameterId}</div>}
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-slate-700">Odometer Type <span className="text-rose-600">*</span></label>
-                      <div className={`mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2 ${errors.odometerParameterId ? 'border-rose-500' : ''}`}>
-                        <Activity className="text-slate-400 shrink-0" size={16} />
-                        <SearchableSelect
-                          options={odometerSelectOptions}
-                          value={String(form.odometerParameterId ?? '')}
-                          onChange={id => updateField('odometerParameterId', id ? Number(id) : undefined)}
-                          placeholder="Search odometer type..."
-                          noResultsText="No odometer types found"
-                        />
-                      </div>
-                      {errors.odometerParameterId && <div className="text-rose-600 text-sm mt-1">{errors.odometerParameterId}</div>}
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-slate-700">Engine Size <span className="text-rose-600">*</span></label>
-                      <div className={`mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2 ${errors.engineSizeParameterId ? 'border-rose-500' : ''}`}>
-                        <Gauge className="text-slate-400 shrink-0" size={16} />
-                        <SearchableSelect
-                          options={engineSizeSelectOptions}
-                          value={String(form.engineSizeParameterId ?? '')}
-                          onChange={id => updateField('engineSizeParameterId', id ? Number(id) : undefined)}
-                          placeholder="Search engine size..."
-                          noResultsText="No engine sizes found"
-                        />
-                      </div>
-                      {errors.engineSizeParameterId && <div className="text-rose-600 text-sm mt-1">{errors.engineSizeParameterId}</div>}
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-slate-700">Engine Type <span className="text-rose-600">*</span></label>
-                      <div className={`mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2 ${errors.engineTypeParameterId ? 'border-rose-500' : ''}`}>
-                        <Cpu className="text-slate-400 shrink-0" size={16} />
-                        <SearchableSelect
-                          options={engineTypeSelectOptions}
-                          value={String(form.engineTypeParameterId ?? '')}
-                          onChange={id => updateField('engineTypeParameterId', id ? Number(id) : undefined)}
-                          placeholder="Search engine type..."
-                          noResultsText="No engine types found"
-                        />
-                      </div>
-                      {errors.engineTypeParameterId && <div className="text-rose-600 text-sm mt-1">{errors.engineTypeParameterId}</div>}
                     </div>
 
                     <div>

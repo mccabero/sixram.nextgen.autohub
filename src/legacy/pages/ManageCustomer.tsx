@@ -103,6 +103,25 @@ export default function ManageCustomer(){
     return ''
   }
 
+  function toRateStr(val: any): string {
+    if (val == null) return '0'
+    if (typeof val === 'number') return isNaN(val) ? '0' : String(val)
+    if (typeof val === 'string') {
+      const n = parseFloat(val)
+      return isNaN(n) ? '0' : String(n)
+    }
+    // Object — may be an un-serialized Prisma Decimal {s, e, d}; toJSON/toString as fallback
+    if (typeof (val as any).toJSON === 'function') {
+      const r = (val as any).toJSON()
+      if (typeof r === 'string' || typeof r === 'number') return String(r)
+    }
+    if (typeof (val as any).toString === 'function') {
+      const r = (val as any).toString()
+      if (r && r !== '[object Object]') return r
+    }
+    return '0'
+  }
+
   const [openPersonal, setOpenPersonal] = useState<boolean>(() => {
     try { const v = localStorage.getItem('mc_openPersonal'); return v ? JSON.parse(v) : true } catch { return true }
   })
@@ -152,23 +171,14 @@ export default function ManageCustomer(){
           homeAddress: src?.address ?? src?.homeAddress ?? src?.home_address ?? f.homeAddress,
           companyName: src?.companyName ?? src?.company_name ?? src?.company ?? f.companyName,
           companyAddress: src?.companyAddress ?? src?.company_address ?? f.companyAddress,
-          laborDiscount: (
-            typeof src?.laborDiscount !== 'undefined' ? String(src.laborDiscount) :
-            typeof src?.laborDiscountRate !== 'undefined' ? String(src.laborDiscountRate) :
-            typeof src?.LaborDiscountRate !== 'undefined' ? String(src.LaborDiscountRate) :
-            typeof src?.labor_discount !== 'undefined' ? String(src.labor_discount) :
-            typeof src?.LabourDiscountRate !== 'undefined' ? String(src.LabourDiscountRate) :
-            typeof src?.labourDiscountRate !== 'undefined' ? String(src.labourDiscountRate) :
-            typeof src?.laborDiscountRage !== 'undefined' ? String(src.laborDiscountRage) :
-            f.laborDiscount
+          laborDiscount: toRateStr(
+            src?.laborDiscountRate ?? src?.laborDiscount ?? src?.LaborDiscountRate ??
+            src?.labor_discount ?? src?.LabourDiscountRate ?? src?.labourDiscountRate ??
+            src?.laborDiscountRage ?? 0
           ),
-          productDiscount: (
-            typeof src?.productDiscount !== 'undefined' ? String(src.productDiscount) :
-            typeof src?.productDiscountRate !== 'undefined' ? String(src.productDiscountRate) :
-            typeof src?.ProductDiscountRate !== 'undefined' ? String(src.ProductDiscountRate) :
-            typeof src?.product_discount !== 'undefined' ? String(src.product_discount) :
-            typeof src?.productDiscountRage !== 'undefined' ? String(src.productDiscountRage) :
-            f.productDiscount
+          productDiscount: toRateStr(
+            src?.productDiscountRate ?? src?.productDiscount ?? src?.ProductDiscountRate ??
+            src?.product_discount ?? src?.productDiscountRage ?? 0
           ),
           companyNo: src?.CompanyNo ?? src?.companyNo ?? src?.CompanyContactNumber ?? src?.companyContact ?? src?.companyContactNumber ?? src?.company_contact ?? src?.companyNumber ?? f.companyNo,
           isVatExcept: typeof src?.isVatExcept !== 'undefined' ? Boolean(src.isVatExcept) : (typeof src?.is_vat_except !== 'undefined' ? Boolean(src.is_vat_except) : f.isVatExcept),
@@ -207,12 +217,9 @@ export default function ManageCustomer(){
     if (!form.firstName) e.firstName = 'Required'
     if (!form.lastName) e.lastName = 'Required'
     if (!form.customerCode) e.customerCode = 'Required'
-    if (!form.birthday) e.birthday = 'Required'
     if (!form.gender) e.gender = 'Required'
     if (!form.mobile) e.mobile = 'Required'
-    if (!form.laborDiscount) e.laborDiscount = 'Required'
-    if (!form.productDiscount) e.productDiscount = 'Required'
-    setErrors(e)
+setErrors(e)
     return Object.keys(e).length === 0
   }
 
@@ -406,7 +413,7 @@ export default function ManageCustomer(){
                         </div>
 
                         <div>
-                          <label className="block text-sm font-medium text-slate-700">Birthday <span className="text-rose-600">*</span></label>
+                          <label className="block text-sm font-medium text-slate-700">Birthday</label>
                           <div className={`mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2 ${errors.birthday ? 'border-rose-500' : ''}`}>
                             <Calendar className="text-slate-400 shrink-0" size={16} />
                             <input type="date" value={form.birthday} onChange={e => updateField('birthday', e.target.value)} className="w-full bg-transparent outline-none text-sm" />
@@ -500,43 +507,7 @@ export default function ManageCustomer(){
                     <button onClick={() => setOpenOther(s => !s)} className="p-1 text-slate-700">{openOther ? <ChevronUp size={16} /> : <ChevronDown size={16} />}</button>
                   </div>
                   {openOther && (
-                    <div className="p-4 grid grid-cols-1 gap-4">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                          <label className="block text-sm font-medium text-slate-700">Labor Discount Rate <span className="text-rose-600">*</span></label>
-                          <div className={`mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2 ${errors.laborDiscount ? 'border-rose-500' : ''}`}>
-                            <Percent className="text-slate-400 shrink-0" size={16} />
-                            <input placeholder="e.g. 10" value={form.laborDiscount} onChange={e => updateField('laborDiscount', e.target.value)} className="w-full bg-transparent outline-none text-sm" />
-                          </div>
-                          {errors.laborDiscount && <div className="text-rose-600 text-sm mt-1">{errors.laborDiscount}</div>}
-                        </div>
-                        <div>
-                          <label className="block text-sm font-medium text-slate-700">Product Discount Rate <span className="text-rose-600">*</span></label>
-                          <div className={`mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2 ${errors.productDiscount ? 'border-rose-500' : ''}`}>
-                            <Percent className="text-slate-400 shrink-0" size={16} />
-                            <input placeholder="e.g. 5" value={form.productDiscount} onChange={e => updateField('productDiscount', e.target.value)} className="w-full bg-transparent outline-none text-sm" />
-                          </div>
-                          {errors.productDiscount && <div className="text-rose-600 text-sm mt-1">{errors.productDiscount}</div>}
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-6">
-                        <div>
-                          <div className="text-sm font-medium text-slate-700 mb-2">VAT Exempt?</div>
-                          <div className="flex items-center gap-2">
-                            <Toggle checked={!!form.isVatExcept} onChange={v => updateField('isVatExcept', v)} />
-                            <span className="text-sm text-slate-500">{form.isVatExcept ? 'Yes' : 'No'}</span>
-                          </div>
-                        </div>
-                        <div>
-                          <div className="text-sm font-medium text-slate-700 mb-2">Allow Withholding Tax?</div>
-                          <div className="flex items-center gap-2">
-                            <Toggle checked={!!form.isWithholdingAllowed} onChange={v => updateField('isWithholdingAllowed', v)} />
-                            <span className="text-sm text-slate-500">{form.isWithholdingAllowed ? 'Yes' : 'No'}</span>
-                          </div>
-                        </div>
-                      </div>
-
+                    <div className="p-4">
                       <div>
                         <label className="block text-sm font-medium text-slate-700">Customer Notes / Remarks</label>
                         <div className="mt-2 flex items-start gap-2 bg-white border rounded px-3 py-2">

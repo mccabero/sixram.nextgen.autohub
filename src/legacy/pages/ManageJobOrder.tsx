@@ -1812,7 +1812,7 @@ export default function ManageJobOrder() {
               <div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-slate-700">Service Advisor</label>
+                    <label className="block text-sm font-medium text-slate-700">Marketer</label>
                     <div className="mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2">
                       <User className="text-slate-400 shrink-0" size={16} />
                       <PersonnelSelect

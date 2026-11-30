@@ -78,7 +78,7 @@ type ColKey = 'estimate' | 'inprogress' | 'completed'
 
 const COL_CONFIG: Record<ColKey, { title: string; dot: string; hdrCls: string; borderCls: string }> = {
   estimate: {
-    title: 'Estimate',
+    title: 'Availment',
     dot: 'bg-amber-400',
     hdrCls: 'bg-amber-50 dark:bg-amber-900/20 border-amber-200 dark:border-amber-800',
     borderCls: 'border-l-amber-400',
@@ -99,7 +99,7 @@ const COL_CONFIG: Record<ColKey, { title: string; dot: string; hdrCls: string; b
 
 const STATUS_OPTS: { key: ColKey | 'ALL'; label: string }[] = [
   { key: 'ALL', label: 'All' },
-  { key: 'estimate', label: 'Estimate' },
+  { key: 'estimate', label: 'Availment' },
   { key: 'inprogress', label: 'In Progress' },
   { key: 'completed', label: 'Completed / For Payment' },
 ]

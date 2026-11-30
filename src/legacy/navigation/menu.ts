@@ -10,7 +10,7 @@ export const navigationItems: NavItem[] = [
   { to: '/vehicles', label: 'Vehicles', icon: Box, roles: ['ADMIN', 'STAFF'], permissionKey: 'page.vehicles.view' },
   { to: '/operations', label: 'Operations', icon: Cpu, roles: ['ADMIN', 'STAFF'], permissionKey: 'page.operations.view', children: [
     { to: '/operations/inspection', label: 'Inspection', permissionKey: 'page.operations.inspection.view' },
-    { to: '/operations/estimate', label: 'Estimate', permissionKey: 'page.operations.estimate.view' },
+    { to: '/operations/estimate', label: 'Availment', permissionKey: 'page.operations.estimate.view' },
     { to: '/operations/job-order', label: 'Job Order', permissionKey: 'page.operations.job_order.view' },
     { to: '/operations/jobs-board', label: 'Jobs Board', permissionKey: 'page.operations.jobs_board.view' },
     { to: '/operations/invoice', label: 'Invoice', permissionKey: 'page.operations.invoice.view' },

@@ -800,9 +800,9 @@ export default function Dashboard(){
         : 'bg-rose-50 text-rose-700 dark:bg-rose-900/20 dark:text-rose-200'
     }] : []),
     {
-      label: 'Estimate Conversion',
+      label: 'Availment Conversion',
       value: rawDataLoading ? '...' : formatPercent(estimateConversion),
-      detail: 'job orders compared with estimates',
+      detail: 'job orders compared with availments',
       icon: <Percent size={16} />,
       tone: 'bg-sky-50 text-sky-700 dark:bg-sky-900/20 dark:text-sky-200'
     },
@@ -927,7 +927,7 @@ export default function Dashboard(){
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-5">
           <StatCard title="Customers" value={customersDisplay} icon={<Users />} tone="fjord" variant="activity" loading={rawDataLoading} onClick={() => navigate('/customers')} />
           <StatCard title="Vehicles" value={vehiclesDisplay} icon={<Truck />} tone="lagoon" variant="activity" loading={rawDataLoading} onClick={() => navigate('/vehicles')} />
-          <StatCard title="Estimates" value={estimatesDisplay} icon={<FileText />} tone="olive" variant="activity" loading={rawDataLoading} onClick={() => navigate('/operations/estimate')} />
+          <StatCard title="Availments" value={estimatesDisplay} icon={<FileText />} tone="olive" variant="activity" loading={rawDataLoading} onClick={() => navigate('/operations/estimate')} />
           <StatCard title="Job Orders" value={jobOrdersDisplay} icon={<Wrench />} tone="copper" variant="activity" loading={rawDataLoading} onClick={() => navigate('/operations/job-order')} />
 
           {canViewFinancialData && (
@@ -993,7 +993,7 @@ export default function Dashboard(){
                           </button>
                           <button type="button" onClick={()=>setChartVisible(v=>({ ...v, estimates: !v.estimates }))} className="inline-flex items-center gap-1 rounded bg-slate-50 px-2 py-1 text-xs hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700">
                             <span style={{ width: 8, height: 8, background: '#f59e0b', display: 'inline-block', borderRadius: 2, flexShrink: 0, opacity: chartVisible.estimates ? 1 : 0.35 }} />
-                            <span className="whitespace-nowrap text-slate-600 dark:text-slate-400">Estimates</span>
+                            <span className="whitespace-nowrap text-slate-600 dark:text-slate-400">Availments</span>
                           </button>
                           <button type="button" onClick={()=>setChartVisible(v=>({ ...v, jobOrders: !v.jobOrders }))} className="inline-flex items-center gap-1 rounded bg-slate-50 px-2 py-1 text-xs hover:bg-slate-100 dark:bg-slate-800 dark:hover:bg-slate-700">
                             <span style={{ width: 8, height: 8, background: '#ef4444', display: 'inline-block', borderRadius: 2, flexShrink: 0, opacity: chartVisible.jobOrders ? 1 : 0.35 }} />
@@ -1011,7 +1011,7 @@ export default function Dashboard(){
                           <ReTooltip formatter={(value:any) => (Number(value) || 0).toLocaleString()} />
                           {chartVisible.customers && <Line type="monotone" dataKey="customers" stroke="#3b82f6" strokeWidth={2} dot={{ r: 3 }} name="Customers" />}
                           {chartVisible.vehicles && <Line type="monotone" dataKey="vehicles" stroke="#10b981" strokeWidth={2} dot={{ r: 3 }} name="Vehicles" />}
-                          {chartVisible.estimates && <Line type="monotone" dataKey="estimates" stroke="#f59e0b" strokeWidth={2} dot={{ r: 3 }} name="Estimates" />}
+                          {chartVisible.estimates && <Line type="monotone" dataKey="estimates" stroke="#f59e0b" strokeWidth={2} dot={{ r: 3 }} name="Availments" />}
                           {chartVisible.jobOrders && <Line type="monotone" dataKey="jobOrders" stroke="#ef4444" strokeWidth={2} dot={{ r: 3 }} name="Job Orders" />}
                         </LineChart>
                       </ResponsiveContainer>

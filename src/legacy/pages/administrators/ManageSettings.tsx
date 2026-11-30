@@ -18,7 +18,6 @@ import { useEffectivePermissionKey } from '../../hooks/useEffectivePermissionKey
 
 type LoginSettingsState = {
   companyName: string
-  showIsChanganOption: boolean
   cameraEventCooldownSeconds: number
   backgroundImageUrl: string
   logoUrl: string
@@ -35,7 +34,6 @@ type CameraSnapshotSettingsState = {
 
 const EMPTY_STATE: LoginSettingsState = {
   companyName: '',
-  showIsChanganOption: true,
   cameraEventCooldownSeconds: 60,
   backgroundImageUrl: '',
   logoUrl: '',
@@ -103,7 +101,6 @@ export default function ManageSettings() {
       const data: any = loginResult.value
       const nextSettings = {
         companyName: String(data?.companyName ?? ''),
-        showIsChanganOption: parseBooleanSetting(data?.showIsChanganOption),
         cameraEventCooldownSeconds: parseCooldownSeconds(data?.cameraEventCooldownSeconds),
         backgroundImageUrl: String(data?.backgroundImageUrl ?? data?.backgroundUrl ?? ''),
         logoUrl: String(data?.logoUrl ?? ''),
@@ -121,7 +118,7 @@ export default function ManageSettings() {
           snapshotChannel: String(cameraData?.snapshotChannel ?? '101') || '101',
           passwordConfigured: Boolean(cameraData?.passwordConfigured),
         })
-      } else if (!nextSettings.showIsChanganOption) {
+      } else {
         showToast('Failed to load camera settings: ' + (cameraResult.reason?.message || 'Unknown error'), 'error')
       }
     } catch (e: any) {
@@ -235,15 +232,13 @@ export default function ManageSettings() {
       const [res, cameraRes]: any[] = await Promise.all([
         updateLoginSettings({
           companyName: settings.companyName.trim(),
-          showIsChanganOption: settings.showIsChanganOption,
           cameraEventCooldownSeconds: settings.cameraEventCooldownSeconds,
         }),
-        settings.showIsChanganOption ? Promise.resolve(null) : updateHikvisionCameraSettings(buildCameraSettingsPayload()),
+        updateHikvisionCameraSettings(buildCameraSettingsPayload()),
       ])
       const nextSettings = {
         ...settings,
         companyName: String(res?.companyName ?? ''),
-        showIsChanganOption: parseBooleanSetting(res?.showIsChanganOption, settings.showIsChanganOption),
         cameraEventCooldownSeconds: parseCooldownSeconds(res?.cameraEventCooldownSeconds, settings.cameraEventCooldownSeconds),
         backgroundImageUrl: String(res?.backgroundImageUrl ?? settings.backgroundImageUrl ?? ''),
         logoUrl: String(res?.logoUrl ?? settings.logoUrl ?? ''),
@@ -375,31 +370,7 @@ export default function ManageSettings() {
               </p>
             </div>
 
-            <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-4 dark:border-slate-700 dark:bg-slate-900/30">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  <div className="text-sm font-medium text-slate-700 dark:text-slate-200">Activate BOSCH</div>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                    When enabled, the POS operates in BOSCH mode. When disabled, it operates in GW Car Care mode.
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setSettings(prev => ({ ...prev, showIsChanganOption: !prev.showIsChanganOption }))}
-                  disabled={savingSettings}
-                  aria-pressed={settings.showIsChanganOption}
-                  className={`relative inline-flex h-7 w-12 items-center rounded-full transition-colors focus:outline-none ${settings.showIsChanganOption ? 'bg-amber-500' : 'bg-slate-300 dark:bg-slate-600'} disabled:cursor-not-allowed disabled:opacity-60`}
-                >
-                  <span className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${settings.showIsChanganOption ? 'translate-x-6' : 'translate-x-1'}`} />
-                </button>
-              </div>
-              <div className="mt-3 text-xs font-medium text-slate-600 dark:text-slate-300">
-                Current: {settings.showIsChanganOption ? 'BOSCH mode enabled' : 'GW Car Care mode enabled'}
-              </div>
-            </div>
-
-            {!settings.showIsChanganOption && canViewCameraEvents && (
+            {canViewCameraEvents && (
               <>
                 <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-4 dark:border-slate-700 dark:bg-slate-900/30">
                   <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">

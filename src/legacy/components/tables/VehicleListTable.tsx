@@ -311,9 +311,7 @@ export default function VehicleListTable({ vehicles, customerId }: { vehicles?: 
                         >
                           <span className={
                             'h-9 w-9 shrink-0 rounded-full flex items-center justify-center text-xs font-semibold text-white shadow-sm ' +
-                            (v.clientType === 'CHANGAN'
-                              ? 'bg-gradient-to-br from-sky-500 to-indigo-500'
-                              : 'bg-gradient-to-br from-amber-500 to-orange-500')
+                            'bg-gradient-to-br from-blue-500 to-indigo-500'
                           }>
                             {getInitials(v.customerName)}
                           </span>

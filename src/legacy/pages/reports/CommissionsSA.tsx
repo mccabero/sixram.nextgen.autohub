@@ -6,7 +6,7 @@ import OpenDateRangePdfReport from './OpenDateRangePdfReport'
 export default function CommissionsSA() {
   return (
     <OpenDateRangePdfReport
-      title="Commissions Service Advisor"
+      title="Commissions Marketer"
       launchKey="commissions-sa"
       openPdf={openCommissionsSAReportPdf}
     />

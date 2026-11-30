@@ -955,7 +955,7 @@ export default function ManageInspection() {
       showToast('Inspection converted to estimate successfully', 'success')
       navigate(`/operations/estimate/${newEstimateId}`)
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to convert to estimate', 'error')
+      showToast(err instanceof Error ? err.message : 'Failed to convert to availment', 'error')
     } finally {
       setConverting(false)
       setConvertConfirmOpen(false)
@@ -999,7 +999,7 @@ export default function ManageInspection() {
       nextErrors.serviceGroupId = 'Service Group is required'
     }
     if (!form.serviceAdvisorId || !String(form.serviceAdvisorId).trim()) {
-      nextErrors.serviceAdvisorId = 'Service Advisor is required'
+      nextErrors.serviceAdvisorId = 'Marketer is required'
     }
     if (!form.inspectorId || !String(form.inspectorId).trim()) {
       nextErrors.inspectorId = 'Inspector / Estimator is required'
@@ -1121,9 +1121,9 @@ export default function ManageInspection() {
       <div className="mt-4 flex flex-col gap-4">
         {linkedEstimateId && (
           <LinkedTransactionNotice
-            label="Converted Estimate"
+            label="Converted Availment"
             referenceNo={linkedEstimateReference}
-            hint="This inspection already produced an estimate, so converting again is blocked."
+            hint="This inspection already produced an availment, so converting again is blocked."
             onOpen={() => navigate(`/operations/estimate/${linkedEstimateId}`)}
           />
         )}
@@ -1148,15 +1148,15 @@ export default function ManageInspection() {
                   </button>
                 </div>
               )}
-              {/* Right: Convert to Estimate | Print */}
+              {/* Right: Convert to Availment | Print */}
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   disabled={isLocked || isAdd}
-                  title={isLocked ? 'Inspection must be OPEN to convert to estimate' : isAdd ? 'Save the inspection first' : undefined}
+                  title={isLocked ? 'Inspection must be OPEN to convert to availment' : isAdd ? 'Save the inspection first' : undefined}
                   onClick={() => setConvertConfirmOpen(true)}
                   className={`px-4 py-2 rounded text-sm flex items-center gap-2 ${(isLocked || isAdd) ? 'bg-emerald-200 text-emerald-700 opacity-60 cursor-not-allowed' : 'bg-emerald-600 text-white hover:bg-emerald-700'}`}
                 >
-                  <FileText size={14} /> Convert to Estimate
+                  <FileText size={14} /> Convert to Availment
                 </button>
                 <button
                   disabled={isAdd || printing}
@@ -1311,7 +1311,7 @@ export default function ManageInspection() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Service Advisor <span className="text-rose-500">*</span></label>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Marketer <span className="text-rose-500">*</span></label>
                   <div className={`flex items-center gap-2 bg-white border rounded px-3 py-2 ${errors.serviceAdvisorId ? 'border-rose-500' : ''}`}>
                     <User className="text-slate-400 shrink-0" size={16} />
                     <PersonnelSelect
@@ -1672,11 +1672,11 @@ export default function ManageInspection() {
 
       </div>
 
-      {/* Convert to Estimate confirmation */}
+      {/* Convert to Availment confirmation */}
       <ConfirmModal
         isOpen={convertConfirmOpen}
-        title="Convert to Estimate"
-        message="This will create a new estimate based on this inspection and mark the inspection as Converted. Do you want to proceed?"
+        title="Convert to Availment"
+        message="This will create a new availment based on this inspection and mark the inspection as Converted. Do you want to proceed?"
         confirmLabel="Yes, Convert"
         cancelLabel="Cancel"
         loading={converting}

@@ -85,7 +85,7 @@ const BASE_REPORT_GROUPS: Array<{
     Icon: Award,
     reports: [
       { label: 'Incentives Technician', to: '/reports/incentives-tech', openAsPdf: true, pdfReportKey: 'incentives-tech' },
-      { label: 'Incentives Service Advisor', to: '/reports/incentives-sa', openAsPdf: true, pdfReportKey: 'incentives-sa' },
+      { label: 'Incentives Marketer', to: '/reports/incentives-sa', openAsPdf: true, pdfReportKey: 'incentives-sa' },
     ],
   },
   {
@@ -94,7 +94,7 @@ const BASE_REPORT_GROUPS: Array<{
     Icon: DollarSign,
     reports: [
       { label: 'Commissions Technician', to: '/reports/commissions-tech', openAsPdf: true, pdfReportKey: 'commissions-tech' },
-      { label: 'Commissions Service Advisor', to: '/reports/commissions-sa', openAsPdf: true, pdfReportKey: 'commissions-sa' },
+      { label: 'Commissions Marketer', to: '/reports/commissions-sa', openAsPdf: true, pdfReportKey: 'commissions-sa' },
     ],
   },
   {

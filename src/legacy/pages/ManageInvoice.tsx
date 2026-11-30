@@ -1465,7 +1465,7 @@ export default function ManageInvoice() {
               <div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                   {([
-                    { key: 'serviceAdvisorId', label: 'Service Advisor', options: serviceAdvisorOptions },
+                    { key: 'serviceAdvisorId', label: 'Marketer', options: serviceAdvisorOptions },
                     { key: 'estimatorId', label: 'Estimator', options: estimatorOptions },
                     { key: 'approvedById', label: 'Approved By', options: approverOptions }
                   ] as const).map(({ key, label, options }) => (

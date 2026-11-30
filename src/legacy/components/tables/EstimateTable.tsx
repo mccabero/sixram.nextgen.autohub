@@ -159,7 +159,7 @@ export default function EstimateTable({ items }: { items?: Item[] }){
   function handleDelete(row: Item){
     const status = String(row.status ?? '').trim().toUpperCase()
     if (status !== 'OPEN') {
-      showToast('Only OPEN estimates can be deleted', 'error')
+      showToast('Only OPEN availments can be deleted', 'error')
       return
     }
 
@@ -197,9 +197,9 @@ export default function EstimateTable({ items }: { items?: Item[] }){
     <div className="w-full">
       <ListPageHeader
         icon={FileText}
-        title="Estimates"
-        subtitle="Job estimates and quotations for customer vehicles"
-        addLabel="Add Estimate"
+        title="Availments"
+        subtitle="Job availments and quotations for customer vehicles"
+        addLabel="Add Availment"
         onAdd={handleAdd}
         stats={[{ label: 'Total', value: counts.all }]}
       />
@@ -230,7 +230,7 @@ export default function EstimateTable({ items }: { items?: Item[] }){
                 <th className="px-5 py-3 w-16">ID</th>
                 {showClientType && <th className="px-5 py-3">Client Type</th>}
                 <th className="px-5 py-3">Reference No.</th>
-                <th className="px-5 py-3">Estimate Date</th>
+                <th className="px-5 py-3">Availment Date</th>
                 <th className="px-5 py-3">Customer Name</th>
                 <th className="px-5 py-3">Vehicle</th>
                 <th className="px-5 py-3">Plate No.</th>
