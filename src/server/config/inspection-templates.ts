@@ -46,14 +46,24 @@ export async function listInspectionTemplates() {
 
 export async function getActiveInspectionTemplate() {
   const row = await prisma.inspectionChecklistTemplate.findFirst({
+    where: { IsActive: true },
     orderBy: [
-      { IsActive: "desc" },
       { UpdatedDateTime: "desc" },
       { Id: "desc" },
     ],
   });
 
-  return row ? mapTemplate(row, true) : null;
+  if (row) return mapTemplate(row, true);
+
+  // Fallback: no template is explicitly active — use the most recently updated one
+  const fallback = await prisma.inspectionChecklistTemplate.findFirst({
+    orderBy: [
+      { UpdatedDateTime: "desc" },
+      { Id: "desc" },
+    ],
+  });
+
+  return fallback ? mapTemplate(fallback, true) : null;
 }
 
 export async function getInspectionTemplate(id: number) {

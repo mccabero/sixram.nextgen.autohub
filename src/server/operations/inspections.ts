@@ -71,11 +71,10 @@ const inspectionDetailSelect = {
   CustomerId: true,
   VehicleId: true,
   AdvisorUserId: true,
-  EstimatorUserId: true,
   ApproverUserId: true,
   ServiceGroupId: true,
-  InspectorUserId: true,
   Odometer: true,
+  Vin: true,
   VehicleFindings: true,
   InspectionDetails: true,
   Remarks: true,
@@ -231,11 +230,10 @@ export async function getInspection(id: number) {
     customerId: row.CustomerId,
     vehicleId: row.VehicleId,
     advisorUserId: row.AdvisorUserId,
-    estimatorUserId: row.EstimatorUserId,
     approverUserId: row.ApproverUserId,
     serviceGroupId: row.ServiceGroupId,
-    inspectorUserId: row.InspectorUserId,
     odometer: row.Odometer,
+    vin: row.Vin,
     vehicleFindings: row.VehicleFindings,
     inspectionDetails: row.InspectionDetails,
     remarks: row.Remarks,
@@ -343,12 +341,6 @@ export async function createInspection(body: JsonRecord, actorUserId: number) {
           "advisorUserId",
           "AdvisorUserId",
         ),
-        EstimatorUserId: requiredPositiveInteger(
-          body,
-          "EstimatorUserId is required",
-          "estimatorUserId",
-          "EstimatorUserId",
-        ),
         ApproverUserId:
           readPositiveInteger(body, "approverUserId", "ApproverUserId") ??
           readPositiveInteger(body, "advisorUserId", "AdvisorUserId") ??
@@ -359,13 +351,8 @@ export async function createInspection(body: JsonRecord, actorUserId: number) {
           "serviceGroupId",
           "ServiceGroupId",
         ),
-        InspectorUserId: requiredPositiveInteger(
-          body,
-          "InspectorUserId is required",
-          "inspectorUserId",
-          "InspectorUserId",
-        ),
         Odometer: readInteger(body, "odometer", "Odometer"),
+        Vin: readString(body, "vin", "Vin") ?? null,
         VehicleFindings: readString(body, "vehicleFindings", "VehicleFindings") ?? "",
         InspectionDetails:
           readString(body, "inspectionDetails", "InspectionDetails") ?? "",
@@ -387,11 +374,10 @@ export async function createInspection(body: JsonRecord, actorUserId: number) {
         CustomerId: true,
         VehicleId: true,
         AdvisorUserId: true,
-        EstimatorUserId: true,
         ApproverUserId: true,
         ServiceGroupId: true,
-        InspectorUserId: true,
         Odometer: true,
+        Vin: true,
         VehicleFindings: true,
         InspectionDetails: true,
         Remarks: true,
@@ -431,11 +417,10 @@ export async function createInspection(body: JsonRecord, actorUserId: number) {
     customerId: created.CustomerId,
     vehicleId: created.VehicleId,
     advisorUserId: created.AdvisorUserId,
-    estimatorUserId: created.EstimatorUserId,
     approverUserId: created.ApproverUserId,
     serviceGroupId: created.ServiceGroupId,
-    inspectorUserId: created.InspectorUserId,
     odometer: created.Odometer,
+    vin: created.Vin,
     vehicleFindings: created.VehicleFindings,
     inspectionDetails: created.InspectionDetails,
     remarks: created.Remarks,
@@ -503,14 +488,6 @@ export async function updateInspection(
   );
   setIfProvided(
     data,
-    "EstimatorUserId",
-    body,
-    readPositiveInteger,
-    "estimatorUserId",
-    "EstimatorUserId",
-  );
-  setIfProvided(
-    data,
     "ApproverUserId",
     body,
     readPositiveInteger,
@@ -525,15 +502,8 @@ export async function updateInspection(
     "serviceGroupId",
     "ServiceGroupId",
   );
-  setIfProvided(
-    data,
-    "InspectorUserId",
-    body,
-    readPositiveInteger,
-    "inspectorUserId",
-    "InspectorUserId",
-  );
   setIfProvided(data, "Odometer", body, readInteger, "odometer", "Odometer");
+  setIfProvided(data, "Vin", body, readString, "vin", "Vin");
   setIfProvided(
     data,
     "VehicleFindings",
@@ -902,6 +872,7 @@ function normalizePrismaError(error: unknown, entityName: string) {
     }
   }
 
+  console.error(`[inspections] unexpected error saving ${entityName}:`, error);
   return error;
 }
 

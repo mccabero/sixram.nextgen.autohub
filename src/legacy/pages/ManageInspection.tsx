@@ -3,7 +3,7 @@ import React, { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import BcsManageInspection from './BcsManageInspection'
 import LegacyManageInspection from './LegacyManageInspection'
-import { getInspectionById } from '../services/operationService'
+import { getInspectionById, getInspectionChecklistTemplate } from '../services/operationService'
 import { BCS_INSPECTION_LAYOUT_KEY } from '../utils/bcsInspectionChecklist'
 
 type InspectionFormVersion = 'loading' | 'legacy' | 'bcs'
@@ -31,16 +31,25 @@ export default function ManageInspection() {
   const params = useParams()
   const routeId = params.id
   const isAdd = !routeId || routeId === 'add'
-  const [version, setVersion] = useState<InspectionFormVersion>(isAdd ? 'bcs' : 'loading')
+  const [version, setVersion] = useState<InspectionFormVersion>('loading')
 
   useEffect(() => {
-    if (isAdd || !routeId) {
-      setVersion('bcs')
-      return
-    }
-
     let mounted = true
     setVersion('loading')
+
+    if (isAdd || !routeId) {
+      getInspectionChecklistTemplate()
+        .then((data: any) => {
+          if (!mounted) return
+          const layoutKey = String(data?.layoutKey ?? data?.LayoutKey ?? '').trim()
+          setVersion(layoutKey === BCS_INSPECTION_LAYOUT_KEY ? 'bcs' : 'legacy')
+        })
+        .catch(() => {
+          if (!mounted) return
+          setVersion('legacy')
+        })
+      return () => { mounted = false }
+    }
 
     getInspectionById(routeId)
       .then(data => {

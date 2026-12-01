@@ -1258,7 +1258,6 @@ async function buildInspectionPrintPage(id: number) {
         { label: "Customer", value: customerName(inspection.customer) },
         { label: "Vehicle", value: vehicleSummary(inspection.vehicle) },
         { label: "Plate No.", value: inspection.vehicle?.plateNo ?? "" },
-        { label: "Inspector", value: `User #${inspection.inspectorUserId}` },
         { label: "Odometer", value: inspection.odometer ?? "" },
       ],
       tables: [

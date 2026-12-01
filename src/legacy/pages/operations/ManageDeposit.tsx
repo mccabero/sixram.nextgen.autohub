@@ -1,8 +1,9 @@
 // @ts-nocheck
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { useNavigate, useLocation, useParams } from 'react-router-dom'
 import { Hash, Calendar, File, User, DollarSign, Tag, CreditCard, Briefcase, FileText } from 'lucide-react'
 import { saveDeposit, updateDeposit } from '../../services/operationService'
+import { getJobStatuses } from '../../services/configService'
 import { useToast } from '../../contexts/toast'
 import { useShowIsChanganOption } from '../../hooks/useShowIsChanganOption'
 
@@ -54,6 +55,23 @@ export default function ManageDeposit(){
   const showIsChanganOption = useShowIsChanganOption()
 
   const [saving, setSaving] = useState(false)
+  const [jobStatuses, setJobStatuses] = useState<Array<{ id: string; name: string }>>([])
+
+  useEffect(() => {
+    getJobStatuses().then((data: any) => {
+      const list = (Array.isArray(data) ? data : []).map((j: any) => ({
+        id: String(j.id ?? j.Id ?? ''),
+        name: String(j.name ?? j.Name ?? ''),
+      }))
+      setJobStatuses(list)
+      setForm(f => {
+        if (f.jobStatusId) return f
+        const open = list.find((s: any) => s.name.toUpperCase() === 'OPEN')
+        return open ? { ...f, jobStatusId: open.id } : f
+      })
+    }).catch(() => {})
+  }, [])
+
   const [form, setForm] = useState<DepositForm>({
     isChangan: false,
     isRefund: false,
@@ -149,9 +167,10 @@ export default function ManageDeposit(){
                   <div className="mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2">
                     <Tag className="text-slate-400 shrink-0" size={16} />
                     <select value={String(form.jobStatusId ?? '')} onChange={e=>updateField('jobStatusId', e.target.value)} className="w-full bg-transparent outline-none text-sm">
-                      <option value="">OPEN</option>
-                      <option value="1">COMPLETED</option>
-                      <option value="2">CANCELLED</option>
+                      <option value="">Select status</option>
+                      {jobStatuses.map(s => (
+                        <option key={s.id} value={s.id}>{s.name}</option>
+                      ))}
                     </select>
                   </div>
                 </div>

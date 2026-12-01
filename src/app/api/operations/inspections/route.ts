@@ -1,10 +1,11 @@
 import { readJsonRecord } from "@/server/api/body";
-import { badRequest } from "@/server/api/errors";
+import { badRequest, legacyError } from "@/server/api/errors";
 import { legacyJson } from "@/server/api/legacy-json";
 import { authorizeApiRequest } from "@/server/auth/guard";
 import {
   createInspection,
   listInspections,
+  OperationServiceError,
 } from "@/server/operations/inspections";
 import { operationErrorResponse } from "@/server/operations/route-helpers";
 
@@ -39,6 +40,11 @@ export async function POST(request: Request) {
       { status: 201 },
     );
   } catch (error) {
+    if (!(error instanceof OperationServiceError) && process.env.NODE_ENV !== 'production') {
+      console.error('[POST /api/operations/inspections]', error);
+      const msg = error instanceof Error ? error.message : String(error);
+      return legacyError(msg, 500);
+    }
     return operationErrorResponse(error);
   }
 }

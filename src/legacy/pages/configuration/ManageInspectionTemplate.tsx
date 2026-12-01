@@ -65,7 +65,7 @@ export default function ManageInspectionTemplate() {
   const [form, setForm] = useState({
     name: '',
     description: '',
-    isActive: false,
+    isActive: true,
     groups: [createEmptyGroup(1)] as InspectionChecklistGroup[],
   })
 

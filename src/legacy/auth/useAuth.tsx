@@ -4,7 +4,7 @@ import { Role, Roles } from './roles'
 import { extractRoleNames, isAdminRole, isStaffRole } from '../utils/permissions'
 import { clearEffectivePermissionKeys } from '../utils/effectivePermissions'
 
-const AUTO_LOGOUT_MS = 5 * 60 * 1000
+const AUTO_LOGOUT_MS = 4 * 60 * 60 * 1000
 const ACTIVITY_EVENTS: Array<keyof WindowEventMap> = ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart']
 const SERVER_UNAVAILABLE_MESSAGE = 'Server not available. Please refresh and sign in again.'
 

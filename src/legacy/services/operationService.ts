@@ -11,7 +11,7 @@ async function sendJson(path: string, method: string, body?: Record<string, unkn
       try {
         const parsed = JSON.parse(message)
         if (typeof parsed === 'string' && parsed.trim()) message = parsed.trim()
-        else if (parsed && typeof parsed === 'object') message = String((parsed as any).message ?? (parsed as any).Message ?? message)
+        else if (parsed && typeof parsed === 'object') message = String((parsed as any).message ?? (parsed as any).Message ?? (parsed as any).error ?? (parsed as any).Error ?? message)
       } catch {
         // keep the raw text when the response is not JSON
       }

@@ -66,9 +66,8 @@ type InspectionForm = {
   serviceGroupId?: string | number
   serviceAdvisor: string
   serviceAdvisorId?: string | number
-  inspector: string
-  inspectorId?: string | number
   odometer: string
+  vin: string
   concern: string
   summaryRemarks: string
   isChangan: boolean
@@ -79,7 +78,7 @@ type ImageItem = { id: string; name: string; src: string }
 
 const INITIAL_GROUPS: BcsInspectionChecklistGroup[] = cloneBcsInspectionChecklistGroups(DEFAULT_BCS_INSPECTION_CHECKLIST_GROUPS)
 
-const MAX_TECHNICIANS = 5
+const MAX_TECHNICIANS = 3
 
 const STATUS_STYLES: Record<string, string> = {
   OPEN: 'bg-sky-600 text-white',
@@ -274,6 +273,14 @@ export default function ManageInspection() {
   const [photosLoading, setPhotosLoading] = useState(false)
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const [lightboxIdx, setLightboxIdx] = useState(0)
+  const [stagedPhotos, setStagedPhotos] = useState<File[]>([])
+  const [stagedPreviewUrls, setStagedPreviewUrls] = useState<string[]>([])
+
+  useEffect(() => {
+    const urls = stagedPhotos.map(f => URL.createObjectURL(f))
+    setStagedPreviewUrls(urls)
+    return () => { urls.forEach(u => URL.revokeObjectURL(u)) }
+  }, [stagedPhotos])
 
   const [form, setForm] = useState<InspectionForm>({
     status: 'OPEN',
@@ -283,9 +290,9 @@ export default function ManageInspection() {
     customer: '',
     vehicle: '',
     serviceGroup: '',
-    serviceAdvisor: 'MARXIS CABERO',
-    inspector: '',
+    serviceAdvisor: '',
     odometer: '',
+    vin: '',
     concern: '',
     summaryRemarks: '',
     isChangan: false
@@ -480,15 +487,11 @@ export default function ManageInspection() {
 
   // technician users: only active users whose role indicates technician (senior/junior)
   const techUserList = useMemo(() => {
-    return (userList || []).filter(u => userMatchesKeywords(u, ['TECH', 'TECHNICIAN']))
+    return (userList || []).filter(u => userMatchesKeywords(u, ['DETAILER']))
   }, [userList])
   const advisorUserList = useMemo(() => {
-    return (userList || []).filter(u => userMatchesKeywords(u, ['ADVISOR', 'SERVICE ADVISOR', 'SA']))
+    return (userList || []).filter(u => userMatchesKeywords(u, ['MARKETER']))
   }, [userList])
-  const inspectorUserList = useMemo(() => {
-    return (userList || []).filter(u => userMatchesKeywords(u, ['INSPECTOR', 'ESTIMATOR', 'ESTIMATE']))
-  }, [userList])
-
   // supervisor user for quality check: first active user with supervisor role
   const supervisorUser = useMemo(() => {
     const supervisor = (userList || []).find(u => userMatchesKeywords(u, ['SUPER', 'SUPERVISOR']))
@@ -511,13 +514,9 @@ export default function ManageInspection() {
         const found = userList.find(u => String(u.id) === String(f.serviceAdvisorId))
         if (found) updates.serviceAdvisor = found.name
       }
-      if (f.inspectorId && !f.inspector && userList.length) {
-        const found = userList.find(u => String(u.id) === String(f.inspectorId))
-        if (found) updates.inspector = found.name
-      }
       return Object.keys(updates).length ? { ...f, ...updates } : f
     })
-  }, [customersList, serviceGroupList, userList, form.customerId, form.serviceGroupId, form.serviceAdvisorId, form.inspectorId])
+  }, [customersList, serviceGroupList, userList, form.customerId, form.serviceGroupId, form.serviceAdvisorId])
 
   useEffect(() => {
     if (!rawStatusCandidates || !Array.isArray(jobStatusList) || !jobStatusList.length) return
@@ -657,9 +656,8 @@ export default function ManageInspection() {
           serviceGroupId: String(data.serviceGroupId ?? data.ServiceGroupId ?? f.serviceGroupId ?? ''),
           serviceAdvisor: f.serviceAdvisor,
           serviceAdvisorId: String(data.advisorUserId ?? data.AdvisorUserId ?? f.serviceAdvisorId ?? ''),
-          inspector: f.inspector,
-          inspectorId: String(data.inspectorUserId ?? data.InspectorUserId ?? f.inspectorId ?? ''),
           odometer: data.odometer != null ? String(data.odometer) : (data.Odometer != null ? String(data.Odometer) : ''),
+          vin: String(data.vin ?? data.Vin ?? ''),
           concern: String(data.vehicleFindings ?? data.VehicleFindings ?? ''),
           summaryRemarks: String(data.remarks ?? data.Remarks ?? ''),
           isChangan: !!(data.isChangan ?? data.IsChangan ?? false)
@@ -787,11 +785,11 @@ export default function ManageInspection() {
       const found = techUserList.find(u => String(u.id) === valStr || ((u.firstName || '').toString().trim() + ' ' + (u.lastName || '').toString().trim()).trim() === valStr || (u.name === valStr))
       if (found) {
         const duplicate = prev.some((v, i) => i !== idx && String(v.id) === String(found.id))
-        if (duplicate) { showToast('Technician already selected', 'error'); return prev }
+        if (duplicate) { showToast('Detailer already selected', 'error'); return prev }
         return prev.map((v, i) => i === idx ? { ...v, id: found.id, name: found.name } : v)
       }
       const duplicateByName = prev.some((v, i) => i !== idx && String(v.name || '').toLowerCase() === valStr.toLowerCase())
-      if (duplicateByName) { showToast('Technician already selected', 'error'); return prev }
+      if (duplicateByName) { showToast('Detailer already selected', 'error'); return prev }
       return prev.map((v, i) => i === idx ? { ...v, id: undefined, name: val } : v)
     })
   }, [techUserList, showToast])
@@ -814,7 +812,7 @@ export default function ManageInspection() {
     setErrors(prev => ({ ...prev, technicians: '' }))
     setTechnicians(prev => {
       const duplicate = prev.some((v, i) => i !== idx && String(v.id) === String(u.id))
-      if (duplicate) { showToast('Technician already selected', 'error'); return prev }
+      if (duplicate) { showToast('Detailer already selected', 'error'); return prev }
       const display = `${(u.firstName ?? u.name ?? '').trim()}${u.lastName ? ' ' + u.lastName : ''}`.trim()
       return prev.map((r, i) => i === idx ? { ...r, id: u.id, name: display, search: display, suggestions: [], showDrop: false } : r)
     })
@@ -879,13 +877,18 @@ export default function ManageInspection() {
   async function onFilesSelected(e: React.ChangeEvent<HTMLInputElement>) {
     const files = e.target.files
     if (!files) return
-    if (isAdd) {
-      showToast('Save the inspection first before uploading photos', 'error')
-      e.currentTarget.value = ''
-      return
-    }
     const arr = Array.from(files)
     e.currentTarget.value = ''
+    if (isAdd) {
+      const valid: File[] = []
+      for (const file of arr) {
+        if (!file.type.startsWith('image/')) { showToast(`"${file.name}" is not an image`, 'error'); continue }
+        if (file.size > 10 * 1024 * 1024) { showToast(`"${file.name}" exceeds the 10 MB limit`, 'error'); continue }
+        valid.push(file)
+      }
+      if (valid.length) setStagedPhotos(prev => [...prev, ...valid])
+      return
+    }
     for (const file of arr) {
       if (!file.type.startsWith('image/')) { showToast(`"${file.name}" is not an image`, 'error'); continue }
       if (file.size > 10 * 1024 * 1024) { showToast(`"${file.name}" exceeds the 10 MB limit`, 'error'); continue }
@@ -896,6 +899,10 @@ export default function ManageInspection() {
         showToast(err instanceof Error ? err.message : `Failed to upload "${file.name}"`, 'error')
       }
     }
+  }
+
+  function removeStagedPhoto(idx: number) {
+    setStagedPhotos(prev => prev.filter((_, i) => i !== idx))
   }
 
   function prevImage() { setCurrentImage(i => Math.max(0, i - 1)) }
@@ -946,7 +953,7 @@ export default function ManageInspection() {
         customerId: form.customerId ? Number(form.customerId) : 0,
         vehicleId: form.vehicleId ? Number(form.vehicleId) : 0,
         advisorUserId: form.serviceAdvisorId ? Number(form.serviceAdvisorId) : 0,
-        estimatorUserId: form.inspectorId ? Number(form.inspectorId) : 0,
+        estimatorUserId: form.serviceAdvisorId ? Number(form.serviceAdvisorId) : 0,
         approverUserId: supervisorUser?.id ? Number(supervisorUser.id) : 0,
         serviceGroupId: form.serviceGroupId ? Number(form.serviceGroupId) : 0,
         odometer: form.odometer ? Number(form.odometer) : null,
@@ -1015,9 +1022,12 @@ export default function ManageInspection() {
 
   async function handleSave() {
     if (saving) return
+    const resolvedJobStatus = jobStatusList.find(s => String(s.code).toUpperCase() === String(form.status).toUpperCase())
     const nextErrors: Record<string, string> = {}
     if (!form.status || !String(form.status).trim()) {
       nextErrors.status = 'Status is required'
+    } else if (!resolvedJobStatus) {
+      nextErrors.status = 'Status could not be resolved — please wait for the page to fully load'
     }
     if (!form.referenceNo || !String(form.referenceNo).trim()) {
       nextErrors.referenceNo = 'Reference No. is required'
@@ -1040,9 +1050,6 @@ export default function ManageInspection() {
     if (!form.serviceAdvisorId || !String(form.serviceAdvisorId).trim()) {
       nextErrors.serviceAdvisorId = 'Marketer is required'
     }
-    if (!form.inspectorId || !String(form.inspectorId).trim()) {
-      nextErrors.inspectorId = 'Inspector / Estimator is required'
-    }
     if (!form.concern || !String(form.concern).trim()) {
       nextErrors.concern = "Customer's Concern is required"
     }
@@ -1050,7 +1057,7 @@ export default function ManageInspection() {
       nextErrors.summaryRemarks = 'Summary is required'
     }
     if (!technicians.some(t => (t.id && String(t.id).trim()) || String(t.name ?? '').trim())) {
-      nextErrors.technicians = 'At least one technician is required'
+      nextErrors.technicians = 'At least one detailer is required'
     }
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) {
@@ -1063,7 +1070,6 @@ export default function ManageInspection() {
           ?? nextErrors.vehicleId
           ?? nextErrors.serviceGroupId
           ?? nextErrors.serviceAdvisorId
-          ?? nextErrors.inspectorId
           ?? nextErrors.concern
           ?? nextErrors.summaryRemarks
           ?? nextErrors.technicians
@@ -1074,7 +1080,6 @@ export default function ManageInspection() {
     }
     setSaving(true)
     try {
-      const resolvedJobStatus = jobStatusList.find(s => String(s.code).toUpperCase() === String(form.status).toUpperCase())
       const payload = {
         ...form,
         odometer: form.odometer ? Number(String(form.odometer).replace(/[^0-9.-]+/g, '')) : undefined,
@@ -1084,8 +1089,7 @@ export default function ManageInspection() {
         serviceGroupId: form.serviceGroupId ?? undefined,
         jobStatusId: resolvedJobStatus?.id ?? undefined,
         advisorUserId: form.serviceAdvisorId ?? undefined,
-        inspectorUserId: form.inspectorId ?? undefined,
-        estimatorUserId: form.inspectorId ?? undefined,
+        vin: form.vin ? form.vin.trim() : undefined,
         vehicleFindings: form.concern,
         inspectionDetails: buildInspectionDetailsPayload(),
         remarks: form.summaryRemarks,
@@ -1094,7 +1098,17 @@ export default function ManageInspection() {
         groups
       }
       if (isAdd) {
-        await saveInspection(payload as Record<string, unknown>)
+        const result: any = await saveInspection(payload as Record<string, unknown>)
+        const newId = result?.id ?? result?.Id ?? result?.inspectionId ?? result?.InspectionId
+        if (stagedPhotos.length > 0 && newId) {
+          for (const file of stagedPhotos) {
+            try {
+              await uploadInspectionPhoto(newId, file)
+            } catch {
+              showToast(`Failed to upload "${file.name}"`, 'error')
+            }
+          }
+        }
       } else {
         await updateInspection(routeId!, payload as Record<string, unknown>)
       }
@@ -1125,12 +1139,6 @@ export default function ManageInspection() {
   const serviceGroupOptions: SearchableSelectOption[] = serviceGroupList.map(g => ({ value: String(g.id), label: g.name }))
 
   const advisorOptions: PersonnelOption[] = advisorUserList.map(u => ({
-    value: String(u.id),
-    label: `${(u.firstName ?? u.name ?? '').trim()}${u.lastName ? ' ' + u.lastName : ''}`.trim(),
-    badge: (u.position || u.role || '').trim()
-  }))
-
-  const inspectorOptions: PersonnelOption[] = inspectorUserList.map(u => ({
     value: String(u.id),
     label: `${(u.firstName ?? u.name ?? '').trim()}${u.lastName ? ' ' + u.lastName : ''}`.trim(),
     badge: (u.position || u.role || '').trim()
@@ -1337,6 +1345,28 @@ export default function ManageInspection() {
                   {errors.serviceGroupId && <div className="mt-1 text-sm text-rose-600">{errors.serviceGroupId}</div>}
                 </div>
                 <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Marketer <span className="text-rose-500">*</span></label>
+                  <div className={`flex items-center gap-2 bg-white border rounded px-3 py-2 ${errors.serviceAdvisorId ? 'border-rose-500' : ''}`}>
+                    <User className="text-slate-400 shrink-0" size={16} />
+                    <PersonnelSelect
+                      options={advisorOptions}
+                      value={String(form.serviceAdvisorId ?? '')}
+                      onChange={id => {
+                        const sel = advisorUserList.find(u => String(u.id) === id)
+                        updateField('serviceAdvisorId', sel ? sel.id : id as any)
+                        updateField('serviceAdvisor', sel ? sel.name : '')
+                        setErrors(prev => ({ ...prev, serviceAdvisorId: '' }))
+                      }}
+                      disabled={isLocked}
+                      placeholder="Select Marketer"
+                    />
+                  </div>
+                  {errors.serviceAdvisorId && <div className="mt-1 text-sm text-rose-600">{errors.serviceAdvisorId}</div>}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
                   <label className="block text-sm font-medium text-slate-700 mb-2">Odometer</label>
                   <div className="flex items-center gap-2 bg-white border rounded px-3 py-2">
                     <Hash className="text-slate-400 shrink-0" size={16} />
@@ -1352,46 +1382,18 @@ export default function ManageInspection() {
                     />
                   </div>
                 </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Marketer <span className="text-rose-500">*</span></label>
-                  <div className={`flex items-center gap-2 bg-white border rounded px-3 py-2 ${errors.serviceAdvisorId ? 'border-rose-500' : ''}`}>
-                    <User className="text-slate-400 shrink-0" size={16} />
-                    <PersonnelSelect
-                      options={advisorOptions}
-                      value={String(form.serviceAdvisorId ?? '')}
-                      onChange={id => {
-                        const sel = advisorUserList.find(u => String(u.id) === id)
-                        updateField('serviceAdvisorId', sel ? sel.id : id as any)
-                        updateField('serviceAdvisor', sel ? sel.name : '')
-                        setErrors(prev => ({ ...prev, serviceAdvisorId: '' }))
-                      }}
+                  <label className="block text-sm font-medium text-slate-700 mb-2">VIN</label>
+                  <div className="flex items-center gap-2 bg-white border rounded px-3 py-2">
+                    <Hash className="text-slate-400 shrink-0" size={16} />
+                    <input
+                      placeholder="Vehicle Identification Number"
+                      value={form.vin}
+                      onChange={e => updateField('vin', e.target.value)}
                       disabled={isLocked}
-                      placeholder="Select advisor"
+                      className="w-full bg-transparent outline-none text-sm"
                     />
                   </div>
-                  {errors.serviceAdvisorId && <div className="mt-1 text-sm text-rose-600">{errors.serviceAdvisorId}</div>}
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Inspector / Estimator <span className="text-rose-500">*</span></label>
-                  <div className={`flex items-center gap-2 bg-white border rounded px-3 py-2 ${errors.inspectorId ? 'border-rose-500' : ''}`}>
-                    <User className="text-slate-400 shrink-0" size={16} />
-                    <PersonnelSelect
-                      options={inspectorOptions}
-                      value={String(form.inspectorId ?? '')}
-                      onChange={id => {
-                        const sel = inspectorUserList.find(u => String(u.id) === id)
-                        updateField('inspectorId', sel ? sel.id : id as any)
-                        updateField('inspector', sel ? sel.name : '')
-                        setErrors(prev => ({ ...prev, inspectorId: '' }))
-                      }}
-                      disabled={isLocked}
-                      placeholder="Select inspector"
-                    />
-                  </div>
-                  {errors.inspectorId && <div className="mt-1 text-sm text-rose-600">{errors.inspectorId}</div>}
                 </div>
               </div>
 
@@ -1410,7 +1412,7 @@ export default function ManageInspection() {
         <div className="bg-white rounded shadow-sm">
           <div className={`rounded border overflow-visible ${errors.technicians ? 'border-rose-500' : ''}`}>
             <div className="bg-gray-100 px-4 py-2 flex items-center justify-between">
-              <div className="text-sm font-medium text-slate-700">Technicians <span className="text-rose-500">*</span> <span className="text-xs text-slate-500 font-normal">(Max {MAX_TECHNICIANS})</span></div>
+              <div className="text-sm font-medium text-slate-700">Detailer <span className="text-rose-500">*</span> <span className="text-xs text-slate-500 font-normal">(Max {MAX_TECHNICIANS})</span></div>
               <div className="text-xs text-slate-500">{technicians.filter(t => t.name.trim()).length} / {MAX_TECHNICIANS} assigned</div>
             </div>
             <div className="p-4">
@@ -1424,7 +1426,7 @@ export default function ManageInspection() {
                         onChange={e => searchTechnician(idx, e.target.value)}
                         onFocus={() => searchTechnician(idx, (t.search ?? t.name ?? ''))}
                         onBlur={() => setTimeout(() => setTechnicians(prev => prev.map((r, i) => i === idx ? { ...r, showDrop: false } : r)), 150)}
-                        placeholder="Select technician"
+                        placeholder="Select Detailer"
                         disabled={isLocked}
                         className="w-full bg-transparent outline-none text-sm"
                       />
@@ -1443,7 +1445,7 @@ export default function ManageInspection() {
                         </div>
                       )}
                     </div>
-                    <button onClick={() => removeTechnician(idx)} disabled={isLocked} className={`p-1.5 rounded bg-rose-500 text-white ${isLocked ? 'opacity-60 cursor-not-allowed' : 'hover:bg-rose-600'}`} aria-label="Remove technician">
+                    <button onClick={() => removeTechnician(idx)} disabled={isLocked} className={`p-1.5 rounded bg-rose-500 text-white ${isLocked ? 'opacity-60 cursor-not-allowed' : 'hover:bg-rose-600'}`} aria-label="Remove detailer">
                       <Trash2 size={14} />
                     </button>
                   </div>
@@ -1456,7 +1458,7 @@ export default function ManageInspection() {
                   title={technicians.length >= MAX_TECHNICIANS ? `Maximum ${MAX_TECHNICIANS} technicians allowed` : undefined}
                   className={`inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded ${isLocked ? 'opacity-50 cursor-not-allowed' : 'hover:bg-emerald-700'} text-sm font-medium ${technicians.length >= MAX_TECHNICIANS ? 'opacity-50 cursor-not-allowed hover:bg-emerald-600' : ''}`}
                 >
-                  <Plus size={14} /> Add Technician
+                  <Plus size={14} /> Add Detailer
                 </button>
               </div>
               {errors.technicians && <div className="mt-3 text-sm text-rose-600">{errors.technicians}</div>}
@@ -1649,6 +1651,11 @@ export default function ManageInspection() {
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-2">
                       <label className="block text-sm font-medium text-slate-700">Vehicle Photos</label>
+                      {isAdd && stagedPhotos.length > 0 && (
+                        <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-600 text-xs font-medium border border-amber-100">
+                          {stagedPhotos.length} staged · uploads on save
+                        </span>
+                      )}
                       {!isAdd && images.length > 0 && (
                         <span className="px-2 py-0.5 rounded-full bg-violet-50 text-violet-600 text-xs font-medium border border-violet-100">
                           {images.length} photo{images.length !== 1 ? 's' : ''}
@@ -1662,24 +1669,45 @@ export default function ManageInspection() {
                         accept="image/*"
                         multiple
                         onChange={onFilesSelected}
-                        disabled={isLocked || isAdd}
+                        disabled={isLocked}
                         className="hidden"
                       />
                       <label
                         htmlFor="inspection-photos-input"
-                        className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-violet-600 text-white text-xs font-semibold shadow-sm tracking-wide ${(isLocked || isAdd) ? 'opacity-50 cursor-not-allowed pointer-events-none' : 'cursor-pointer hover:bg-violet-700 transition-colors'}`}
-                        title={isAdd ? 'Save the inspection first to upload photos' : undefined}
+                        className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-violet-600 text-white text-xs font-semibold shadow-sm tracking-wide ${isLocked ? 'opacity-50 cursor-not-allowed pointer-events-none' : 'cursor-pointer hover:bg-violet-700 transition-colors'}`}
                       >
                         <UploadCloud size={13} /> Upload Photos
                       </label>
                     </div>
                   </div>
 
-                  {isAdd ? (
+                  {isAdd && stagedPhotos.length === 0 ? (
                     <div className="border-2 border-dashed border-slate-200 rounded-xl bg-slate-50 h-52 flex flex-col items-center justify-center gap-2">
                       <UploadCloud size={32} className="text-slate-300" />
-                      <p className="text-sm text-slate-400 font-medium">Save the inspection first</p>
-                      <p className="text-xs text-slate-400">Photos can be uploaded after the record is saved</p>
+                      <p className="text-sm text-slate-400 font-medium">No photos staged yet</p>
+                      <p className="text-xs text-slate-400">Click <span className="font-semibold">Upload Photos</span> to attach vehicle images</p>
+                    </div>
+                  ) : isAdd && stagedPhotos.length > 0 ? (
+                    <div className="flex flex-col gap-3">
+                      <div className="flex flex-wrap gap-2">
+                        {stagedPhotos.map((file, i) => (
+                          <div key={i} className="group relative w-24 h-20 rounded-lg overflow-hidden border border-slate-200 bg-slate-100 shrink-0">
+                            <img src={stagedPreviewUrls[i]} alt={file.name} className="w-full h-full object-cover" />
+                            <button
+                              type="button"
+                              onClick={() => removeStagedPhoto(i)}
+                              className="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-500 text-white flex items-center justify-center shadow opacity-0 group-hover:opacity-100 transition-opacity hover:bg-rose-600"
+                              aria-label={`Remove photo ${i + 1}`}
+                            >
+                              <X size={9} />
+                            </button>
+                            <div className="absolute bottom-0 left-0 right-0 px-1 py-0.5 bg-black/50 pointer-events-none">
+                              <p className="text-white text-[10px] truncate">{file.name}</p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      <p className="text-xs text-amber-600">These photos will be uploaded automatically when you save.</p>
                     </div>
                   ) : photosLoading ? (
                     <div className="border rounded-xl bg-slate-50 h-52 flex items-center justify-center gap-2 text-slate-400">

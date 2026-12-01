@@ -295,11 +295,10 @@ model Inspection {
   CustomerId        Int
   VehicleId         Int
   AdvisorUserId     Int
-  EstimatorUserId   Int
   ApproverUserId    Int
   ServiceGroupId    Int
-  InspectorUserId   Int
   Odometer          Int?
+  Vin               String?   @db.VarChar(50)
   VehicleFindings   String?   @db.Text
   InspectionDetails String    @db.Text
   Remarks           String?   @db.Text
@@ -311,8 +310,6 @@ model Inspection {
 
   AdvisorUser                       User                   @relation("FK_Inspection_AdvisorUser", fields: [AdvisorUserId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Inspection_AdvisorUser")
   Customer                          Customer               @relation("FK_Inspection_Customer", fields: [CustomerId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Inspection_Customer")
-  EstimatorUser                     User                   @relation("FK_Inspection_EstimatorUser", fields: [EstimatorUserId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Inspection_EstimatorUser")
-  InspectorUser                     User                   @relation("FK_Inspection_InspectorUser", fields: [InspectorUserId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Inspection_InspectorUser")
   JobStatus                         JobStatus              @relation("FK_Inspection_JobStatus", fields: [JobStatusId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Inspection_JobStatus")
   ServiceGroup                      ServiceGroup           @relation("FK_Inspection_ServiceGroup", fields: [ServiceGroupId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Inspection_ServiceGroup")
   Vehicle                           Vehicle                @relation("FK_Inspection_Vehicle", fields: [VehicleId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Inspection_Vehicle")
@@ -1145,8 +1142,6 @@ model User {
   EstimateTechniciansAsTechnicianUser   EstimateTechnician[]   @relation("FK_EstimateTechnician_User")
   ExpensesAsExpenseByUser               Expense[]              @relation("FK_Expenses_User")
   InspectionsAsAdvisorUser              Inspection[]           @relation("FK_Inspection_AdvisorUser")
-  InspectionsAsEstimatorUser            Inspection[]           @relation("FK_Inspection_EstimatorUser")
-  InspectionsAsInspectorUser            Inspection[]           @relation("FK_Inspection_InspectorUser")
   InspectionTechniciansAsTechnicianUser InspectionTechnician[] @relation("FK_InspectionTechnician_User")
   InvoicesAsAdvisorUser                 Invoice[]              @relation("FK_Invoice_User")
   JobOrdersAsAdvisorUser                JobOrder[]             @relation("FK_JobOrder_AdvisorUser")
