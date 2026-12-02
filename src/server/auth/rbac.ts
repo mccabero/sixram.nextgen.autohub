@@ -32,6 +32,11 @@ const pageRoutes: RoutePermissionRule[] = [
     prefix: true,
   },
   {
+    path: "/operations/availment",
+    permission: "page.operations.estimate.view",
+    prefix: true,
+  },
+  {
     path: "/operations/job-order",
     permission: "page.operations.job_order.view",
     prefix: true,

@@ -1031,10 +1031,10 @@ export default function ManageEstimate() {
       }
       if (isAdd) await saveEstimate(payload)
       else await updateEstimate(id as string, payload)
-      showToast(isAdd ? 'Estimate added' : 'Estimate updated', 'success')
-      navigate('/operations/estimate')
+      showToast(isAdd ? 'Availment added' : 'Availment updated', 'success')
+      navigate('/operations/availment')
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to save estimate', 'error')
+      showToast(err instanceof Error ? err.message : 'Failed to save availment', 'error')
     } finally {
       setSaving(false)
     }
@@ -1054,7 +1054,7 @@ export default function ManageEstimate() {
     try {
       await openEstimateFormPdf(id)
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to print estimate form', 'error')
+      showToast(err instanceof Error ? err.message : 'Failed to print availment form', 'error')
     } finally {
       setPrinting(false)
     }
@@ -1148,7 +1148,7 @@ export default function ManageEstimate() {
       showToast('Estimate converted to job order', 'success')
       navigate(`/operations/job-order/${newJobOrderId}`)
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to convert estimate to job order', 'error')
+      showToast(err instanceof Error ? err.message : 'Failed to convert availment to job order', 'error')
     } finally {
       setConverting(false)
     }
@@ -1158,8 +1158,8 @@ export default function ManageEstimate() {
     <div>
       <ConfirmModal
         isOpen={showConvertConfirm}
-        title="Convert Estimate"
-        message="Are you sure you want to convert this estimate to a job order?"
+        title="Convert Availment"
+        message="Are you sure you want to convert this availment to a job order?"
         confirmLabel="Convert"
         cancelLabel="Cancel"
         onConfirm={confirmConvertToJobOrder}
@@ -1263,11 +1263,11 @@ export default function ManageEstimate() {
         )}
 
         <fieldset disabled={!isEditable} className="contents">
-        {/* Estimate Information */}
+        {/* Availment Information */}
         <div className="bg-white rounded shadow-sm">
           <div className="rounded border">
             <div className="bg-gray-100 px-4 py-2 flex items-center rounded-t border-b">
-              <div className="text-sm font-medium text-slate-700">Estimate Information</div>
+              <div className="text-sm font-medium text-slate-700">Availment Information</div>
             </div>
             <div className="p-4 grid grid-cols-1 gap-4">
 
@@ -1297,7 +1297,7 @@ export default function ManageEstimate() {
                   <label className="block text-sm font-medium text-slate-700">Reference No. <span className="text-rose-600">*</span></label>
                   <div className={`mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2 ${errors.referenceNo ? 'border-rose-500' : ''}`}>
                     <Hash className="text-slate-400 shrink-0" size={16} />
-                    <input readOnly placeholder="EST0000001" value={form.referenceNo} className="w-full bg-transparent outline-none text-sm text-slate-500 cursor-default select-none" />
+                    <input readOnly placeholder="AVL0000001" value={form.referenceNo} className="w-full bg-transparent outline-none text-sm text-slate-500 cursor-default select-none" />
                   </div>
                   {errors.referenceNo && <div className="text-rose-600 text-sm mt-1">{errors.referenceNo}</div>}
                 </div>
@@ -1430,7 +1430,7 @@ export default function ManageEstimate() {
           </div>
         </div>
 
-        {/* show package bubbles (if any) outside the Estimate Information box */}
+        {/* show package bubbles (if any) outside the Availment Information box */}
         {selectedPackages.length > 0 && (
           <div className="bg-white rounded shadow-sm">
             <div className="rounded border overflow-hidden">

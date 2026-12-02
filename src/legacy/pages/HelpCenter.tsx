@@ -150,9 +150,9 @@ export default function HelpCenter() {
           <div className="mt-1 text-sm leading-6 text-slate-500 dark:text-slate-400">Use inspection when a vehicle is first checked in or assessed.</div>
         </Link>
 
-        <Link to="/operations/estimate" className="flex h-full min-h-[112px] flex-col rounded-2xl border border-slate-200/70 bg-white p-5 shadow-card transition hover:border-violet-300 hover:bg-violet-50/40 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-violet-500/40 dark:hover:bg-violet-500/5">
+        <Link to="/operations/availment" className="flex h-full min-h-[112px] flex-col rounded-2xl border border-slate-200/70 bg-white p-5 shadow-card transition hover:border-violet-300 hover:bg-violet-50/40 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-violet-500/40 dark:hover:bg-violet-500/5">
           <FileText size={20} className="text-violet-600 dark:text-violet-300" />
-          <div className="mt-3 text-sm font-semibold text-slate-900 dark:text-slate-100">Build the Estimate</div>
+          <div className="mt-3 text-sm font-semibold text-slate-900 dark:text-slate-100">Create Availment</div>
           <div className="mt-1 text-sm leading-6 text-slate-500 dark:text-slate-400">Add services, products, packages, and service personnel before approval.</div>
         </Link>
 

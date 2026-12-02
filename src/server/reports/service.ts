@@ -6,7 +6,9 @@ import { getInvoice, listAccountsReceivable } from "@/server/operations/invoices
 import { getJobOrder } from "@/server/operations/job-orders";
 import { getPayment } from "@/server/operations/payments";
 import {
+  renderAvailmentHtml,
   renderInspectionHtml,
+  type AvailmentPrintData,
   type InspectionChecklistGroup,
   type InspectionPrintData,
   type InspectionRecommendation,
@@ -1354,22 +1356,62 @@ async function buildInspectionPrintPage(id: number): Promise<{ filename: string;
 async function buildEstimatePrintPage(id: number) {
   const estimate = await getEstimate(id);
   if (!estimate) {
-    throw new OperationServiceError("Estimate record was not found.", 404);
+    throw new OperationServiceError("Availment record was not found.", 404);
   }
 
+  const [companies, customerExtra] = await Promise.all([
+    getCompanies(),
+    estimate.customerId
+      ? prisma.customer.findUnique({
+          where: { Id: estimate.customerId },
+          select: { MobileNumber: true, Email: true, HomeAddress: true, CompanyAddress: true },
+        })
+      : Promise.resolve(null),
+  ]);
+
+  const data: AvailmentPrintData = {
+    companies,
+    referenceNo: estimate.referenceNo ?? "",
+    status: estimate.jobStatus?.name ?? "",
+    isChangan: estimate.isChangan ?? false,
+    transactionDate: estimate.transactionDate ?? null,
+    customerName: customerName(estimate.customer),
+    customerMobile: customerExtra?.MobileNumber ?? "",
+    customerEmail: customerExtra?.Email ?? "",
+    customerAddress: customerExtra?.HomeAddress ?? customerExtra?.CompanyAddress ?? "",
+    vehicleMake: estimate.vehicle?.vehicleModel?.vehicleMake?.name ?? "",
+    vehicleModel: estimate.vehicle?.vehicleModel?.name ?? "",
+    plateNo: estimate.vehicle?.plateNo ?? "",
+    odometer: estimate.odometer ? String(estimate.odometer) : "",
+    vin: "",
+    marketerName: "",
+    summary: estimate.summary ?? "",
+    packages: estimate.packages.map((pkg) => ({
+      id: pkg.id,
+      name: pkg.name ?? "",
+    })),
+    services: estimate.services.map((svc) => ({
+      isPackage: svc.isPackage,
+      packageId: svc.packageId,
+      serviceName: svc.service?.name ?? "",
+      rate: svc.rate !== null && svc.rate !== undefined ? toNumber(svc.rate) : null,
+      hours: svc.hours !== null && svc.hours !== undefined ? toNumber(svc.hours) : null,
+      amount: svc.amount !== null && svc.amount !== undefined ? toNumber(svc.amount) : null,
+    })),
+    detailers: estimate.technicians.map((t) => ({
+      name: userName(t.technicianUser ?? null),
+    })),
+    subTotal: toNumber(estimate.subTotal),
+    vat12: toNumber(estimate.vat12),
+    laborDiscount: toNumber(estimate.laborDiscount),
+    productDiscount: toNumber(estimate.productDiscount),
+    additionalDiscount: toNumber(estimate.additionalDiscount),
+    totalAmount: toNumber(estimate.totalAmount),
+  };
+
   return {
-    filename: `repair-estimate-form-${slug(estimate.referenceNo || String(id))}.html`,
-    page: {
-      title: "Repair Estimate Form",
-      subtitle: estimate.referenceNo ?? "",
-      companies: await getCompanies(),
-      meta: operationMeta(estimate),
-      summaries: amountSummaries(estimate),
-      tables: [
-        lineItemsTable("Estimate Lines", estimate),
-        techniciansTable(estimate.technicians),
-      ],
-    } satisfies PrintPage,
+    filename: `availment-form-${slug(estimate.referenceNo || String(id))}.html`,
+    html: renderAvailmentHtml(data),
   };
 }
 

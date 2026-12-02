@@ -313,6 +313,344 @@ function escapeHtml(value: string) {
     .replaceAll("'", "&#039;");
 }
 
+// ─── Availment-specific renderer ─────────────────────────────────────────────
+
+export type AvailmentServiceEntry = {
+  isPackage: boolean;
+  packageId?: number | null;
+  serviceName: string;
+  rate: number | null;
+  hours: number | null;
+  amount: number | null;
+};
+
+export type AvailmentPackageEntry = {
+  id: number;
+  name: string;
+};
+
+export type AvailmentPrintData = {
+  companies: ReportCompany[];
+  referenceNo: string;
+  status: string;
+  isChangan: boolean;
+  transactionDate: Date | null;
+  customerName: string;
+  customerMobile: string;
+  customerEmail: string;
+  customerAddress: string;
+  vehicleMake: string;
+  vehicleModel: string;
+  plateNo: string;
+  odometer: string;
+  vin: string;
+  marketerName: string;
+  summary: string;
+  packages: AvailmentPackageEntry[];
+  services: AvailmentServiceEntry[];
+  detailers: Array<{ name: string }>;
+  subTotal: number;
+  vat12: number;
+  laborDiscount: number;
+  productDiscount: number;
+  additionalDiscount: number;
+  totalAmount: number;
+};
+
+export function renderAvailmentHtml(data: AvailmentPrintData): string {
+  const companies = normalizeCompanies(data.companies);
+  const co1 = companies[0];
+
+  const dateStr = data.transactionDate
+    ? data.transactionDate.toLocaleDateString("en-US", {
+        year: "numeric", month: "long", day: "numeric",
+      })
+    : "";
+
+  const printedAt = new Date().toLocaleString("en-US", {
+    year: "numeric", month: "long", day: "numeric",
+    hour: "2-digit", minute: "2-digit",
+  });
+
+  const fv = (s: string) => escapeHtml(s || "");
+  const fmt = (n: number) => escapeHtml(formatNumber(n));
+  const P = "&#x20B1;";
+
+  // Split services into package-bound and standalone
+  const pkgServicesMap = new Map<number, AvailmentServiceEntry[]>();
+  const standaloneServices: AvailmentServiceEntry[] = [];
+
+  for (const svc of data.services) {
+    if (svc.isPackage && svc.packageId != null) {
+      const list = pkgServicesMap.get(svc.packageId) ?? [];
+      list.push(svc);
+      pkgServicesMap.set(svc.packageId, list);
+    } else {
+      standaloneServices.push(svc);
+    }
+  }
+
+  const hasStandalone = standaloneServices.length > 0;
+  const hasPackages   = data.packages.length > 0;
+
+  // Service summary for tear-off slips
+  const serviceSummary = [
+    ...data.packages.map(p => p.name),
+    ...standaloneServices.map(s => s.serviceName),
+  ].filter(Boolean).join(", ") || "—";
+
+  const logoHtml = co1.logoUrl
+    ? `<img src="${escapeHtml(co1.logoUrl)}" alt="${fv(co1.name)}" class="co-logo" onerror="this.style.display='none'" />`
+    : "";
+
+  // SINGLES rows (standalone services only)
+  const singlesRows = standaloneServices.map((svc, i) =>
+    `<tr class="${i % 2 === 1 ? "alt" : ""}">
+      <td class="svc-nm">${fv(svc.serviceName)}</td>
+      <td class="amt-col">${P}${fmt(svc.amount ?? 0)}</td>
+    </tr>`,
+  ).join("");
+
+  // SIGNATURES rows (packages)
+  const pkgRows = data.packages.map((pkg, i) => {
+    const svcs      = pkgServicesMap.get(pkg.id) ?? [];
+    const svcNames  = svcs.map(s => s.serviceName).filter(Boolean).join(" + ") || "—";
+    const pkgTotal  = svcs.reduce((s, r) => s + (r.amount ?? 0), 0);
+    return `<tr class="${i % 2 === 1 ? "alt" : ""}">
+      <td class="pkg-nm">${fv(pkg.name)}</td>
+      <td>${fv(svcNames)}</td>
+      <td class="amt-col">${P}${fmt(pkgTotal)}</td>
+    </tr>`;
+  }).join("");
+
+  // Discount lines
+  const discountLines = [
+    data.laborDiscount     !== 0 ? `<div class="al"><span>Labor Discount:</span><span>-${P}${fmt(data.laborDiscount)}</span></div>`     : "",
+    data.productDiscount   !== 0 ? `<div class="al"><span>Product Discount:</span><span>-${P}${fmt(data.productDiscount)}</span></div>`   : "",
+    data.additionalDiscount !== 0 ? `<div class="al"><span>Additional Discount:</span><span>-${P}${fmt(data.additionalDiscount)}</span></div>` : "",
+  ].join("");
+
+  const detailerNames = data.detailers.map(d => d.name).filter(Boolean).join(", ");
+
+  return `<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Availment Form &#x2014; ${fv(data.referenceNo)}</title>
+  <style>
+    :root { color-scheme: light; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #e8e8e8; font-family: Arial, Helvetica, sans-serif; font-size: 11px; color: #000; line-height: 1.4; }
+
+    /* Page */
+    .fp { width: min(870px, calc(100% - 24px)); margin: 20px auto; background: #fff; border: 1px solid #999; padding: 16px 20px; }
+
+    /* Header */
+    .form-hdr { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; border-bottom: 2px solid #000; padding-bottom: 10px; margin-bottom: 10px; }
+    .hdr-co { display: flex; align-items: center; gap: 8px; }
+    .co-logo { max-height: 64px; max-width: 140px; object-fit: contain; }
+    .co-txt { font-size: 9.5px; color: #333; }
+    .co-nm  { font-weight: 700; font-size: 11px; text-transform: uppercase; color: #000; }
+    .form-title { text-align: center; font-size: 32px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase; }
+    .hdr-ref { text-align: right; font-size: 11px; }
+    .hdr-ref > div { margin-bottom: 5px; font-weight: 700; }
+    .rl { display: inline-block; min-width: 120px; border-bottom: 1px solid #000; padding-left: 4px; font-weight: 400; }
+
+    /* Info columns */
+    .info-row { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid #000; margin-bottom: 8px; }
+    .info-col { padding: 7px 10px; }
+    .info-col:first-child { border-right: 1px solid #000; }
+    .sec-hdr { font-style: italic; font-weight: 700; font-size: 12.5px; border-bottom: 1px solid #000; padding-bottom: 3px; margin-bottom: 6px; }
+    .fl { display: flex; align-items: flex-end; margin-bottom: 5px; }
+    .fl-lbl { font-weight: 700; white-space: nowrap; margin-right: 4px; min-width: 118px; }
+    .fl-val { flex: 1; border-bottom: 1px solid #666; min-height: 14px; padding-left: 3px; }
+
+    /* Section label row */
+    .sec-row { margin: 7px 0 3px; }
+    .sec-em    { font-style: italic; font-weight: 700; font-size: 13px; }
+    .sec-plain { font-size: 11px; }
+
+    /* Tables */
+    .ftbl { width: 100%; border-collapse: collapse; margin-bottom: 8px; font-size: 11px; }
+    .ftbl th { background: #c8c8c8; border: 1px solid #000; padding: 4px 6px; font-size: 10px; text-transform: uppercase; font-weight: 700; }
+    .ftbl td { border: 1px solid #000; padding: 4px 7px; vertical-align: middle; }
+    .ftbl tr.alt td { background: #f4f4f4; }
+    .svc-nm { font-style: italic; font-weight: 700; }
+    .pkg-nm { font-style: italic; font-weight: 700; }
+    .amt-col { text-align: right; white-space: nowrap; font-weight: 600; }
+
+    /* Bottom */
+    .bot { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 10px; border-top: 1px solid #000; padding-top: 8px; }
+    .al { display: flex; justify-content: space-between; padding: 2px 0; border-bottom: 1px dotted #bbb; font-size: 11px; }
+    .al span:last-child { font-weight: 600; }
+    .al-total { font-weight: 700; font-size: 13px; border-top: 2px solid #000 !important; border-bottom: 2px solid #000 !important; padding: 4px 0 !important; margin-top: 3px; }
+    .al-blank { margin-top: 7px; padding: 2px 0; display: flex; align-items: flex-end; gap: 4px; font-size: 11px; }
+    .al-blank-line { flex: 1; border-bottom: 1px solid #000; min-height: 14px; }
+    .notes-lbl { font-weight: 700; margin-bottom: 4px; font-size: 11px; }
+    .notes-val { min-height: 38px; border-bottom: 1px solid #666; padding: 2px 4px; font-size: 11px; white-space: pre-wrap; }
+    .cust-sig { margin-top: 20px; display: flex; align-items: flex-end; gap: 6px; }
+    .cust-sig-lbl { font-weight: 700; white-space: nowrap; }
+    .cust-sig-line { flex: 1; border-bottom: 1px solid #000; min-height: 16px; }
+
+    /* Tear-off */
+    .tear-sep { border: none; border-top: 2px dashed #000; margin: 14px 0 10px; }
+    .tear-grid { display: grid; grid-template-columns: 1fr 1fr; }
+    .tear-col { padding: 8px 10px; font-size: 10.5px; }
+    .tear-col:first-child { border-right: 1.5px dashed #000; }
+    .slip-hdr { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; border-bottom: 1px solid #000; padding-bottom: 4px; }
+    .slip-logo { max-height: 26px; max-width: 54px; object-fit: contain; }
+    .slip-title { font-weight: 900; font-size: 13px; text-transform: uppercase; letter-spacing: .4px; flex: 1; }
+    .slip-ctrl { font-size: 10px; font-weight: 700; }
+    .slip-ctrl span { display: inline-block; min-width: 72px; border-bottom: 1px solid #000; font-weight: 400; padding-left: 2px; }
+    .sf { display: flex; align-items: flex-end; margin-bottom: 4px; }
+    .sf-lbl { font-weight: 700; white-space: nowrap; margin-right: 3px; }
+    .sf-val { flex: 1; border-bottom: 1px solid #666; min-height: 13px; padding-left: 2px; }
+    .sf-row { display: flex; gap: 8px; margin-bottom: 4px; }
+    .sf-row .sf { flex: 1; }
+    .gate-note { margin-top: 10px; font-size: 9px; font-weight: 700; text-align: center; border: 1.5px solid #000; padding: 4px 6px; }
+
+    /* Print footer */
+    .pftr { margin-top: 6px; font-size: 8px; color: #888; text-align: right; }
+
+    @media print {
+      body { background: white; }
+      .fp { width: auto; margin: 0; border: 0; padding: 10px 14px; }
+      .ftbl { page-break-inside: auto; }
+      tr { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+<div class="fp">
+
+  <!-- HEADER -->
+  <div class="form-hdr">
+    <div class="hdr-co">
+      ${logoHtml}
+      <div class="co-txt">
+        <div class="co-nm">${fv(co1.name)}</div>
+        ${co1.address ? `<div>${fv(co1.address)}</div>` : ""}
+        ${co1.mobileNumber ? `<div>${fv(co1.mobileNumber)}</div>` : ""}
+        ${co1.email ? `<div>${fv(co1.email)}</div>` : ""}
+      </div>
+    </div>
+    <div class="form-title">Availment Form</div>
+    <div class="hdr-ref">
+      <div>Date: <span class="rl">${fv(dateStr)}</span></div>
+      <div>Control No.: <span class="rl">${fv(data.referenceNo)}</span></div>
+      ${data.status ? `<div style="font-size:9.5px;font-weight:400;">Status: <strong>${fv(data.status)}</strong></div>` : ""}
+    </div>
+  </div>
+
+  <!-- CUSTOMER + VEHICLE INFO -->
+  <div class="info-row">
+    <div class="info-col">
+      <div class="sec-hdr">CUSTOMER INFORMATION</div>
+      <div class="fl"><span class="fl-lbl">Name:</span><span class="fl-val">${fv(data.customerName)}</span></div>
+      <div class="fl"><span class="fl-lbl">Contact No.:</span><span class="fl-val">${fv(data.customerMobile)}</span></div>
+      <div class="fl"><span class="fl-lbl">Email (Optional):</span><span class="fl-val">${fv(data.customerEmail)}</span></div>
+      <div class="fl"><span class="fl-lbl">Address:</span><span class="fl-val">${fv(data.customerAddress)}</span></div>
+    </div>
+    <div class="info-col">
+      <div class="sec-hdr">VEHICLE INFORMATION</div>
+      <div class="fl"><span class="fl-lbl">Make/Model:</span><span class="fl-val">${fv([data.vehicleMake, data.vehicleModel].filter(Boolean).join(" "))}</span></div>
+      <div class="fl"><span class="fl-lbl">Plate No.:</span><span class="fl-val">${fv(data.plateNo)}</span></div>
+      <div class="fl"><span class="fl-lbl">Odometer (KM):</span><span class="fl-val">${fv(data.odometer)}</span></div>
+      <div class="fl"><span class="fl-lbl">VIN (Optional):</span><span class="fl-val">${fv(data.vin)}</span></div>
+    </div>
+  </div>
+
+  <!-- SINGLES: individual services -->
+  ${hasStandalone ? `
+  <div class="sec-row"><span class="sec-em">SINGLES</span> <span class="sec-plain">&nbsp;&nbsp;Selected Services</span></div>
+  <table class="ftbl">
+    <thead><tr><th style="text-align:left">SERVICE</th><th style="width:130px">AMOUNT</th></tr></thead>
+    <tbody>${singlesRows}</tbody>
+  </table>` : ""}
+
+  <!-- SIGNATURES: packages -->
+  ${hasPackages ? `
+  <div class="sec-row"><span class="sec-em">SIGNATURES</span> <span class="sec-plain">&nbsp;&nbsp;Selected Package(s)</span></div>
+  <table class="ftbl">
+    <thead>
+      <tr>
+        <th style="text-align:left; width:28%">PACKAGE</th>
+        <th style="text-align:left">SERVICES INCLUDED</th>
+        <th style="width:130px">AMOUNT</th>
+      </tr>
+    </thead>
+    <tbody>${pkgRows}</tbody>
+  </table>` : ""}
+
+  ${!hasStandalone && !hasPackages ? `
+  <div style="border:1px solid #ccc;padding:10px;text-align:center;color:#999;font-size:11px;margin:8px 0;">No services or packages recorded.</div>` : ""}
+
+  <!-- BOTTOM: AMOUNTS + NOTES/SIGNATURE -->
+  <div class="bot">
+    <div>
+      <div class="al"><span>Sub Total:</span><span>${P}${fmt(data.subTotal)}</span></div>
+      <div class="al"><span>VAT 12%:</span><span>${P}${fmt(data.vat12)}</span></div>
+      ${discountLines}
+      <div class="al al-total"><span>TOTAL AMOUNT:</span><span>${P}${fmt(data.totalAmount)}</span></div>
+      <div class="al-blank" style="margin-top:10px;"><span style="font-weight:700">Amount Paid: ${P}</span><span class="al-blank-line"></span></div>
+      <div class="al-blank"><span style="font-weight:700">Balance: ${P}</span><span class="al-blank-line"></span></div>
+    </div>
+    <div>
+      <div class="notes-lbl">Special Instructions / Notes:</div>
+      <div class="notes-val">${data.summary ? escapeHtml(data.summary) : ""}</div>
+      <div class="cust-sig">
+        <span class="cust-sig-lbl">Customer Signature:</span>
+        <span class="cust-sig-line"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- TEAR-OFF -->
+  <hr class="tear-sep" />
+  <div class="tear-grid">
+    <div class="tear-col">
+      <div class="slip-hdr">
+        ${logoHtml ? `<img src="${co1.logoUrl ? escapeHtml(co1.logoUrl) : ""}" alt="" class="slip-logo" onerror="this.style.display='none'" />` : ""}
+        <span class="slip-title">JOB ORDER SLIP</span>
+        <span class="slip-ctrl">Control No.: <span>${fv(data.referenceNo)}</span></span>
+      </div>
+      <div class="sf"><span class="sf-lbl">Customer Name:</span><span class="sf-val">${fv(data.customerName)}</span></div>
+      <div class="sf"><span class="sf-lbl">Contact No.:</span><span class="sf-val">${fv(data.customerMobile)}</span></div>
+      <div class="sf"><span class="sf-lbl">Service/Package:</span><span class="sf-val">${fv(serviceSummary)}</span></div>
+      ${detailerNames ? `<div class="sf"><span class="sf-lbl">Detailer:</span><span class="sf-val">${escapeHtml(detailerNames)}</span></div>` : ""}
+      <div class="sf"><span class="sf-lbl">Washer Signature:</span><span class="sf-val"></span></div>
+      <div class="sf"><span class="sf-lbl">Target Release Time:</span><span class="sf-val"></span></div>
+      <div class="sf-row">
+        <div class="sf" style="flex:2"><span class="sf-lbl">Prepared By:</span><span class="sf-val"></span></div>
+        <div class="sf" style="flex:1"><span class="sf-lbl">Date:</span><span class="sf-val"></span></div>
+      </div>
+    </div>
+    <div class="tear-col">
+      <div class="slip-hdr">
+        ${logoHtml ? `<img src="${co1.logoUrl ? escapeHtml(co1.logoUrl) : ""}" alt="" class="slip-logo" onerror="this.style.display='none'" />` : ""}
+        <span class="slip-title">GATE PASS</span>
+        <span class="slip-ctrl">Control No.: <span>${fv(data.referenceNo)}</span></span>
+      </div>
+      <div class="sf"><span class="sf-lbl">Customer Name:</span><span class="sf-val">${fv(data.customerName)}</span></div>
+      <div class="sf-row">
+        <div class="sf" style="flex:2"><span class="sf-lbl">Plate No.:</span><span class="sf-val">${fv(data.plateNo)}</span></div>
+        <div class="sf" style="flex:2"><span class="sf-lbl">Date In:</span><span class="sf-val">${fv(dateStr)}</span></div>
+        <div class="sf" style="flex:1.5"><span class="sf-lbl">Time In:</span><span class="sf-val"></span></div>
+      </div>
+      <div class="sf"><span class="sf-lbl">Service/Package:</span><span class="sf-val">${fv(serviceSummary)}</span></div>
+      <div class="sf"><span class="sf-lbl">Remarks:</span><span class="sf-val"></span></div>
+      <div class="gate-note">THIS SERVES AS YOUR GATE PASS. PLEASE PRESENT THIS WHEN CLAIMING YOUR VEHICLE.</div>
+    </div>
+  </div>
+
+  <div class="pftr">Printed: ${escapeHtml(printedAt)}</div>
+
+</div>
+</body>
+</html>`;
+}
+
 // ─── Inspection-specific renderer ────────────────────────────────────────────
 
 export type InspectionChecklistItem = {

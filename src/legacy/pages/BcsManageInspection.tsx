@@ -928,8 +928,8 @@ export default function ManageInspection() {
   async function handleConvertToEstimate() {
     const linkedEstimateId = pickWorkflowId(linkedEstimate)
     if (linkedEstimateId) {
-      showToast('This inspection already has a linked estimate.', 'info')
-      navigate(`/operations/estimate/${linkedEstimateId}`)
+      showToast('This inspection already has a linked availment.', 'info')
+      navigate(`/operations/availment/${linkedEstimateId}`)
       return
     }
 
@@ -999,8 +999,8 @@ export default function ManageInspection() {
         status: 'CONVERTED',
       } as Record<string, unknown>)
 
-      showToast('Inspection converted to estimate successfully', 'success')
-      navigate(`/operations/estimate/${newEstimateId}`)
+      showToast('Inspection converted to availment successfully', 'success')
+      navigate(`/operations/availment/${newEstimateId}`)
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to convert to availment', 'error')
     } finally {
@@ -1175,7 +1175,7 @@ export default function ManageInspection() {
             label="Converted Availment"
             referenceNo={linkedEstimateReference}
             hint="This inspection already produced an availment, so converting again is blocked."
-            onOpen={() => navigate(`/operations/estimate/${linkedEstimateId}`)}
+            onOpen={() => navigate(`/operations/availment/${linkedEstimateId}`)}
           />
         )}
 

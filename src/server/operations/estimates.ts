@@ -2,7 +2,7 @@ import type { JsonRecord } from "@/server/api/body";
 import { prisma } from "@/server/db/prisma";
 import { OperationServiceError } from "@/server/operations/inspections";
 
-const defaultEstimateReference = "EST0000001";
+const defaultEstimateReference = "AVL0000001";
 
 const estimateListSelect = {
   Id: true,

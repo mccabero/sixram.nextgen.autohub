@@ -164,9 +164,9 @@ export default function AppRoutes() {
           <Route path="/operations/inspection" element={<Inspection />} />
           <Route path="/operations/inspection/add" element={<ManageInspection />} />
           <Route path="/operations/inspection/:id" element={<ManageInspection />} />
-          <Route path="/operations/estimate" element={<Estimate />} />
-          <Route path="/operations/estimate/add" element={<ManageEstimate />} />
-          <Route path="/operations/estimate/:id" element={<ManageEstimate />} />
+          <Route path="/operations/availment" element={<Estimate />} />
+          <Route path="/operations/availment/add" element={<ManageEstimate />} />
+          <Route path="/operations/availment/:id" element={<ManageEstimate />} />
           <Route path="/operations/job-order/add" element={<ManageJobOrder />} />
           <Route path="/operations/job-order/:id" element={<ManageJobOrder />} />
           <Route path="/operations/expenses/add" element={<ManageExpenses />} />

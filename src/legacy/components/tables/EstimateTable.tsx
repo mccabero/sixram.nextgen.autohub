@@ -154,8 +154,8 @@ export default function EstimateTable({ items }: { items?: Item[] }){
   const paged = useMemo(()=>{ const start = page * rowsPerPage; return filtered.slice(start, start + rowsPerPage) },[filtered, page, rowsPerPage])
   useEffect(()=>{ if (page > Math.max(0, pageCount - 1)) setPage(Math.max(0, pageCount - 1)) },[pageCount])
 
-  function handleAdd(){ if (!(role === 'ADMIN' || role === 'STAFF')) { showToast('Permission denied', 'error'); return } navigate('/operations/estimate/add') }
-  function handleEdit(id:number){ navigate(`/operations/estimate/${id}`) }
+  function handleAdd(){ if (!(role === 'ADMIN' || role === 'STAFF')) { showToast('Permission denied', 'error'); return } navigate('/operations/availment/add') }
+  function handleEdit(id:number){ navigate(`/operations/availment/${id}`) }
   function handleDelete(row: Item){
     const status = String(row.status ?? '').trim().toUpperCase()
     if (status !== 'OPEN') {
@@ -248,7 +248,7 @@ export default function EstimateTable({ items }: { items?: Item[] }){
                   <td className="px-5 py-4 align-middle text-sm text-slate-500 dark:text-slate-400 font-mono">#{r.id}</td>
                   {showClientType && <td className="px-5 py-4 align-middle"><ClientTypeBadge type={r.clientType} /></td>}
                   <td className="px-5 py-4 align-middle text-sm">
-                    <ReferenceLinkButton value={r.referenceNo} onClick={() => handleEdit(r.id)} title="Open estimate" />
+                    <ReferenceLinkButton value={r.referenceNo} onClick={() => handleEdit(r.id)} title="Open availment" />
                   </td>
                   <td className="px-5 py-4 align-middle text-sm text-slate-600 dark:text-slate-300">{formatShortDate(r.estimateDate)}</td>
                   <td className="px-5 py-4 align-middle text-sm font-semibold text-slate-900 dark:text-slate-100">{r.customerName}</td>

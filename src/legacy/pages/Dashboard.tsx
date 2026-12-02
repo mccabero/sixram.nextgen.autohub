@@ -922,7 +922,7 @@ export default function Dashboard(){
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-5">
           <StatCard title="Customers" value={customersDisplay} icon={<Users />} tone="fjord" variant="activity" loading={rawDataLoading} onClick={() => navigate('/customers')} />
           <StatCard title="Vehicles" value={vehiclesDisplay} icon={<Truck />} tone="lagoon" variant="activity" loading={rawDataLoading} onClick={() => navigate('/vehicles')} />
-          <StatCard title="Availments" value={estimatesDisplay} icon={<FileText />} tone="olive" variant="activity" loading={rawDataLoading} onClick={() => navigate('/operations/estimate')} />
+          <StatCard title="Availments" value={estimatesDisplay} icon={<FileText />} tone="olive" variant="activity" loading={rawDataLoading} onClick={() => navigate('/operations/availment')} />
           <StatCard title="Job Orders" value={jobOrdersDisplay} icon={<Wrench />} tone="copper" variant="activity" loading={rawDataLoading} onClick={() => navigate('/operations/job-order')} />
 
           {canViewFinancialData && (

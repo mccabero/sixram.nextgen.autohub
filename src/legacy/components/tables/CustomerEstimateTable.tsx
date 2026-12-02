@@ -233,11 +233,11 @@ export default function CustomerEstimateTable({ customerId }: { customerId?: str
       showToast('Permission denied', 'error')
       return
     }
-    navigate(`/operations/estimate/add${customerId ? `?customerId=${customerId}` : ''}`)
+    navigate(`/operations/availment/add${customerId ? `?customerId=${customerId}` : ''}`)
   }
 
   function handleEdit(id: number) {
-    navigate(`/operations/estimate/${id}`)
+    navigate(`/operations/availment/${id}`)
   }
 
   function handleDelete(row: EstimateRow) {
