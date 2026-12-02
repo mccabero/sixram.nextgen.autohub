@@ -22,10 +22,9 @@ type RouteContext = {
   }>;
 };
 
-type PrintBuildResult = {
-  filename: string;
-  page: PrintPage;
-};
+type PrintBuildResult =
+  | { filename: string; page: PrintPage }
+  | { filename: string; html: string };
 
 export async function handleDailySalesJson(request: Request) {
   const authorization = await authorizeApiRequest(request);
@@ -160,8 +159,16 @@ async function printReport(
   if (!authorization.authorized) return authorization.response;
 
   try {
-    const { page, filename } = await builder();
-    return printHtmlResponse(page, filename);
+    const result = await builder();
+    if ("html" in result) {
+      return new Response(result.html, {
+        headers: {
+          "content-type": "text/html; charset=utf-8",
+          "content-disposition": `inline; filename="${result.filename}"`,
+        },
+      });
+    }
+    return printHtmlResponse(result.page, result.filename);
   } catch (error) {
     return reportErrorResponse(error);
   }
@@ -187,8 +194,16 @@ async function printOperationDocument(
   if (!parsedId) return notFound();
 
   try {
-    const { page, filename } = await buildOperationPrintPage(kind, parsedId);
-    return printHtmlResponse(page, filename);
+    const result = await buildOperationPrintPage(kind, parsedId);
+    if ("html" in result) {
+      return new Response(result.html, {
+        headers: {
+          "content-type": "text/html; charset=utf-8",
+          "content-disposition": `inline; filename="${result.filename}"`,
+        },
+      });
+    }
+    return printHtmlResponse(result.page, result.filename);
   } catch (error) {
     return reportErrorResponse(error);
   }

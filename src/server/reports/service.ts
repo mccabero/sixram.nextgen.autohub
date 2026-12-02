@@ -5,7 +5,15 @@ import { getInspection } from "@/server/operations/inspections";
 import { getInvoice, listAccountsReceivable } from "@/server/operations/invoices";
 import { getJobOrder } from "@/server/operations/job-orders";
 import { getPayment } from "@/server/operations/payments";
-import type { PrintPage, PrintTable, ReportCompany } from "@/server/reports/html";
+import {
+  renderInspectionHtml,
+  type InspectionChecklistGroup,
+  type InspectionPrintData,
+  type InspectionRecommendation,
+  type PrintPage,
+  type PrintTable,
+  type ReportCompany,
+} from "@/server/reports/html";
 
 type DateRange = {
   startDate: Date;
@@ -57,6 +65,7 @@ export async function getCompanies(limit = 2): Promise<ReportCompany[]> {
     orderBy: [{ IsPrimaryCompany: "desc" }, { Id: "asc" }],
     take: limit,
     select: {
+      Id: true,
       Name: true,
       Address: true,
       Email: true,
@@ -71,6 +80,7 @@ export async function getCompanies(limit = 2): Promise<ReportCompany[]> {
     email: row.Email ?? "",
     mobileNumber: row.MobileNumber ?? "",
     tin: row.TIN ?? "",
+    logoUrl: `/api/companyinfo/${row.Id}/logo`,
   }));
 }
 
@@ -1241,46 +1251,103 @@ async function buildStaffMatrixReport(range: DateRange, kind: StaffMatrixKind) {
   };
 }
 
-async function buildInspectionPrintPage(id: number) {
+async function buildInspectionPrintPage(id: number): Promise<{ filename: string; html: string }> {
   const inspection = await getInspection(id);
   if (!inspection) {
     throw new OperationServiceError("Inspection record was not found.", 404);
   }
 
+  // Parse inspectionDetails JSON (BCS checklist format)
+  let checklistGroups: InspectionChecklistGroup[] = [];
+  let recommendations: InspectionRecommendation[] = [];
+  let transactionTime: string | null = null;
+
+  if (inspection.inspectionDetails) {
+    try {
+      const parsed = JSON.parse(inspection.inspectionDetails);
+      const rawGroups = Array.isArray(parsed.groups ?? parsed.Groups)
+        ? (parsed.groups ?? parsed.Groups)
+        : [];
+      checklistGroups = rawGroups
+        .filter((g: any) => g && typeof g === "object" && (g.group || g.Group))
+        .map((g: any, gi: number): InspectionChecklistGroup => ({
+          group: String(g.group ?? g.Group ?? ""),
+          sequence: Number(g.sequence ?? g.Sequence ?? gi + 1),
+          detailsModelList: (Array.isArray(g.detailsModelList ?? g.DetailsModelList)
+            ? (g.detailsModelList ?? g.DetailsModelList)
+            : []
+          )
+            .filter((it: any) => it && typeof it === "object" && (it.name || it.Name))
+            .map((it: any, ii: number) => {
+              const conditionStr = String(it.condition ?? it.Condition ?? "").toUpperCase();
+              const condition = conditionStr
+                || ((it.isGreen ?? it.IsGreen) ? "C" : "")
+                || ((it.isAmber ?? it.IsAmber) ? "A" : "")
+                || ((it.isRed ?? it.IsRed) ? "R" : "");
+              return {
+                id: Number(it.id ?? it.Id ?? ii + 1),
+                name: String(it.name ?? it.Name ?? ""),
+                condition,
+                remarks: String(it.remarks ?? it.Remarks ?? ""),
+              };
+            }),
+        }))
+        .sort((a: InspectionChecklistGroup, b: InspectionChecklistGroup) => a.sequence - b.sequence);
+
+      const rawRecs = Array.isArray(parsed.recommendations ?? parsed.Recommendations)
+        ? (parsed.recommendations ?? parsed.Recommendations)
+        : [];
+      recommendations = rawRecs
+        .filter((r: any) => r && typeof r === "object")
+        .map((r: any, ri: number): InspectionRecommendation => ({
+          id: Number(r.id ?? r.Id ?? ri + 1),
+          task: String(r.task ?? r.Task ?? ""),
+          item: String(r.item ?? r.Item ?? ""),
+          reason: String(r.reason ?? r.Reason ?? ""),
+        }));
+    } catch {
+      // proceed with empty checklist
+    }
+  }
+
+  // Extract HH:MM time from expirationDate if stored
+  if (inspection.expirationDate instanceof Date && !isNaN(inspection.expirationDate.getTime())) {
+    const h = String(inspection.expirationDate.getHours()).padStart(2, "0");
+    const m = String(inspection.expirationDate.getMinutes()).padStart(2, "0");
+    transactionTime = `${h}:${m}`;
+  } else if (typeof inspection.expirationDate === "string" && /^\d{2}:\d{2}/.test(inspection.expirationDate)) {
+    transactionTime = (inspection.expirationDate as string).slice(0, 5);
+  }
+
+  const vehicle = inspection.vehicle;
+  const data: InspectionPrintData = {
+    companies: await getCompanies(),
+    referenceNo: inspection.referenceNo ?? "",
+    status: inspection.jobStatus?.name ?? "",
+    isChangan: inspection.isChangan ?? false,
+    transactionDate: inspection.transactionDate ?? null,
+    transactionTime,
+    customerName: customerName(inspection.customer),
+    customerMobile: inspection.customer?.mobileNumber ?? "",
+    vehicleMake: vehicle?.vehicleModel?.vehicleMake?.name ?? "",
+    vehicleModel: vehicle?.vehicleModel?.name ?? "",
+    plateNo: vehicle?.plateNo ?? "",
+    odometer: inspection.odometer ? String(inspection.odometer) : "",
+    vin: inspection.vin ?? "",
+    concern: inspection.vehicleFindings ?? "",
+    diagnosticResult: inspection.diagnosticResult ?? "",
+    summaryRemarks: inspection.remarks ?? "",
+    checklistGroups,
+    recommendations,
+    technicians: inspection.technicians.map((t) => ({
+      name: userName(t.technicianUser),
+      mobileNumber: t.technicianUser?.mobileNumber ?? "",
+    })),
+  };
+
   return {
     filename: `inspection-form-${slug(inspection.referenceNo || String(id))}.html`,
-    page: {
-      title: "Inspection Form",
-      subtitle: inspection.referenceNo ?? "",
-      companies: await getCompanies(),
-      meta: [
-        { label: "Date", value: inspection.transactionDate },
-        { label: "Customer", value: customerName(inspection.customer) },
-        { label: "Vehicle", value: vehicleSummary(inspection.vehicle) },
-        { label: "Plate No.", value: inspection.vehicle?.plateNo ?? "" },
-        { label: "Odometer", value: inspection.odometer ?? "" },
-      ],
-      tables: [
-        {
-          title: "Inspection Details",
-          columns: ["Field", "Value"],
-          rows: [
-            ["Vehicle Findings", inspection.vehicleFindings ?? ""],
-            ["Diagnostic Result", inspection.diagnosticResult ?? ""],
-            ["Remarks", inspection.remarks ?? ""],
-            ["Checklist", inspection.inspectionDetails ?? ""],
-          ],
-        },
-        {
-          title: "Technicians",
-          columns: ["Name", "Mobile"],
-          rows: inspection.technicians.map((technician) => [
-            userName(technician.technicianUser),
-            technician.technicianUser?.mobileNumber ?? "",
-          ]),
-        },
-      ],
-    } satisfies PrintPage,
+    html: renderInspectionHtml(data),
   };
 }
 

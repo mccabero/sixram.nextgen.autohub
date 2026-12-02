@@ -1,0 +1,696 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Availment Page — Integrated Mockup</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Segoe UI', Arial, sans-serif; font-size: 13px; background: #f1f5f9; color: #1e293b; display: flex; min-height: 100vh; }
+
+/* ── Sidebar ── */
+.sidebar { width: 220px; min-height: 100vh; background: #1e3a5f; color: #cbd5e1; display: flex; flex-direction: column; flex-shrink: 0; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
+.sidebar-logo { padding: 18px 16px 14px; border-bottom: 1px solid #2d4f7a; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: #93c5fd; }
+.sidebar-logo span { display: block; font-size: 14px; color: white; margin-bottom: 2px; }
+.sidebar-section { padding: 16px 12px 6px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: #64748b; }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 14px; color: #94a3b8; font-size: 12.5px; cursor: pointer; border-radius: 6px; margin: 1px 8px; transition: all .15s; }
+.nav-item:hover { background: #2d4f7a; color: white; }
+.nav-item.active { background: #2563eb; color: white; font-weight: 600; }
+
+/* ── Main ── */
+.main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+/* ── Topbar ── */
+.topbar { background: white; border-bottom: 1px solid #e2e8f0; padding: 10px 24px; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 10; }
+.breadcrumb { font-size: 12px; color: #64748b; display: flex; align-items: center; gap: 6px; }
+.breadcrumb span { color: #1e293b; font-weight: 600; }
+.avatar { width: 32px; height: 32px; border-radius: 50%; background: #2563eb; color: white; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+
+/* ── Content ── */
+.content { padding: 20px 24px 40px; display: flex; flex-direction: column; gap: 14px; }
+
+/* ── Page header ── */
+.page-header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.page-title { font-size: 17px; font-weight: 700; color: #0f172a; }
+.badge { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600; }
+.badge-open { background: #dcfce7; color: #15803d; }
+.badge-new  { background: #fef3c7; color: #92400e; }
+
+/* ── Section card ── */
+.card { background: white; border: 1px solid #e2e8f0; border-radius: 6px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,.04); }
+.card-hdr { background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 8px 14px; font-size: 12px; font-weight: 600; color: #475569; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.card-body { padding: 14px; }
+
+/* ── Buttons ── */
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 5px; font-size: 12.5px; font-weight: 600; border: none; cursor: pointer; transition: all .15s; white-space: nowrap; }
+.btn-green   { background: #16a34a; color: white; }
+.btn-green:hover { background: #15803d; }
+.btn-slate   { background: #e2e8f0; color: #475569; }
+.btn-slate:hover { background: #cbd5e1; }
+.btn-primary { background: #2563eb; color: white; }
+.btn-primary:hover { background: #1d4ed8; }
+.btn-amber   { background: #f59e0b; color: white; }
+.btn-amber:hover { background: #d97706; }
+.btn-rose    { background: #ef4444; color: white; padding: 5px 7px; border-radius: 4px; }
+.btn-disabled { background: #e2e8f0; color: #94a3b8; cursor: not-allowed; }
+
+/* ── Metric cards ── */
+.metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.metric { border: 1px solid; border-radius: 6px; padding: 12px 14px; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.metric-sky    { background: #f0f9ff; border-color: #bae6fd; color: #0369a1; }
+.metric-purple { background: #faf5ff; border-color: #e9d5ff; color: #7e22ce; }
+.metric-amber  { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+.metric-label { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.metric-value { font-size: 18px; font-weight: 700; margin-top: 3px; }
+.metric-icon  { background: white; border-radius: 5px; padding: 6px; opacity: .7; font-size: 14px; }
+
+/* ── Form fields ── */
+.form-grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; }
+.form-grid-2 { display: grid; grid-template-columns: repeat(2,1fr); gap: 12px; }
+.form-label  { font-size: 12px; font-weight: 600; color: #374151; margin-bottom: 5px; display: block; }
+.req { color: #dc2626; }
+.form-input  { display: flex; align-items: center; gap: 7px; background: white; border: 1px solid #d1d5db; border-radius: 5px; padding: 7px 10px; font-size: 12.5px; color: #374151; }
+.form-input input, .form-input select { flex:1; border:none; outline:none; background:transparent; font-size:12.5px; color:#374151; }
+.form-input.readonly { background:#f8fafc; }
+.fi { color:#9ca3af; flex-shrink:0; }
+.mt-gap { margin-top: 12px; }
+
+/* ── Services table (existing look) ── */
+.svc-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.svc-table th { padding: 6px 10px 8px; text-align: left; font-weight: 600; color: #64748b; border-bottom: 1px solid #e2e8f0; font-size: 12px; }
+.svc-table td { padding: 6px 10px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+.svc-table tr:last-child td { border-bottom: none; }
+.cell-input { display: flex; align-items: center; gap: 6px; border: 1px solid #e2e8f0; border-radius: 5px; padding: 5px 9px; background: white; }
+.cell-input input { border: none; outline: none; background: transparent; font-size: 12.5px; width: 100%; }
+.cell-ro { background: #f8fafc; }
+.toggle { display: inline-flex; align-items: center; }
+.toggle-track { width: 36px; height: 20px; border-radius: 999px; background: #d1d5db; position: relative; cursor: pointer; transition: background .15s; }
+.toggle-track.on { background: #2563eb; }
+.toggle-knob { position: absolute; width: 16px; height: 16px; border-radius: 50%; background: white; top: 2px; left: 2px; transition: left .15s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.toggle-track.on .toggle-knob { left: 18px; }
+.pkg-pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border-radius: 999px; background: #f59e0b; color: white; font-size: 11.5px; font-weight: 600; }
+
+/* ── Totals ── */
+.totals-wrap { display: flex; justify-content: flex-end; }
+.totals-box { min-width: 300px; border: 1px solid #e2e8f0; border-radius: 6px; overflow: hidden; }
+.tot-row { display: flex; justify-content: space-between; padding: 7px 14px; border-bottom: 1px solid #f1f5f9; font-size: 12.5px; }
+.tot-row:last-child { border-bottom: none; }
+.tot-row.grand { background: #eff6ff; font-weight: 800; font-size: 14px; color: #1e3a5f; }
+.tot-row .val { font-weight: 600; }
+
+/* ════════════════════════════════════════════
+   MODAL OVERLAY
+   ════════════════════════════════════════════ */
+.overlay { position: fixed; inset: 0; background: rgba(15,23,42,.45); z-index: 100; display: none; align-items: flex-start; justify-content: center; padding: 32px 16px; overflow-y: auto; }
+.overlay.open { display: flex; }
+
+.modal {
+  background: white; border-radius: 10px; width: 100%; max-width: 860px;
+  box-shadow: 0 20px 60px rgba(0,0,0,.2); display: flex; flex-direction: column;
+  max-height: calc(100vh - 64px); overflow: hidden;
+}
+
+/* Modal header */
+.modal-hdr {
+  padding: 16px 20px 12px; border-bottom: 1px solid #e2e8f0;
+  display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; background: white;
+}
+.modal-title { font-size: 15px; font-weight: 700; color: #0f172a; }
+.modal-close { width: 30px; height: 30px; border-radius: 6px; border: none; background: #f1f5f9; cursor: pointer; font-size: 15px; color: #64748b; display: flex; align-items: center; justify-content: center; }
+.modal-close:hover { background: #e2e8f0; }
+
+/* Modal body */
+.modal-body { padding: 16px 20px; overflow-y: auto; flex: 1; }
+
+/* Modal footer */
+.modal-ftr {
+  padding: 12px 20px; border-top: 1px solid #e2e8f0; background: #f8fafc;
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0; flex-wrap: wrap;
+}
+.modal-sum { display: flex; flex-direction: column; gap: 2px; }
+.modal-sum-line { font-size: 12px; color: #64748b; }
+.modal-sum-line strong { color: #0f172a; font-weight: 700; font-size: 14px; }
+.modal-sum-disc { color: #16a34a; font-weight: 600; }
+
+/* Size picker */
+.size-row { display: flex; gap: 7px; margin-bottom: 14px; }
+.size-btn { flex:1; padding: 8px 4px; border: 2px solid #e2e8f0; border-radius: 7px; background: white; cursor: pointer; text-align: center; font-weight: 700; font-size: 14px; color: #64748b; transition: all .15s; user-select: none; }
+.size-btn:hover { border-color: #2563eb; color: #2563eb; }
+.size-btn.active { border-color: #1e3a5f; background: #1e3a5f; color: white; }
+
+/* Tabs */
+.tabs { display: flex; border-bottom: 2px solid #e2e8f0; margin-bottom: 14px; }
+.tab-btn { padding: 7px 16px; border: none; background: none; cursor: pointer; font-size: 12.5px; font-weight: 600; color: #64748b; border-bottom: 3px solid transparent; margin-bottom: -2px; transition: all .15s; }
+.tab-btn:hover { color: #1e3a5f; }
+.tab-btn.active { color: #1e3a5f; border-bottom-color: #1e3a5f; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* Customize banner */
+.cust-banner { border: 2px dashed #f59e0b; border-radius: 7px; padding: 9px 13px; background: #fffbeb; margin-bottom: 12px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.cust-label { font-size: 11px; font-weight: 700; color: #92400e; text-transform: uppercase; }
+.cust-hint  { font-size: 10.5px; color: #b45309; margin-top: 1px; }
+.tier-chips { display: flex; gap: 5px; }
+.chip { padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #fde68a; color: #78350f; border: 1px solid #fbbf24; transition: all .15s; }
+.chip.on { background: #f59e0b; color: white; border-color: #d97706; transform: scale(1.06); }
+.cust-note { font-size: 10px; color: #92400e; margin-left: auto; max-width: 160px; text-align: right; line-height: 1.4; }
+
+/* Service cards */
+.svc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 8px; }
+.svc-card { border: 2px solid #e2e8f0; border-radius: 7px; padding: 10px 12px; cursor: pointer; transition: all .15s; user-select: none; position: relative; background: white; }
+.svc-card:hover { border-color: #93c5fd; background: #f0f7ff; }
+.svc-card.sel { border-color: #1e3a5f; background: #eff6ff; }
+.chk { position: absolute; top: 8px; right: 8px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #d1d5db; display: flex; align-items: center; justify-content: center; font-size: 10px; color: transparent; transition: all .15s; }
+.svc-card.sel .chk { background: #1e3a5f; border-color: #1e3a5f; color: white; }
+.svc-name  { font-weight: 700; font-size: 11.5px; text-transform: uppercase; letter-spacing: .03em; color: #1e3a5f; margin-bottom: 2px; padding-right: 22px; }
+.svc-desc  { font-size: 10px; color: #64748b; margin-bottom: 6px; line-height: 1.4; }
+.svc-price { font-size: 16px; font-weight: 800; color: #0f172a; }
+.svc-price .cur { font-size: 10px; font-weight: 600; vertical-align: top; margin-top: 3px; display: inline-block; }
+
+/* Package cards */
+.pkg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.pkg-card { border: 2px solid #e2e8f0; border-radius: 7px; padding: 12px; cursor: pointer; transition: all .15s; user-select: none; background: white; position: relative; }
+.pkg-card:hover { border-color: #93c5fd; background: #f0f7ff; }
+.pkg-card.sel { border-color: #1e3a5f; background: #eff6ff; }
+.pkg-card .chk { position: absolute; top: 10px; right: 10px; width: 18px; height: 18px; border-radius: 50%; border: 2px solid #d1d5db; display: flex; align-items: center; justify-content: center; font-size: 10px; color: transparent; transition: all .15s; }
+.pkg-card.sel .chk { background: #1e3a5f; border-color: #1e3a5f; color: white; }
+.pkg-num  { font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: .06em; }
+.pkg-name { font-weight: 800; font-size: 12px; text-transform: uppercase; color: #1e3a5f; margin-bottom: 2px; padding-right: 24px; }
+.free-tag { display: inline-block; font-size: 8.5px; font-weight: 700; background: #16a34a; color: white; border-radius: 3px; padding: 1px 4px; vertical-align: middle; margin-left: 4px; }
+.pkg-svcs { font-size: 10px; color: #64748b; margin-bottom: 8px; line-height: 1.4; }
+.pkg-pr   { display: flex; align-items: baseline; gap: 6px; }
+.pkg-price { font-size: 17px; font-weight: 800; color: #0f172a; }
+.pkg-price .cur { font-size: 10px; font-weight: 600; vertical-align: top; margin-top: 3px; display: inline-block; }
+.pkg-orig  { font-size: 11px; color: #94a3b8; text-decoration: line-through; }
+</style>
+</head>
+<body>
+
+<!-- ═══ SIDEBAR ═══ -->
+<nav class="sidebar">
+  <div class="sidebar-logo"><span>GW Premium</span>Car Care Center</div>
+  <div class="sidebar-section">Operations</div>
+  <div class="nav-item">📋 Dashboard</div>
+  <div class="nav-item active">📝 Availment / Estimate</div>
+  <div class="nav-item">🔧 Job Orders</div>
+  <div class="nav-item">🧾 Invoices</div>
+  <div class="nav-item">💳 Payments</div>
+  <div class="nav-item">🔍 Inspections</div>
+  <div class="sidebar-section">Management</div>
+  <div class="nav-item">👥 Customers</div>
+  <div class="nav-item">🚗 Vehicles</div>
+  <div class="nav-item">📦 Products</div>
+  <div class="sidebar-section">Reports</div>
+  <div class="nav-item">📊 Daily Sales</div>
+</nav>
+
+<!-- ═══ MAIN ═══ -->
+<div class="main">
+  <div class="topbar">
+    <div class="breadcrumb">Operations &rsaquo; Availment / Estimate &rsaquo; <span>Add Availment</span></div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="font-size:12px;color:#64748b">Marxis Cabero</div>
+      <div class="avatar">MC</div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- Page header -->
+    <div class="page-header">
+      <div class="page-title">Add Availment</div>
+      <span class="badge badge-open">● OPEN</span>
+      <span class="badge badge-new">★ New Availment</span>
+    </div>
+
+    <!-- Actions -->
+    <div class="card">
+      <div class="card-hdr">Actions</div>
+      <div class="card-body" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
+        <div style="display:flex;align-items:center;gap:8px">
+          <div style="width:38px;height:20px;border-radius:999px;background:#2563eb;display:flex;align-items:center;padding:2px 3px;cursor:pointer">
+            <div style="width:16px;height:16px;border-radius:50%;background:white;margin-left:auto"></div>
+          </div>
+          <span style="font-size:12.5px;color:#374151;font-weight:500">Changan Client?</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-amber">📦 Package</button>
+          <button class="btn btn-green">👤 Convert to Job Order</button>
+          <button class="btn btn-disabled">🖨 Print Availment Form</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Metrics -->
+    <div class="metrics">
+      <div class="metric metric-sky">
+        <div><div class="metric-label">Services</div><div class="metric-value" id="mSvc">1</div></div>
+        <div class="metric-icon">🔧</div>
+      </div>
+      <div class="metric metric-purple">
+        <div><div class="metric-label">Technicians</div><div class="metric-value">1</div></div>
+        <div class="metric-icon">👷</div>
+      </div>
+      <div class="metric metric-amber" style="grid-column:span 2">
+        <div><div class="metric-label">Availment Total</div><div class="metric-value" id="mTotal">₱280.00</div></div>
+        <div class="metric-icon">💰</div>
+      </div>
+    </div>
+
+    <!-- Estimate Information -->
+    <div class="card">
+      <div class="card-hdr">Estimate Information</div>
+      <div class="card-body">
+        <div class="form-grid-4">
+          <div>
+            <label class="form-label">Status <span class="req">*</span></label>
+            <div class="form-input"><span class="fi">🛡</span><select><option>OPEN</option></select></div>
+          </div>
+          <div>
+            <label class="form-label">Reference No. <span class="req">*</span></label>
+            <div class="form-input readonly"><span class="fi">#</span><input readonly value="EST-000089" /></div>
+          </div>
+          <div>
+            <label class="form-label">Transaction Date <span class="req">*</span></label>
+            <div class="form-input"><span class="fi">📅</span><input type="date" value="2026-12-02" /></div>
+          </div>
+          <div>
+            <label class="form-label">Expiration Date <span class="req">*</span></label>
+            <div class="form-input"><span class="fi">📅</span><input type="date" value="2027-01-01" /></div>
+          </div>
+        </div>
+        <div class="form-grid-4 mt-gap">
+          <div>
+            <label class="form-label">Service Advisor <span class="req">*</span></label>
+            <div class="form-input"><span class="fi">👤</span><select><option>Juan dela Cruz</option></select></div>
+          </div>
+          <div>
+            <label class="form-label">Estimator <span class="req">*</span></label>
+            <div class="form-input"><span class="fi">👤</span><select><option>Maria Santos</option></select></div>
+          </div>
+          <div>
+            <label class="form-label">Approved By <span class="req">*</span></label>
+            <div class="form-input"><span class="fi">👤</span><select><option>Pedro Reyes</option></select></div>
+          </div>
+          <div>
+            <label class="form-label">Odometer (km)</label>
+            <div class="form-input"><span class="fi">#</span><input value="45,320" /></div>
+          </div>
+        </div>
+        <div class="form-grid-2 mt-gap">
+          <div>
+            <label class="form-label">Customer <span class="req">*</span></label>
+            <div class="form-input"><span class="fi">👤</span><input value="Ana Reyes" /></div>
+          </div>
+          <div>
+            <label class="form-label">Vehicle <span class="req">*</span></label>
+            <div class="form-input"><span class="fi">🚗</span><input value="Toyota Vios · ABC 1234" /></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══════ SERVICES / LABOR — existing table, new Browse button ══════ -->
+    <div class="card">
+      <div class="card-hdr">
+        Services / Labor
+        <!-- NEW BUTTON ↓ -->
+        <button class="btn btn-primary" style="font-size:12px;padding:5px 12px" onclick="openModal()">
+          🗂 Browse Services &amp; Packages
+        </button>
+      </div>
+      <div class="card-body">
+
+        <!-- Applied package pills (existing) -->
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px" id="pkgPills"></div>
+
+        <table class="svc-table" id="svcTable">
+          <thead>
+            <tr>
+              <th style="width:40%">Service Name</th>
+              <th>Rate</th>
+              <th>Hours</th>
+              <th>Amount</th>
+              <th style="text-align:center;width:60px">Pkg</th>
+              <th style="text-align:center;width:80px">Required</th>
+              <th style="width:36px"></th>
+            </tr>
+          </thead>
+          <tbody id="svcBody">
+            <!-- pre-filled row (from inspection conversion) -->
+            <tr>
+              <td><div class="cell-input"><span style="color:#9ca3af;font-size:13px">🔍</span><input value="Signature Wash" /></div></td>
+              <td><div class="cell-input"><input value="280.00" style="width:80px" /></div></td>
+              <td><div class="cell-input"><input value="1" style="width:50px" /></div></td>
+              <td><div class="cell-input cell-ro"><input readonly value="280.00" style="color:#94a3b8" /></div></td>
+              <td style="text-align:center"><div class="toggle"><div class="toggle-track"><div class="toggle-knob"></div></div></div></td>
+              <td style="text-align:center"><div class="toggle"><div class="toggle-track on"><div class="toggle-knob"></div></div></div></td>
+              <td><button class="btn-rose">🗑</button></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div style="display:flex;justify-content:flex-end;margin-top:10px;padding-top:10px;border-top:1px solid #f1f5f9">
+          <button class="btn btn-green" onclick="addBlankRow()">+ Add Service</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Technicians -->
+    <div class="card">
+      <div class="card-hdr">Technicians <span class="req">*</span></div>
+      <div class="card-body">
+        <div style="display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid #e2e8f0;border-radius:5px;background:white;margin-bottom:6px">
+          <div style="width:28px;height:28px;border-radius:50%;background:#7c3aed;color:white;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center">JC</div>
+          <div>
+            <div style="font-size:12.5px;font-weight:600">Jose Cruz</div>
+            <div style="font-size:11px;color:#64748b">Technician</div>
+          </div>
+          <button class="btn btn-slate" style="margin-left:auto;padding:4px 10px;font-size:11.5px">✕</button>
+        </div>
+        <button class="btn btn-slate" style="font-size:12px">+ Add Technician</button>
+      </div>
+    </div>
+
+    <!-- Totals -->
+    <div class="card">
+      <div class="card-hdr">Amounts</div>
+      <div class="card-body">
+        <div class="totals-wrap">
+          <div class="totals-box">
+            <div class="tot-row"><span>Sub Total</span><span class="val" id="tSub">₱280.00</span></div>
+            <div class="tot-row"><span>VAT 12%</span><span class="val">₱0.00</span></div>
+            <div class="tot-row"><span>Labor Discount</span><span class="val">₱0.00</span></div>
+            <div class="tot-row"><span>Product Discount</span><span class="val">₱0.00</span></div>
+            <div class="tot-row"><span>Additional Discount</span><span class="val">₱0.00</span></div>
+            <div class="tot-row grand"><span>Total Amount</span><span class="val" id="tTotal">₱280.00</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Save -->
+    <div style="display:flex;justify-content:flex-end;gap:8px">
+      <button class="btn btn-slate">Cancel</button>
+      <button class="btn btn-primary" style="padding:9px 24px">💾 Save Availment</button>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- ═══════════════════════════════════════════
+     MODAL — Browse Services & Packages
+═══════════════════════════════════════════ -->
+<div class="overlay" id="overlay" onclick="handleOverlayClick(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+
+    <!-- Modal header -->
+    <div class="modal-hdr">
+      <div>
+        <div class="modal-title">🗂 Browse Services &amp; Packages</div>
+        <div style="font-size:11px;color:#64748b;margin-top:2px">Select vehicle size, then choose services or a package to add</div>
+      </div>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+
+    <!-- Modal body -->
+    <div class="modal-body">
+
+      <!-- Size -->
+      <div style="margin-bottom:14px">
+        <div class="form-label" style="margin-bottom:7px">Vehicle Size</div>
+        <div class="size-row" id="sizeRow">
+          <button class="size-btn" data-i="0" onclick="pickSize(this)">S</button>
+          <button class="size-btn" data-i="1" onclick="pickSize(this)">M</button>
+          <button class="size-btn active" data-i="2" onclick="pickSize(this)">L</button>
+          <button class="size-btn" data-i="3" onclick="pickSize(this)">XL</button>
+          <button class="size-btn" data-i="4" onclick="pickSize(this)">XXL</button>
+          <button class="size-btn" data-i="5" onclick="pickSize(this)">XXXL</button>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('singles',this)">Singles</button>
+        <button class="tab-btn" onclick="switchTab('packages',this)">Packages</button>
+      </div>
+
+      <!-- Singles -->
+      <div class="tab-panel active" id="tab-singles">
+        <div class="cust-banner">
+          <div>
+            <div class="cust-label">Customize Discount</div>
+            <div class="cust-hint">Add Signature Wash + 2 or more singles to unlock</div>
+          </div>
+          <div class="tier-chips">
+            <span class="chip" id="t2">+2 → 20% OFF</span>
+            <span class="chip" id="t3">+3 → 25% OFF</span>
+            <span class="chip" id="t4">+4 → 30% OFF</span>
+          </div>
+          <div class="cust-note">Discount on additional singles only. Signature Wash excluded.</div>
+        </div>
+        <div class="svc-grid" id="singlesGrid"></div>
+      </div>
+
+      <!-- Packages -->
+      <div class="tab-panel" id="tab-packages">
+        <div class="pkg-grid" id="pkgGrid"></div>
+      </div>
+
+    </div><!-- /modal-body -->
+
+    <!-- Modal footer -->
+    <div class="modal-ftr">
+      <div class="modal-sum" id="modalSum">
+        <div class="modal-sum-line">No services selected.</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-slate" onclick="closeModal()">Cancel</button>
+        <button class="btn btn-primary" id="addBtn" disabled style="opacity:.5;cursor:not-allowed" onclick="addToEstimate()">
+          ✓ Add to Estimate
+        </button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const SIZES = ['S','M','L','XL','XXL','XXXL'];
+const SINGLES = [
+  { id:'express',    name:'Express Wash',    desc:'Quick daily maintenance wash with exterior cleaning and interior vacuuming.',               prices:[150,170,200,220,250,300] },
+  { id:'signature',  name:'Signature Wash',  desc:'Premium wash with thorough exterior cleaning, tire & trim dressing, finishing spray wax.', prices:[220,260,280,320,350,400], isBase:true },
+  { id:'under',      name:'Under Wash',      desc:'High-pressure wash to remove dirt, mud, and road grime underneath.',                       prices:[750,800,850,900,950,1000] },
+  { id:'engine',     name:'Engine Wash',     desc:'Safe degreasing and cleaning of the engine bay.',                                          prices:[300,350,400,450,500,550] },
+  { id:'aircabin',   name:'Air Cabin Reset', desc:'AC sanitizing treatment that reduces unwanted odors and microbial contamination.',          prices:[300,300,300,300,300,350] },
+  { id:'handwax',    name:'Hand Wax',        desc:'Hand-applied wax for protection and natural shine.',                                       prices:[350,400,450,500,550,600] },
+  { id:'machinewax', name:'Machine Wax',     desc:'Machine-applied wax for deeper gloss, durability and long-lasting protection.',            prices:[600,650,700,750,800,850] },
+];
+const PACKAGES = [
+  { id:'essential',  num:'01', name:'GW Essential',     free:false, svcs:'Signature Wash + Hand Wax',                                                prices:[470,510,530,570,650,750],     orig:[570,660,730,820,900,1000] },
+  { id:'powerclean', num:'02', name:'GW Power Clean',   free:false, svcs:'Signature Wash + Engine Wash',                                             prices:[450,520,580,650,750,850],     orig:[520,610,680,770,850,950]  },
+  { id:'gloss',      num:'03', name:'GW Gloss',         free:true,  svcs:'Signature Wash + Machine Wax',                                             prices:[650,720,780,850,950,1050],    orig:[820,910,980,1070,1150,1250] },
+  { id:'undercare',  num:'04', name:'GW Undercare',     free:false, svcs:'Signature Wash + Under Wash',                                              prices:[820,890,930,1000,1100,1200],  orig:[970,1060,1130,1220,1300,1400] },
+  { id:'freshreset', num:'05', name:'GW Fresh Reset',   free:false, svcs:'Signature Wash + Air Cabin Reset',                                         prices:[450,500,530,600,630,680],     orig:[520,560,580,620,650,700]  },
+  { id:'complete',   num:'06', name:'GW Complete',      free:false, svcs:'Signature Wash + Engine Wash + Under Wash',                                prices:[1050,1150,1250,1350,1450,1600],orig:[1270,1410,1530,1670,1800,1950] },
+  { id:'shinepower', num:'07', name:'GW Shine & Power', free:true,  svcs:'Signature Wash + Engine Wash + Machine Wax',                               prices:[900,1000,1100,1200,1300,1450],orig:[1120,1260,1380,1520,1650,1800] },
+  { id:'ultimate',   num:'08', name:'GW Ultimate',      free:true,  svcs:'Signature Wash + Engine Wash + Under Wash + Machine Wax + Air Cabin Reset', prices:[1900,2100,2250,2400,2600,2800],orig:[2170,2360,2530,2720,2900,3100] },
+];
+
+let si = 2;
+let selSingles = new Set();
+let selPkg = null;
+let curTab = 'singles';
+
+const p = n => '₱' + n.toLocaleString();
+const pf = n => '₱' + n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+
+function openModal()  { document.getElementById('overlay').classList.add('open'); renderSingles(); renderPkgs(); updateFooter(); }
+function closeModal() { document.getElementById('overlay').classList.remove('open'); }
+function handleOverlayClick(e) { if (e.target === document.getElementById('overlay')) closeModal(); }
+
+function pickSize(btn) {
+  document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  si = +btn.dataset.i;
+  renderSingles(); renderPkgs(); updateFooter();
+}
+
+function switchTab(tab, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-'+tab).classList.add('active');
+  curTab = tab;
+  if (tab === 'singles') selPkg = null;
+  else selSingles.clear();
+  renderSingles(); renderPkgs(); updateFooter();
+}
+
+function renderSingles() {
+  document.getElementById('singlesGrid').innerHTML = SINGLES.map(s => {
+    const sel = selSingles.has(s.id);
+    return `<div class="svc-card${sel?' sel':''}" onclick="toggleSingle('${s.id}')">
+      <div class="chk">✓</div>
+      <div class="svc-name">${s.name}</div>
+      <div class="svc-desc">${s.desc}</div>
+      <div class="svc-price"><span class="cur">₱</span>${s.prices[si].toLocaleString()}</div>
+    </div>`;
+  }).join('');
+  updateTiers();
+}
+
+function renderPkgs() {
+  document.getElementById('pkgGrid').innerHTML = PACKAGES.map(pk => {
+    const sel = selPkg === pk.id;
+    return `<div class="pkg-card${sel?' sel':''}" onclick="pickPkg('${pk.id}')">
+      <div class="chk">✓</div>
+      <div class="pkg-num">Package ${pk.num}</div>
+      <div class="pkg-name">${pk.name}${pk.free?'<span class="free-tag">FREE</span>':''}</div>
+      <div class="pkg-svcs">${pk.svcs}</div>
+      <div class="pkg-pr">
+        <div class="pkg-price"><span class="cur">₱</span>${pk.prices[si].toLocaleString()}</div>
+        <div class="pkg-orig">₱${pk.orig[si].toLocaleString()}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function toggleSingle(id) {
+  selSingles.has(id) ? selSingles.delete(id) : selSingles.add(id);
+  renderSingles(); updateFooter();
+}
+
+function pickPkg(id) {
+  selPkg = selPkg === id ? null : id;
+  renderPkgs(); updateFooter();
+}
+
+function getDisc() {
+  if (!selSingles.has('signature')) return 0;
+  const e = selSingles.size - 1;
+  if (e >= 4) return .30; if (e >= 3) return .25; if (e >= 2) return .20; return 0;
+}
+
+function updateTiers() {
+  const d = getDisc();
+  ['t2','t3','t4'].forEach(id => document.getElementById(id).classList.remove('on'));
+  if (d===.20) document.getElementById('t2').classList.add('on');
+  if (d===.25) document.getElementById('t3').classList.add('on');
+  if (d===.30) document.getElementById('t4').classList.add('on');
+}
+
+function updateFooter() {
+  const el = document.getElementById('modalSum');
+  const btn = document.getElementById('addBtn');
+
+  if (curTab === 'singles') {
+    if (!selSingles.size) {
+      el.innerHTML = '<div style="color:#94a3b8;font-size:12px;font-style:italic">No services selected.</div>';
+      btn.disabled = true; btn.style.opacity = '.5'; btn.style.cursor = 'not-allowed'; return;
+    }
+    const disc = getDisc();
+    let total = 0, discAmt = 0, lines = '';
+    selSingles.forEach(id => {
+      const s = SINGLES.find(x => x.id === id);
+      const price = s.prices[si];
+      const ld = (!s.isBase && disc > 0) ? price * disc : 0;
+      discAmt += ld; total += price;
+      lines += `<div style="font-size:11.5px;color:#374151">${s.name} <strong>${p(price)}</strong></div>`;
+    });
+    const grand = total - discAmt;
+    let html = lines;
+    if (discAmt > 0) html += `<div class="modal-sum-disc" style="font-size:11px">Customize discount −${p(discAmt)}</div>`;
+    html += `<div style="margin-top:3px">Total: <strong style="font-size:14px;color:#1e3a5f">${p(grand)}</strong></div>`;
+    el.innerHTML = html;
+  } else {
+    if (!selPkg) {
+      el.innerHTML = '<div style="color:#94a3b8;font-size:12px;font-style:italic">No package selected.</div>';
+      btn.disabled = true; btn.style.opacity = '.5'; btn.style.cursor = 'not-allowed'; return;
+    }
+    const pk = PACKAGES.find(x => x.id === selPkg);
+    const price = pk.prices[si]; const saved = pk.orig[si] - price;
+    el.innerHTML = `<div style="font-size:11.5px;color:#374151">Pkg ${pk.num} — ${pk.name} <strong>${p(price)}</strong></div>
+      <div class="modal-sum-disc" style="font-size:11px">You save ${p(saved)}</div>
+      <div style="margin-top:3px">Total: <strong style="font-size:14px;color:#1e3a5f">${p(price)}</strong></div>`;
+  }
+  btn.disabled = false; btn.style.opacity = '1'; btn.style.cursor = 'pointer';
+}
+
+let rowKey = 10;
+function addToEstimate() {
+  const tbody = document.getElementById('svcBody');
+  const pills = document.getElementById('pkgPills');
+
+  if (curTab === 'singles') {
+    const disc = getDisc();
+    selSingles.forEach(id => {
+      const s = SINGLES.find(x => x.id === id);
+      const price = s.prices[si];
+      const ld = (!s.isBase && disc > 0) ? price * disc : 0;
+      const net = price - ld;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><div class="cell-input"><span style="color:#9ca3af;font-size:13px">🔍</span><input value="${s.name}" /></div></td>
+        <td><div class="cell-input"><input value="${net.toFixed(2)}" style="width:80px" /></div></td>
+        <td><div class="cell-input"><input value="1" style="width:50px" /></div></td>
+        <td><div class="cell-input cell-ro"><input readonly value="${net.toFixed(2)}" style="color:#94a3b8" /></div></td>
+        <td style="text-align:center"><div class="toggle"><div class="toggle-track"><div class="toggle-knob"></div></div></div></td>
+        <td style="text-align:center"><div class="toggle"><div class="toggle-track on"><div class="toggle-knob"></div></div></div></td>
+        <td><button class="btn-rose" onclick="this.closest('tr').remove();syncMetrics()">🗑</button></td>`;
+      tbody.appendChild(tr);
+    });
+  } else if (selPkg) {
+    const pk = PACKAGES.find(x => x.id === selPkg);
+    const price = pk.prices[si];
+    // Add package pill
+    const pill = document.createElement('div');
+    pill.className = 'pkg-pill';
+    pill.innerHTML = `📦 ${pk.name} <button onclick="this.parentElement.remove();syncMetrics()" style="margin-left:4px;background:rgba(255,255,255,.3);border:none;cursor:pointer;color:white;border-radius:50%;width:16px;height:16px;font-size:10px;display:inline-flex;align-items:center;justify-content:center">✕</button>`;
+    pills.appendChild(pill);
+    // Add a service row for the package
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><div class="cell-input"><span style="color:#9ca3af;font-size:13px">📦</span><input value="${pk.name}" /></div></td>
+      <td><div class="cell-input"><input value="${price.toFixed(2)}" style="width:80px" /></div></td>
+      <td><div class="cell-input"><input value="1" style="width:50px" /></div></td>
+      <td><div class="cell-input cell-ro"><input readonly value="${price.toFixed(2)}" style="color:#94a3b8" /></div></td>
+      <td style="text-align:center"><div class="toggle"><div class="toggle-track on"><div class="toggle-knob"></div></div></div></td>
+      <td style="text-align:center"><div class="toggle"><div class="toggle-track on"><div class="toggle-knob"></div></div></div></td>
+      <td><button class="btn-rose" onclick="this.closest('tr').remove();syncMetrics()">🗑</button></td>`;
+    tbody.appendChild(tr);
+  }
+
+  selSingles.clear(); selPkg = null;
+  syncMetrics();
+  closeModal();
+}
+
+function syncMetrics() {
+  const rows = document.querySelectorAll('#svcBody tr');
+  let total = 0;
+  rows.forEach(tr => {
+    const amtInput = tr.querySelectorAll('td')[3]?.querySelector('input');
+    if (amtInput) total += parseFloat(amtInput.value.replace(/,/g,'')) || 0;
+  });
+  document.getElementById('mSvc').textContent = rows.length;
+  document.getElementById('mTotal').textContent = pf(total);
+  document.getElementById('tSub').textContent   = pf(total);
+  document.getElementById('tTotal').textContent = pf(total);
+}
+
+function addBlankRow() {
+  const tr = document.createElement('tr');
+  tr.innerHTML = `
+    <td><div class="cell-input"><span style="color:#9ca3af;font-size:13px">🔍</span><input placeholder="Search service..." /></div></td>
+    <td><div class="cell-input"><input value="0.00" style="width:80px" /></div></td>
+    <td><div class="cell-input"><input value="1" style="width:50px" /></div></td>
+    <td><div class="cell-input cell-ro"><input readonly value="0.00" style="color:#94a3b8" /></div></td>
+    <td style="text-align:center"><div class="toggle"><div class="toggle-track"><div class="toggle-knob"></div></div></div></td>
+    <td style="text-align:center"><div class="toggle"><div class="toggle-track"><div class="toggle-knob"></div></div></div></td>
+    <td><button class="btn-rose" onclick="this.closest('tr').remove();syncMetrics()">🗑</button></td>`;
+  document.getElementById('svcBody').appendChild(tr);
+}
+</script>
+</body>
+</html>

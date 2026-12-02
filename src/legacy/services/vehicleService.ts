@@ -208,7 +208,7 @@ export async function fetchVehiclesByCustomer(customerId: string | number, signa
 }
 
 export async function fetchVehicles(signal?: AbortSignal) {
-  const url = new URL(`${APP.API_BASE_URL}/api/Vehicles/summary`)
+  const url = new URL(`${APP.API_BASE_URL}/api/vehicles/summary`)
   const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null
   const headers: Record<string,string> = {}
   if (token) headers['Authorization'] = `Bearer ${token}`

@@ -359,21 +359,16 @@ export default function Dashboard(){
   }
 
   // KPI counts — derived from raw data + dateRange, zero additional API calls
+  // Customers and vehicles show total registered counts, never filtered by date range
   const customersCount = useMemo(() => {
     if (rawDataLoading) return null
-    if (!dateRangeStart || !dateRangeEnd) return rawCustomers.length
-    const hasAnyDates = rawCustomers.some(c => parseToLocalDate(c.createdDateTime ?? c.createdAt ?? c.created_at ?? c.createdOn ?? c.dateCreated ?? c.createdDate ?? c.created_on ?? c.created ?? c.registeredAt ?? null) !== null)
-    if (!hasAnyDates) return rawCustomers.length
-    return rawCustomers.filter(c => inRange(c.createdDateTime ?? c.createdAt ?? c.created_at ?? c.createdOn ?? c.dateCreated ?? c.createdDate ?? c.created_on ?? c.created ?? c.registeredAt ?? null)).length
-  }, [rawCustomers, dateRangeStart, dateRangeEnd, rawDataLoading])
+    return rawCustomers.length
+  }, [rawCustomers, rawDataLoading])
 
   const vehiclesCount = useMemo(() => {
     if (rawDataLoading) return null
-    if (!dateRangeStart || !dateRangeEnd) return rawVehicles.length
-    const hasAnyDates = rawVehicles.some(v => parseToLocalDate(v.createdDate ?? v.createdAt ?? v.created_at ?? v.dateCreated ?? null) !== null)
-    if (!hasAnyDates) return rawVehicles.length
-    return rawVehicles.filter(v => inRange(v.createdDate ?? v.createdAt ?? v.created_at ?? v.dateCreated ?? null)).length
-  }, [rawVehicles, dateRangeStart, dateRangeEnd, rawDataLoading])
+    return rawVehicles.length
+  }, [rawVehicles, rawDataLoading])
 
   const estimatesCount = useMemo(() => {
     if (rawDataLoading) return null

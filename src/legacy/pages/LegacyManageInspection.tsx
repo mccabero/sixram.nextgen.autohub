@@ -5,6 +5,7 @@ import {
   Tag,
   Hash,
   Calendar,
+  Clock,
   Trash2,
   Plus,
   Check,
@@ -49,7 +50,7 @@ type InspectionForm = {
   status: 'OPEN' | 'CLOSED' | 'PENDING'
   referenceNo: string
   transactionDate: string
-  expirationDate: string
+  transactionTime: string
   customer: string
   customerId?: string | number
   vehicle: string
@@ -278,7 +279,7 @@ export default function ManageInspection() {
     status: 'OPEN',
     referenceNo: '',
     transactionDate: new Date().toISOString().slice(0, 10),
-    expirationDate: new Date().toISOString().slice(0, 10),
+    transactionTime: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }),
     customer: '',
     vehicle: '',
     serviceGroup: '',
@@ -628,7 +629,7 @@ export default function ManageInspection() {
           status: (resolvedCode ? (String(resolvedCode).toUpperCase() as InspectionForm['status']) : validStatus),
           referenceNo: String(data.referenceNo ?? data.ReferenceNo ?? ''),
           transactionDate: String(data.transactionDate ?? data.TransactionDate ?? f.transactionDate ?? '').slice(0, 10),
-          expirationDate: String(data.expirationDate ?? data.ExpirationDate ?? f.expirationDate ?? new Date().toISOString().slice(0,10)).slice(0, 10),
+          transactionTime: (() => { const v = String(data.expirationDate ?? data.ExpirationDate ?? ''); if (!v) return new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); if (/^\d{2}:\d{2}/.test(v)) return v.slice(0, 5); const d = new Date(v); return !isNaN(d.getTime()) ? d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) })(),
           customer: customerName || f.customer,
           customerId: String(customerId ?? f.customerId ?? ''),
           vehicle: vehicleLabel || f.vehicle,
@@ -908,7 +909,7 @@ export default function ManageInspection() {
         inspectionId: routeId ? Number(routeId) : undefined,
         referenceNo: nextEstimateRef,
         transactionDate: form.transactionDate || null,
-        expirationDate: form.expirationDate || null,
+        expirationDate: form.transactionTime || null,
         estimatedDays: 0,
         jobStatusId: openStatus?.id ? Number(openStatus.id) : undefined,
         customerId: form.customerId ? Number(form.customerId) : 0,
@@ -996,8 +997,8 @@ export default function ManageInspection() {
     if (!form.transactionDate || !String(form.transactionDate).trim()) {
       nextErrors.transactionDate = 'Transaction Date is required'
     }
-    if (!form.expirationDate || !String(form.expirationDate).trim()) {
-      nextErrors.expirationDate = 'Expiration date is required'
+    if (!form.transactionTime || !String(form.transactionTime).trim()) {
+      nextErrors.transactionTime = 'Transaction time is required'
     }
     if (!form.customerId || !String(form.customerId).trim()) {
       nextErrors.customerId = 'Customer is required'
@@ -1026,7 +1027,7 @@ export default function ManageInspection() {
         nextErrors.status
           ?? nextErrors.referenceNo
           ?? nextErrors.transactionDate
-          ?? nextErrors.expirationDate
+          ?? nextErrors.transactionTime
           ?? nextErrors.customerId
           ?? nextErrors.vehicleId
           ?? nextErrors.serviceGroupId
@@ -1223,12 +1224,12 @@ export default function ManageInspection() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-slate-700 mb-2">Expiration Date <span className="text-rose-500">*</span></label>
-                  <div className={`flex items-center gap-2 bg-white border rounded px-3 py-2 ${errors.expirationDate ? 'border-rose-500' : ''}`}>
-                    <Calendar className="text-slate-400 shrink-0" size={16} />
-                    <input type="date" value={form.expirationDate} onChange={e => { updateField('expirationDate', e.target.value); setErrors(prev => ({ ...prev, expirationDate: '' })) }} disabled={isLocked} required aria-required="true" className="w-full bg-transparent outline-none text-sm" />
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Transaction Time <span className="text-rose-500">*</span></label>
+                  <div className={`flex items-center gap-2 bg-white border rounded px-3 py-2 ${errors.transactionTime ? 'border-rose-500' : ''}`}>
+                    <Clock className="text-slate-400 shrink-0" size={16} />
+                    <input type="time" value={form.transactionTime ?? ''} onChange={e => { updateField('transactionTime', e.target.value); setErrors(prev => ({ ...prev, transactionTime: '' })) }} disabled={isLocked} required aria-required="true" className="w-full bg-transparent outline-none text-sm" />
                   </div>
-                  {errors.expirationDate && <div className="mt-1 text-sm text-rose-600">{errors.expirationDate}</div>}
+                  {errors.transactionTime && <div className="mt-1 text-sm text-rose-600">{errors.transactionTime}</div>}
                 </div>
               </div>
 
