@@ -30,11 +30,9 @@ export interface Vehicle {
   vin?: string
   engineNo?: string
   chasisNo?: string
-  transmissionParameterId?: number
   engineTypeParameterId?: number
   engineSizeParameterId?: number
   odometerParameterId?: number
-  customerRegistrationTypeParameterId?: number
   customerName: string
   customerId?: number | string
   mobile: string

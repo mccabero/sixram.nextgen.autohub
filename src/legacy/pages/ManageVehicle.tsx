@@ -6,14 +6,13 @@ import { useAuth } from '../auth/useAuth'
 import { useToast } from '../contexts/toast'
 import { createVehicle, updateVehicle, fetchVehicleById } from '../services/vehicleService'
 import { fetchCustomerById } from '../services/customerService'
-import { Hash, Truck, Calendar, Key, Wrench, Layers, Settings, Building, Search, ChevronDown } from 'lucide-react'
+import { Hash, Truck, Calendar, Key, Wrench, Layers, Search, ChevronDown } from 'lucide-react'
 import VehicleInspectionTable from '../components/tables/VehicleInspectionTable'
 import VehicleJobOrderTable from '../components/tables/VehicleJobOrderTable'
 import { useShowIsChanganOption } from '../hooks/useShowIsChanganOption'
 
 const TABS = ['General Information', 'Inspections', 'Service History']
 
-type ParamOption = { id: number; name: string }
 type SearchableSelectOption = { value: string; label: string; subtitle?: string }
 
 function SearchableSelect({ options, value, displayValue, onChange, onSearch, onOpen, disabled, placeholder, loading, noResultsText }: {
@@ -120,11 +119,9 @@ type VehicleForm = Partial<Vehicle> & {
   vin?: string
   engineNo?: string
   chasisNo?: string
-  transmissionParameterId?: number
   engineTypeParameterId?: number
   engineSizeParameterId?: number
   odometerParameterId?: number
-  customerRegistrationTypeParameterId?: number
   customerSearch?: string
   isChangan?: boolean
 }
@@ -170,18 +167,6 @@ export default function ManageVehicle(){
   const allModelsCache = useRef<{ id: number; name: string; makeName: string }[] | null>(null)
   const modelDebounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
-  const [transmissionOptions, setTransmissionOptions] = useState<ParamOption[]>([])
-  const [registrationTypeOptions, setRegistrationTypeOptions] = useState<ParamOption[]>([])
-  const transmissionSelectOptions = transmissionOptions.map(o => ({ value: String(o.id), label: o.name }))
-  const registrationTypeSelectOptions = registrationTypeOptions.map(o => ({ value: String(o.id), label: o.name }))
-
-  function toId(v: any): number | undefined {
-    if (v == null) return undefined
-    if (typeof v === 'number') return v
-    const n = Number(v)
-    return Number.isNaN(n) ? undefined : n
-  }
-
   useEffect(()=>{
     if (isAdd) return
     const ctl = new AbortController()
@@ -208,10 +193,6 @@ export default function ManageVehicle(){
           vin: src?.vin ?? src?.VIN ?? src?.vinNumber ?? src?.chassisVin ?? '',
           engineNo: src?.engineNo ?? src?.engineNumber ?? src?.engine_number ?? src?.engine_no ?? src?.EngineNo ?? '',
           chasisNo: src?.chasisNo ?? src?.chasis_number ?? src?.chasis ?? src?.chassis ?? src?.chassis_number ?? src?.ChasisNo ?? '',
-          transmissionType: src?.transmissionType ?? src?.transmission ?? src?.transmission_type ?? '',
-          transmissionParameterId: toId(src?.transmissionParameterId ?? src?.transmission_parameter_id ?? src?.transmissionId ?? src?.transmission?.id ?? src?.transmission?.parameterId ?? src?.transmission?.parameter_id ?? src?.transmissionTypeParameterId ?? src?.TransmissionParameterId ?? src?.transmission_type_parameter_id),
-          customerRegistrationType: src?.customerRegistrationType ?? src?.registrationType ?? src?.registration_type ?? '',
-          customerRegistrationTypeParameterId: toId(src?.customerRegistrationTypeParameterId ?? src?.customer_registration_type_parameter_id ?? src?.registrationTypeParameterId ?? src?.registration_type_parameter_id ?? src?.registrationTypeId ?? src?.registrationType?.id ?? src?.CustomerRegistrationTypeParameterId),
           clientType: isChangan ? 'CHANGAN' : 'BOSCH',
           isChangan,
           customerName,
@@ -264,24 +245,6 @@ export default function ManageVehicle(){
     return () => ctl.abort()
   }, [isAdd, selectedCustomerId, form.customerId, showToast])
 
-  useEffect(() => {
-    const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null
-    const headers: Record<string, string> = { Accept: 'application/json' }
-    if (token) headers['Authorization'] = `Bearer ${token}`
-    const fetchGroup = (code: string) =>
-      fetch(`/api/config/parameters?parameterGroup=${code}`, { headers })
-        .then(r => r.json())
-        .then((data: any) => (Array.isArray(data) ? data : []).map((p: any) => ({ id: Number(p.id), name: String(p.name) })))
-        .catch(() => [] as ParamOption[])
-    Promise.all([
-      fetchGroup('VEHICLE_TRANSMISSION'),
-      fetchGroup('VEHICLE_REGISTRATION_TYPE'),
-    ]).then(([trans, regType]) => {
-      setTransmissionOptions(trans)
-      setRegistrationTypeOptions(regType)
-    })
-  }, [])
-
   function updateField<K extends keyof VehicleForm>(key: K, value: VehicleForm[K]){ setForm(f=> ({ ...f, [key]: value })); setErrors(e => ({ ...e, [String(key)]: '' })) }
 
   function validate(){
@@ -289,8 +252,6 @@ export default function ManageVehicle(){
     if (!form.customerId) e.customerId = 'Required'
     if (!form.plate || !String(form.plate).trim()) e.plate = 'Required'
     if (!form.model || !String(form.model).trim()) e.model = 'Required'
-    if (!form.transmissionParameterId) e.transmissionParameterId = 'Required'
-    if (!form.customerRegistrationTypeParameterId) e.customerRegistrationTypeParameterId = 'Required'
     setErrors(e)
     return Object.keys(e).length === 0
   }
@@ -452,8 +413,6 @@ export default function ManageVehicle(){
         year: form.yearModel ? Number(form.yearModel) : null,
         engineNo: form.engineNo ?? null,
         chasisNo: form.chasisNo ?? null,
-        transmissionParameterId: form.transmissionParameterId ? Number(form.transmissionParameterId) : 0,
-        customerRegistrationTypeParameterId: form.customerRegistrationTypeParameterId ? Number(form.customerRegistrationTypeParameterId) : 0,
       }
 
       const resolvedUpdatedById = Number(
@@ -466,8 +425,6 @@ export default function ManageVehicle(){
         VIN: dto.vin ?? null,
         EngineNo: dto.engineNo ?? null,
         ChasisNo: dto.chasisNo ?? null,
-        TransmissionParameterId: dto.transmissionParameterId ?? 0,
-        CustomerRegistrationTypeParameterId: dto.customerRegistrationTypeParameterId ?? 0,
         IsChangan: dto.isChangan ?? false,
         updatedById: Number.isFinite(resolvedUpdatedById) ? resolvedUpdatedById : 0,
       }
@@ -632,35 +589,6 @@ export default function ManageVehicle(){
                       </>
                     )}
 
-                    <div>
-                      <label className="block text-sm font-medium text-slate-700">Transmission Type <span className="text-rose-600">*</span></label>
-                      <div className={`mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2 ${errors.transmissionParameterId ? 'border-rose-500' : ''}`}>
-                        <Settings className="text-slate-400 shrink-0" size={16} />
-                        <SearchableSelect
-                          options={transmissionSelectOptions}
-                          value={String(form.transmissionParameterId ?? '')}
-                          onChange={id => updateField('transmissionParameterId', id ? Number(id) : undefined)}
-                          placeholder="Search transmission type..."
-                          noResultsText="No transmission types found"
-                        />
-                      </div>
-                      {errors.transmissionParameterId && <div className="text-rose-600 text-sm mt-1">{errors.transmissionParameterId}</div>}
-                    </div>
-
-                    <div>
-                      <label className="block text-sm font-medium text-slate-700">Customer Registration Type <span className="text-rose-600">*</span></label>
-                      <div className={`mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2 ${errors.customerRegistrationTypeParameterId ? 'border-rose-500' : ''}`}>
-                        <Building className="text-slate-400 shrink-0" size={16} />
-                        <SearchableSelect
-                          options={registrationTypeSelectOptions}
-                          value={String(form.customerRegistrationTypeParameterId ?? '')}
-                          onChange={id => updateField('customerRegistrationTypeParameterId', id ? Number(id) : undefined)}
-                          placeholder="Search registration type..."
-                          noResultsText="No registration types found"
-                        />
-                      </div>
-                      {errors.customerRegistrationTypeParameterId && <div className="text-rose-600 text-sm mt-1">{errors.customerRegistrationTypeParameterId}</div>}
-                    </div>
                   </div>
                 </div>
               </div>

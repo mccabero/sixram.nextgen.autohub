@@ -22,14 +22,15 @@ import {
   UserPlus,
   Check,
   User,
-  Wrench
+  Wrench,
+  Link2,
 } from 'lucide-react'
 import { useToast } from '../contexts/toast'
 import ConfirmModal from '../components/ui/ConfirmModal'
 import managementService, { getPackages, getPackage } from '../services/managementService'
 import { getUsers } from '../services/adminService'
 import { getJobStatuses, getServiceGroups } from '../services/configService'
-import { saveEstimate, updateEstimate, getEstimateById, getNextEstimateReferenceNo, getNextJobOrderReferenceNo, openEstimateFormPdf, saveJobOrder, getJobOrdersSummary } from '../services/operationService'
+import { saveEstimate, updateEstimate, getEstimateById, getNextEstimateReferenceNo, getNextJobOrderReferenceNo, openEstimateFormPdf, saveJobOrder, getJobOrdersSummary, getInspectionsSummary, getInspectionById } from '../services/operationService'
 import { fetchCustomerById } from '../services/customerService'
 import LinkedTransactionNotice from '../components/operations/LinkedTransactionNotice'
 import { findLinkedWorkflowRecord, pickWorkflowId, pickWorkflowReference } from '../utils/workflowLinks'
@@ -359,8 +360,6 @@ const MAX_TECHNICIANS = 3
 // Role keyword maps for user filtering
 const ROLE_FILTERS: Record<string, string[]> = {
   marketer: ['MARKETER', 'ADVISOR', 'SERVICE ADVISOR', 'SA'],
-  estimator: ['ESTIMATOR', 'ESTIMATE'],
-  approver: ['ADMIN', 'MANAGER', 'SUPERVISOR', 'APPROVER', 'HEAD'],
 }
 
 function filterUsersByRole(users: any[], keywords: string[]): any[] {
@@ -425,8 +424,7 @@ export default function ManageEstimate() {
       nextServiceReminderDays: 30,
       customerPO: '',
       serviceAdvisorId: '',
-      estimatorId: '',
-      approvedById: '',
+      inspectionId: null,
       summary: '',
       laborDiscount: 0,
       productDiscount: 0,
@@ -467,6 +465,12 @@ export default function ManageEstimate() {
   const [showConvertConfirm, setShowConvertConfirm] = useState(false)
   const [converting, setConverting] = useState(false)
   const [linkedJobOrder, setLinkedJobOrder] = useState<Record<string, any> | null>(null)
+  const [showAttachInspectionModal, setShowAttachInspectionModal] = useState(false)
+  const [allInspections, setAllInspections] = useState<any[]>([])
+  const [inspectionsLoading, setInspectionsLoading] = useState(false)
+  const [inspectionSearch, setInspectionSearch] = useState('')
+  const [attachingInspection, setAttachingInspection] = useState(false)
+  const [linkedInspectionRef, setLinkedInspectionRef] = useState<string | null>(null)
 
   // Load reference data on mount
   useEffect(() => {
@@ -644,8 +648,6 @@ export default function ManageEstimate() {
             vehicle: vehicleLabel || f.vehicle,
             vehicleId: String(data.VehicleId ?? data.vehicleId ?? vehicleObj?.Id ?? vehicleObj?.id ?? f.vehicleId ?? ''),
             serviceAdvisorId: String(data.AdvisorUserId ?? data.advisorUserId ?? data.AdvisorUser?.Id ?? f.serviceAdvisorId ?? ''),
-            estimatorId: String(data.EstimatorUserId ?? data.estimatorUserId ?? data.EstimatorUser?.Id ?? f.estimatorId ?? ''),
-            approvedById: String(data.ApproverUserId ?? data.approverUserId ?? data.ApproverUser?.Id ?? f.approvedById ?? ''),
             odometer: data.Odometer ?? data.odometer ?? f.odometer,
             nextServiceReminderDays: data.NextOdometerReminder ?? data.nextOdometerReminder ?? data.nextServiceReminderDays ?? f.nextServiceReminderDays ?? 30,
             customerPO: data.CustomerPO ?? data.customerPO ?? f.customerPO,
@@ -656,6 +658,7 @@ export default function ManageEstimate() {
             productDiscount: data.ProductDiscount ?? data.productDiscount ?? f.productDiscount,
             additionalDiscount: data.AdditionalDiscount ?? data.additionalDiscount ?? f.additionalDiscount,
             totalAmount: data.TotalAmount ?? data.totalAmount ?? f.totalAmount,
+            inspectionId: data.InspectionId ?? data.inspectionId ?? null,
           }
         })
 
@@ -730,6 +733,16 @@ export default function ManageEstimate() {
     loadLinkedJobOrder()
     return () => { mounted = false }
   }, [id, isAdd])
+
+  useEffect(() => {
+    if (!form.inspectionId) { setLinkedInspectionRef(null); return }
+    let mounted = true
+    getInspectionById(String(form.inspectionId)).then((data: any) => {
+      if (!mounted) return
+      setLinkedInspectionRef(data?.referenceNo ?? data?.ReferenceNo ?? String(form.inspectionId))
+    }).catch(() => { if (mounted) setLinkedInspectionRef(String(form.inspectionId)) })
+    return () => { mounted = false }
+  }, [form.inspectionId])
 
   // If the job status list becomes available after the estimate was loaded,
   // attempt to reconcile the previously-captured raw status candidate to the
@@ -828,14 +841,6 @@ export default function ManageEstimate() {
   )
   const serviceAdvisorOptions = useMemo<PersonnelOption[]>(
     () => filterUsersByRole(allUsers, ROLE_FILTERS.marketer).map(u => ({ value: String(u.id), label: userDisplayName(u), badge: userBadge(u) || undefined })),
-    [allUsers]
-  )
-  const estimatorOptions = useMemo<PersonnelOption[]>(
-    () => filterUsersByRole(allUsers, ROLE_FILTERS.estimator).map(u => ({ value: String(u.id), label: userDisplayName(u), badge: userBadge(u) || undefined })),
-    [allUsers]
-  )
-  const approverOptions = useMemo<PersonnelOption[]>(
-    () => filterUsersByRole(allUsers, ROLE_FILTERS.approver).map(u => ({ value: String(u.id), label: userDisplayName(u), badge: userBadge(u) || undefined })),
     [allUsers]
   )
   const technicianUsers = useMemo(
@@ -1014,8 +1019,6 @@ export default function ManageEstimate() {
         jobStatusId: getJobStatusId(form.status),
         isPackage: hasPackageContent,
         advisorUserId: form.serviceAdvisorId ? Number(form.serviceAdvisorId) : undefined,
-        estimatorUserId: form.estimatorId ? Number(form.estimatorId) : undefined,
-        approverUserId: form.approvedById ? Number(form.approvedById) : undefined,
         odometer: parseNumericInput(form.odometer),
         nextOdometerReminder: form.nextServiceReminderDays !== '' && form.nextServiceReminderDays != null ? Number(form.nextServiceReminderDays) : undefined,
         createdById: isAdd && form.serviceAdvisorId ? Number(form.serviceAdvisorId) : undefined,
@@ -1047,6 +1050,16 @@ export default function ManageEstimate() {
   const linkedJobOrderId = pickWorkflowId(linkedJobOrder)
   const linkedJobOrderReference = pickWorkflowReference(linkedJobOrder)
   const canConvertToJobOrder = !isAdd && canConvertFromStatus(currentStatus) && !linkedJobOrderId
+  const canAttachInspection = !isAdd && !form.inspectionId && !linkedJobOrderId
+  const filteredInspections = allInspections.filter(ins => {
+    if (!inspectionSearch.trim()) return true
+    const q = inspectionSearch.toLowerCase()
+    return (
+      String(ins.referenceNo ?? '').toLowerCase().includes(q) ||
+      String(ins.customerName ?? ins.customer ?? '').toLowerCase().includes(q) ||
+      String(ins.plateNo ?? '').toLowerCase().includes(q)
+    )
+  })
 
   async function handlePrintEstimate() {
     if (isAdd || !id || printing) return
@@ -1057,6 +1070,36 @@ export default function ManageEstimate() {
       showToast(err instanceof Error ? err.message : 'Failed to print availment form', 'error')
     } finally {
       setPrinting(false)
+    }
+  }
+
+  async function openAttachInspectionModal() {
+    setShowAttachInspectionModal(true)
+    setInspectionSearch('')
+    setInspectionsLoading(true)
+    try {
+      const data: any = await getInspectionsSummary()
+      setAllInspections(Array.isArray(data) ? data : [])
+    } catch {
+      setAllInspections([])
+    } finally {
+      setInspectionsLoading(false)
+    }
+  }
+
+  async function handleAttachInspection(inspectionId: number, inspectionRef: string) {
+    if (!id || attachingInspection) return
+    setAttachingInspection(true)
+    try {
+      await updateEstimate(id, { inspectionId })
+      setForm((f: any) => ({ ...f, inspectionId }))
+      setLinkedInspectionRef(inspectionRef)
+      setShowAttachInspectionModal(false)
+      showToast('Inspection linked to this availment.', 'success')
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to attach inspection.', 'error')
+    } finally {
+      setAttachingInspection(false)
     }
   }
 
@@ -1108,8 +1151,6 @@ export default function ManageEstimate() {
         customerId: form.customerId ? Number(form.customerId) : undefined,
         vehicleId: form.vehicleId ? Number(form.vehicleId) : undefined,
         advisorUserId: form.serviceAdvisorId ? Number(form.serviceAdvisorId) : undefined,
-        estimatorUserId: form.estimatorId ? Number(form.estimatorId) : undefined,
-        approverUserId: form.approvedById ? Number(form.approvedById) : undefined,
         serviceGroupId: form.serviceGroupId ? Number(form.serviceGroupId) : undefined,
         odometer: parseNumericInput(form.odometer),
         nextOdometerReminder: form.nextServiceReminderDays !== '' && form.nextServiceReminderDays != null ? Number(form.nextServiceReminderDays) : undefined,
@@ -1156,10 +1197,69 @@ export default function ManageEstimate() {
 
   return (
     <div>
+      {showAttachInspectionModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="bg-white rounded-lg shadow-xl w-full max-w-lg flex flex-col max-h-[80vh]">
+            <div className="flex items-center justify-between px-5 py-4 border-b">
+              <h3 className="text-base font-semibold text-slate-800">Attach Inspection</h3>
+              <button onClick={() => setShowAttachInspectionModal(false)} className="text-slate-400 hover:text-slate-600"><X size={18} /></button>
+            </div>
+            <div className="px-5 py-3 border-b">
+              <div className="relative">
+                <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                <input
+                  autoFocus
+                  value={inspectionSearch}
+                  onChange={e => setInspectionSearch(e.target.value)}
+                  placeholder="Search by reference, customer, plate…"
+                  className="w-full pl-9 pr-3 py-2 border border-slate-300 rounded text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
+                />
+              </div>
+            </div>
+            <div className="flex-1 overflow-y-auto">
+              {inspectionsLoading ? (
+                <div className="p-6 text-center text-slate-400 text-sm">Loading inspections…</div>
+              ) : filteredInspections.length === 0 ? (
+                <div className="p-6 text-center text-slate-400 text-sm">No inspections found.</div>
+              ) : filteredInspections.map((ins: any) => {
+                const ref = ins.referenceNo ?? ins.ReferenceNo ?? ''
+                const customer = ins.customerName ?? ins.customer ?? ''
+                const plate = ins.plateNo ?? ins.PlateNo ?? ''
+                const vehicle = ins.vehicle ?? ins.Vehicle ?? ''
+                const status = ins.status ?? ''
+                return (
+                  <button
+                    key={ins.id ?? ins.Id}
+                    onClick={() => handleAttachInspection(ins.id ?? ins.Id, ref)}
+                    disabled={attachingInspection}
+                    className="w-full text-left px-5 py-3 border-b border-slate-100 hover:bg-indigo-50 transition-colors disabled:opacity-50"
+                  >
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <div className="text-sm font-semibold text-slate-800">{ref}</div>
+                        <div className="text-xs text-slate-500">{customer}{plate ? ` · ${plate}` : ''}{vehicle ? ` · ${vehicle}` : ''}</div>
+                      </div>
+                      {status && <span className="text-xs px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 shrink-0">{status}</span>}
+                    </div>
+                  </button>
+                )
+              })}
+            </div>
+            <div className="px-5 py-3 border-t flex justify-end">
+              <button onClick={() => setShowAttachInspectionModal(false)} className="px-4 py-2 rounded text-sm bg-slate-100 text-slate-600 hover:bg-slate-200">Cancel</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <ConfirmModal
         isOpen={showConvertConfirm}
         title="Convert Availment"
-        message="Are you sure you want to convert this availment to a job order?"
+        message={
+          !form.inspectionId
+            ? "No inspection is linked to this availment. Do you want to proceed and convert to a job order anyway?"
+            : "Are you sure you want to convert this availment to a job order?"
+        }
         confirmLabel="Convert"
         cancelLabel="Cancel"
         onConfirm={confirmConvertToJobOrder}
@@ -1194,6 +1294,24 @@ export default function ManageEstimate() {
             onOpen={() => navigate(`/operations/job-order/${linkedJobOrderId}`)}
           />
         )}
+        {form.inspectionId && linkedInspectionRef && (
+          <LinkedTransactionNotice
+            label="Linked Inspection"
+            referenceNo={linkedInspectionRef}
+            onOpen={() => navigate(`/operations/inspection/${form.inspectionId}`)}
+          />
+        )}
+        {canAttachInspection && (
+          <div className="rounded border border-red-200 bg-red-50 px-4 py-3 flex items-center gap-3 text-red-800">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white text-red-500 ring-1 ring-red-200">
+              <ShieldCheck size={16} />
+            </div>
+            <div className="min-w-0">
+              <div className="text-xs font-semibold uppercase tracking-wide text-red-600">Inspection Required</div>
+              <div className="text-sm">No inspection is linked to this availment. Attach one before converting to a job order.</div>
+            </div>
+          </div>
+        )}
 
         {/* Top Actions */}
         <div className="bg-white rounded shadow-sm">
@@ -1209,21 +1327,24 @@ export default function ManageEstimate() {
                 </div>
               )}
               <div className="flex flex-wrap items-center gap-2">
-                <button
-                  onClick={openPackageModal}
-                  disabled={!isEditable}
-                  className={`px-4 py-2 rounded text-sm flex items-center gap-2 ${!isEditable ? 'bg-amber-300 text-white cursor-not-allowed' : 'bg-amber-500 text-white hover:opacity-90'}`}
-                >
-                  <Box size={14} /> Package
-                </button>
-                <button
-                  onClick={handleConvertToJobOrder}
-                  disabled={(!canConvertToJobOrder && !linkedJobOrderId) || converting}
-                  title={linkedJobOrderId ? 'Open the linked job order' : canConvertToJobOrder ? 'Convert to job order from the job order module' : 'Only OPEN availments can be converted to a job order'}
-                  className={`px-4 py-2 rounded text-sm flex items-center gap-2 ${(canConvertToJobOrder || linkedJobOrderId) && !converting ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-emerald-200 text-emerald-700 opacity-60 cursor-not-allowed'}`}
-                >
-                  <UserPlus size={14} /> {linkedJobOrderId ? 'Open Job Order' : 'Convert to Job Order'}
-                </button>
+                {canAttachInspection && (
+                  <button
+                    onClick={openAttachInspectionModal}
+                    className="px-4 py-2 rounded text-sm flex items-center gap-2 bg-red-600 text-white hover:bg-red-700"
+                  >
+                    <Link2 size={14} /> Attach Inspection
+                  </button>
+                )}
+                {(!canAttachInspection || linkedJobOrderId) && (
+                  <button
+                    onClick={handleConvertToJobOrder}
+                    disabled={(!canConvertToJobOrder && !linkedJobOrderId) || converting}
+                    title={linkedJobOrderId ? 'Open the linked job order' : canConvertToJobOrder ? 'Convert to job order from the job order module' : 'Only OPEN availments can be converted to a job order'}
+                    className={`px-4 py-2 rounded text-sm flex items-center gap-2 ${(canConvertToJobOrder || linkedJobOrderId) && !converting ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-emerald-200 text-emerald-700 opacity-60 cursor-not-allowed'}`}
+                  >
+                    <UserPlus size={14} /> {linkedJobOrderId ? 'Open Job Order' : 'Convert to Job Order'}
+                  </button>
+                )}
                 <button
                   onClick={handlePrintEstimate}
                   disabled={isAdd || printing}

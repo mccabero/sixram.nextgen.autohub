@@ -7,6 +7,14 @@ import ErrorBoundary from '../components/ErrorBoundary'
 import { lazyWithReload as lazy } from '../utils/chunkLoadRecovery'
 import { getLoginSettings } from '../services/adminService'
 
+const KioskLayout = lazy(() => import('../components/layout/KioskLayout'))
+const KioskHome = lazy(() => import('../pages/kiosk/KioskHome'))
+const KioskVerify = lazy(() => import('../pages/kiosk/KioskVerify'))
+const KioskRegister = lazy(() => import('../pages/kiosk/KioskRegister'))
+const KioskServices = lazy(() => import('../pages/kiosk/KioskServices'))
+const KioskConfirm = lazy(() => import('../pages/kiosk/KioskConfirm'))
+const KioskDone = lazy(() => import('../pages/kiosk/KioskDone'))
+
 const Dashboard = lazy(() => import('../pages/Dashboard'))
 const HelpCenter = lazy(() => import('../pages/HelpCenter'))
 const Login = lazy(() => import('../pages/Login'))
@@ -147,6 +155,14 @@ export default function AppRoutes() {
       <Suspense fallback={<div className="p-4">Loading…</div>}>
         <Routes>
         <Route path="/" element={<Navigate to="/login" replace />} />
+        <Route element={<KioskLayout />}>
+          <Route path="/kiosk" element={<KioskHome />} />
+          <Route path="/kiosk/verify" element={<KioskVerify />} />
+          <Route path="/kiosk/register" element={<KioskRegister />} />
+          <Route path="/kiosk/services" element={<KioskServices />} />
+          <Route path="/kiosk/confirm" element={<KioskConfirm />} />
+          <Route path="/kiosk/done" element={<KioskDone />} />
+        </Route>
         <Route path="/login" element={<Login />} />
         <Route path="/terms-and-conditions" element={<TermsAndConditions />} />
         <Route path="/privacy-policy" element={<PrivacyPolicy />} />

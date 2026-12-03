@@ -71,7 +71,6 @@ const inspectionDetailSelect = {
   CustomerId: true,
   VehicleId: true,
   AdvisorUserId: true,
-  ApproverUserId: true,
   ServiceGroupId: true,
   Odometer: true,
   Vin: true,
@@ -230,7 +229,6 @@ export async function getInspection(id: number) {
     customerId: row.CustomerId,
     vehicleId: row.VehicleId,
     advisorUserId: row.AdvisorUserId,
-    approverUserId: row.ApproverUserId,
     serviceGroupId: row.ServiceGroupId,
     odometer: row.Odometer,
     vin: row.Vin,
@@ -335,22 +333,8 @@ export async function createInspection(body: JsonRecord, actorUserId: number) {
           "vehicleId",
           "VehicleId",
         ),
-        AdvisorUserId: requiredPositiveInteger(
-          body,
-          "AdvisorUserId is required",
-          "advisorUserId",
-          "AdvisorUserId",
-        ),
-        ApproverUserId:
-          readPositiveInteger(body, "approverUserId", "ApproverUserId") ??
-          readPositiveInteger(body, "advisorUserId", "AdvisorUserId") ??
-          createdById,
-        ServiceGroupId: requiredPositiveInteger(
-          body,
-          "ServiceGroupId is required",
-          "serviceGroupId",
-          "ServiceGroupId",
-        ),
+        AdvisorUserId: readPositiveInteger(body, "advisorUserId", "AdvisorUserId") ?? null,
+        ServiceGroupId: readPositiveInteger(body, "serviceGroupId", "ServiceGroupId") ?? null,
         Odometer: readInteger(body, "odometer", "Odometer"),
         Vin: readString(body, "vin", "Vin") ?? null,
         VehicleFindings: readString(body, "vehicleFindings", "VehicleFindings") ?? "",
@@ -374,7 +358,6 @@ export async function createInspection(body: JsonRecord, actorUserId: number) {
         CustomerId: true,
         VehicleId: true,
         AdvisorUserId: true,
-        ApproverUserId: true,
         ServiceGroupId: true,
         Odometer: true,
         Vin: true,
@@ -417,7 +400,6 @@ export async function createInspection(body: JsonRecord, actorUserId: number) {
     customerId: created.CustomerId,
     vehicleId: created.VehicleId,
     advisorUserId: created.AdvisorUserId,
-    approverUserId: created.ApproverUserId,
     serviceGroupId: created.ServiceGroupId,
     odometer: created.Odometer,
     vin: created.Vin,
@@ -485,14 +467,6 @@ export async function updateInspection(
     readPositiveInteger,
     "advisorUserId",
     "AdvisorUserId",
-  );
-  setIfProvided(
-    data,
-    "ApproverUserId",
-    body,
-    readPositiveInteger,
-    "approverUserId",
-    "ApproverUserId",
   );
   setIfProvided(
     data,

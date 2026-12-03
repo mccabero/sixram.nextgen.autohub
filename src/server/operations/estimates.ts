@@ -52,8 +52,6 @@ const estimateDetailSelect = {
   CustomerId: true,
   VehicleId: true,
   AdvisorUserId: true,
-  EstimatorUserId: true,
-  ApproverUserId: true,
   ServiceGroupId: true,
   Odometer: true,
   NextOdometerReminder: true,
@@ -266,8 +264,6 @@ export async function getEstimate(id: number) {
     customerId: row.CustomerId,
     vehicleId: row.VehicleId,
     advisorUserId: row.AdvisorUserId,
-    estimatorUserId: row.EstimatorUserId,
-    approverUserId: row.ApproverUserId,
     serviceGroupId: row.ServiceGroupId,
     odometer: row.Odometer,
     nextOdometerReminder: row.NextOdometerReminder,
@@ -480,13 +476,9 @@ export async function createEstimate(
           CustomerId: readInteger(body, "customerId", "CustomerId") ?? 0,
           VehicleId: readInteger(body, "vehicleId", "VehicleId") ?? 0,
           AdvisorUserId:
-            readInteger(body, "advisorUserId", "AdvisorUserId") ?? 0,
-          EstimatorUserId:
-            readInteger(body, "estimatorUserId", "EstimatorUserId") ?? 0,
-          ApproverUserId:
-            readInteger(body, "approverUserId", "ApproverUserId") ?? 0,
+            readPositiveInteger(body, "advisorUserId", "AdvisorUserId") ?? null,
           ServiceGroupId:
-            readInteger(body, "serviceGroupId", "ServiceGroupId") ?? 0,
+            readPositiveInteger(body, "serviceGroupId", "ServiceGroupId") ?? null,
           Odometer: readInteger(body, "odometer", "Odometer"),
           NextOdometerReminder: readInteger(
             body,
@@ -641,22 +633,6 @@ export async function updateEstimate(
     readInteger,
     "advisorUserId",
     "AdvisorUserId",
-  );
-  setIfProvided(
-    data,
-    "EstimatorUserId",
-    body,
-    readInteger,
-    "estimatorUserId",
-    "EstimatorUserId",
-  );
-  setIfProvided(
-    data,
-    "ApproverUserId",
-    body,
-    readInteger,
-    "approverUserId",
-    "ApproverUserId",
   );
   setIfProvided(
     data,

@@ -147,10 +147,8 @@ model Estimate {
   JobStatusId          Int
   CustomerId           Int
   VehicleId            Int
-  AdvisorUserId        Int
-  EstimatorUserId      Int
-  ApproverUserId       Int
-  ServiceGroupId       Int
+  AdvisorUserId        Int?
+  ServiceGroupId       Int?
   Odometer             Int?
   NextOdometerReminder Int?
   CustomerPO           String?   @db.VarChar(100)
@@ -166,12 +164,10 @@ model Estimate {
   UpdatedById          Int
   UpdatedDateTime      DateTime  @db.Timestamp(3)
 
-  AdvisorUser                User              @relation("FK_Estimate_AdvisorUser", fields: [AdvisorUserId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Estimate_AdvisorUser")
-  ApproverUser               User              @relation("FK_Estimate_Approver", fields: [ApproverUserId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Estimate_Approver")
+  AdvisorUser                User?             @relation("FK_Estimate_AdvisorUser", fields: [AdvisorUserId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Estimate_AdvisorUser")
   Customer                   Customer          @relation("FK_Estimate_Customer", fields: [CustomerId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Estimate_Customer")
-  EstimatorUser              User              @relation("FK_Estimate_EstimatorUser", fields: [EstimatorUserId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Estimate_EstimatorUser")
   JobStatus                  JobStatus         @relation("FK_Estimate_JobStatus", fields: [JobStatusId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Estimate_JobStatus")
-  ServiceGroup               ServiceGroup      @relation("FK_Estimate_ServiceGroup", fields: [ServiceGroupId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Estimate_ServiceGroup")
+  ServiceGroup               ServiceGroup?     @relation("FK_Estimate_ServiceGroup", fields: [ServiceGroupId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Estimate_ServiceGroup")
   Vehicle                    Vehicle           @relation("FK_Estimate_Vehicle", fields: [VehicleId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Estimate_Vehicle")
   EstimatePackagesAsEstimate EstimatePackage[] @relation("FK_EstimatePackage_Estimate")
   EstimateProductsAsEstimate EstimateProduct[] @relation("FK_EstimateProduct_Estimate")
@@ -294,9 +290,8 @@ model Inspection {
   JobStatusId       Int
   CustomerId        Int
   VehicleId         Int
-  AdvisorUserId     Int
-  ApproverUserId    Int
-  ServiceGroupId    Int
+  AdvisorUserId     Int?
+  ServiceGroupId    Int?
   Odometer          Int?
   Vin               String?   @db.VarChar(50)
   VehicleFindings   String?   @db.Text
@@ -308,10 +303,10 @@ model Inspection {
   UpdatedById       Int
   UpdatedDateTime   DateTime  @db.Timestamp(3)
 
-  AdvisorUser                       User                   @relation("FK_Inspection_AdvisorUser", fields: [AdvisorUserId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Inspection_AdvisorUser")
+  AdvisorUser                       User?                  @relation("FK_Inspection_AdvisorUser", fields: [AdvisorUserId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Inspection_AdvisorUser")
   Customer                          Customer               @relation("FK_Inspection_Customer", fields: [CustomerId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Inspection_Customer")
   JobStatus                         JobStatus              @relation("FK_Inspection_JobStatus", fields: [JobStatusId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Inspection_JobStatus")
-  ServiceGroup                      ServiceGroup           @relation("FK_Inspection_ServiceGroup", fields: [ServiceGroupId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Inspection_ServiceGroup")
+  ServiceGroup                      ServiceGroup?          @relation("FK_Inspection_ServiceGroup", fields: [ServiceGroupId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Inspection_ServiceGroup")
   Vehicle                           Vehicle                @relation("FK_Inspection_Vehicle", fields: [VehicleId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Inspection_Vehicle")
   InspectionTechniciansAsInspection InspectionTechnician[] @relation("FK_InspectionTechnician_Inspection")
 
@@ -404,17 +399,17 @@ model JobOrder {
   IsChangan            Boolean   @default(false)
   IsPackage            Boolean
   IsPaid               Boolean
-  EstimateId           Int
+  EstimateId           Int?
   ReferenceNo          String    @db.VarChar(255)
   TransactionDate      DateTime? @db.Timestamp(3)
   ExpirationDate       DateTime? @db.Timestamp(3)
   JobStatusId          Int
   CustomerId           Int
   VehicleId            Int
-  AdvisorUserId        Int
-  EstimatorUserId      Int
-  ApproverUserId       Int
-  ServiceGroupId       Int
+  AdvisorUserId        Int?
+  EstimatorUserId      Int?
+  ApproverUserId       Int?
+  ServiceGroupId       Int?
   Odometer             Int?
   NextOdometerReminder Int?
   InvoiceId            Int?
@@ -431,13 +426,13 @@ model JobOrder {
   UpdatedById          Int
   UpdatedDateTime      DateTime  @db.Timestamp(3)
 
-  AdvisorUser                   User                 @relation("FK_JobOrder_AdvisorUser", fields: [AdvisorUserId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_JobOrder_AdvisorUser")
-  ApproverUser                  User                 @relation("FK_JobOrder_ApproverUser", fields: [ApproverUserId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_JobOrder_ApproverUser")
+  AdvisorUser                   User?                @relation("FK_JobOrder_AdvisorUser", fields: [AdvisorUserId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_JobOrder_AdvisorUser")
+  ApproverUser                  User?                @relation("FK_JobOrder_ApproverUser", fields: [ApproverUserId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_JobOrder_ApproverUser")
   Customer                      Customer             @relation("FK_JobOrder_Customer", fields: [CustomerId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_JobOrder_Customer")
-  Estimate                      Estimate             @relation("FK_JobOrder_Estimate", fields: [EstimateId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_JobOrder_Estimate")
-  EstimatorUser                 User                 @relation("FK_JobOrder_EstimatorUser", fields: [EstimatorUserId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_JobOrder_EstimatorUser")
+  Estimate                      Estimate?            @relation("FK_JobOrder_Estimate", fields: [EstimateId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_JobOrder_Estimate")
+  EstimatorUser                 User?                @relation("FK_JobOrder_EstimatorUser", fields: [EstimatorUserId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_JobOrder_EstimatorUser")
   JobStatus                     JobStatus            @relation("FK_JobOrder_JobStatus", fields: [JobStatusId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_JobOrder_JobStatus")
-  ServiceGroup                  ServiceGroup         @relation("FK_JobOrder_ServiceGroup", fields: [ServiceGroupId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_JobOrder_ServiceGroup")
+  ServiceGroup                  ServiceGroup?        @relation("FK_JobOrder_ServiceGroup", fields: [ServiceGroupId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_JobOrder_ServiceGroup")
   Vehicle                       Vehicle              @relation("FK_JobOrder_Vehicle", fields: [VehicleId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_JobOrder_Vehicle")
   DepositsAsJobOrder            Deposit[]            @relation("FK_Deposit_JobOrder")
   InvoicesAsJobOrder            Invoice[]            @relation("FK_Invoice_JobOrder")
@@ -688,11 +683,9 @@ model Parameter {
   VehicleMakesAsRegionParameter               VehicleMake[]   @relation("FK_VehicleMake_Parameter")
   VehicleModelsAsBodyParameter                VehicleModel[]  @relation("FK_VehicleModel_BodyParameter")
   VehicleModelsAsClassificationParameter      VehicleModel[]  @relation("FK_VehicleModel_ClassificationParameter")
-  VehiclesAsCustomerRegistrationTypeParameter Vehicle[]       @relation("FK_Vehicle_CustomerRegistrationType_Parameter")
   VehiclesAsEngineSizeParameter               Vehicle[]       @relation("FK_Vehicle_EngineSize_Parameter")
   VehiclesAsEngineTypeParameter               Vehicle[]       @relation("FK_Vehicle_EngineType_Parameter")
   VehiclesAsOdometerParameter                 Vehicle[]       @relation("FK_Vehicle_Odometer_Parameter")
-  VehiclesAsTransmissionParameter             Vehicle[]       @relation("FK_Vehicle_Transmission_Parameter")
 
   @@map("Parameters")
 }
@@ -1137,8 +1130,7 @@ model User {
 
   Role                                  Role                   @relation("FK_User_Role", fields: [RoleId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_User_Role")
   EstimatesAsAdvisorUser                Estimate[]             @relation("FK_Estimate_AdvisorUser")
-  EstimatesAsApproverUser               Estimate[]             @relation("FK_Estimate_Approver")
-  EstimatesAsEstimatorUser              Estimate[]             @relation("FK_Estimate_EstimatorUser")
+
   EstimateTechniciansAsTechnicianUser   EstimateTechnician[]   @relation("FK_EstimateTechnician_User")
   ExpensesAsExpenseByUser               Expense[]              @relation("FK_Expenses_User")
   InspectionsAsAdvisorUser              Inspection[]           @relation("FK_Inspection_AdvisorUser")
@@ -1180,9 +1172,7 @@ model Vehicle {
   YearModel                           Int
   EngineNo                            String?  @db.Text
   ChasisNo                            String?  @db.Text
-  TransmissionParameterId             Int
   OdometerParameterId                 Int
-  CustomerRegistrationTypeParameterId Int
   EngineSizeParameterId               Int
   EngineTypeParameterId               Int
   CreatedById                         Int
@@ -1191,11 +1181,9 @@ model Vehicle {
   UpdatedDateTime                     DateTime @db.Timestamp(3)
 
   Customer                          Customer     @relation("FK_Vehicle_Customer", fields: [CustomerId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Vehicle_Customer")
-  CustomerRegistrationTypeParameter Parameter    @relation("FK_Vehicle_CustomerRegistrationType_Parameter", fields: [CustomerRegistrationTypeParameterId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Vehicle_CustomerRegistrationType_Parameter")
   EngineSizeParameter               Parameter    @relation("FK_Vehicle_EngineSize_Parameter", fields: [EngineSizeParameterId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Vehicle_EngineSize_Parameter")
   EngineTypeParameter               Parameter    @relation("FK_Vehicle_EngineType_Parameter", fields: [EngineTypeParameterId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Vehicle_EngineType_Parameter")
   OdometerParameter                 Parameter    @relation("FK_Vehicle_Odometer_Parameter", fields: [OdometerParameterId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Vehicle_Odometer_Parameter")
-  TransmissionParameter             Parameter    @relation("FK_Vehicle_Transmission_Parameter", fields: [TransmissionParameterId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Vehicle_Transmission_Parameter")
   VehicleModel                      VehicleModel @relation("FK_Vehicle_VehicleModel", fields: [VehicleModelId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Vehicle_VehicleModel")
   EstimatesAsVehicle                Estimate[]   @relation("FK_Estimate_Vehicle")
   InspectionsAsVehicle              Inspection[] @relation("FK_Inspection_Vehicle")

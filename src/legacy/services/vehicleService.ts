@@ -13,11 +13,9 @@ export interface Vehicle {
   vin?: string
   engineNo?: string
   chasisNo?: string
-  transmissionParameterId?: number
   engineTypeParameterId?: number
   engineSizeParameterId?: number
   odometerParameterId?: number
-  customerRegistrationTypeParameterId?: number
   customerName: string
   customerId?: number | string
   mobile: string
@@ -62,8 +60,9 @@ function mapToVehicle(a: ApiVehicle): Vehicle {
   const nestedMakeFromModel = extractName(a.vehicleModel?.vehicleMake) ?? extractName(a.vehicleModel?.make)
   const modelNameFromVehicleField = vehicleField ? extractName(vehicleField) : null
   const makeName = nestedMakeFromModel ?? extractName(a.vehicleMake) ?? extractName(a.make) ?? a.makeName ?? a.vehicleMake ?? a.make ?? null
-  const modelName = modelNameFromVehicleField ?? extractName(a.vehicleModel) ?? extractName(a.model) ?? a.modelName ?? a.vehicleModel ?? a.model ?? null
-  const model = [makeName, modelName].filter(Boolean).join(' ').trim() || String(a.model ?? a.modelName ?? '')
+  const modelName = extractName(a.vehicleModel) ?? extractName(a.model) ?? a.modelName ?? a.vehicleModel ?? a.model ?? null
+  // modelNameFromVehicleField is already "Make Model" (e.g. "BMW X6"), use it directly to avoid double-prepending make
+  const model = modelNameFromVehicleField ?? ([makeName, modelName].filter(Boolean).join(' ').trim() || String(a.model ?? a.modelName ?? ''))
 
   // customer name: prefer first+last from nested objects, fall back to common fields
   const extractCustomerName = (x: any) => {
@@ -107,12 +106,6 @@ function mapToVehicle(a: ApiVehicle): Vehicle {
     vin: a?.vin ?? a?.VIN ?? a?.vinNumber ?? a?.chassisVin ?? '',
     engineNo: a?.engineNo ?? a?.engineNumber ?? a?.engine_number ?? a?.engine ?? a?.EngineNo ?? '',
     chasisNo: a?.chasisNo ?? a?.ChasisNo ?? a?.chasis_number ?? a?.chasis ?? a?.chassis ?? a?.chassis_number ?? '',
-    transmissionParameterId: ((): number | undefined => {
-      const v = a?.transmissionParameterId ?? a?.transmission_parameter_id ?? a?.transmissionId ?? a?.transmission?.id ?? a?.transmission?.parameterId ?? a?.transmission?.parameter_id ?? a?.transmissionTypeParameterId ?? a?.TransmissionParameterId ?? a?.transmission_type_parameter_id
-      if (v == null) return undefined
-      const n = Number(v)
-      return Number.isNaN(n) ? undefined : n
-    })(),
     engineTypeParameterId: ((): number | undefined => {
       const v = a?.engineTypeParameterId ?? a?.engine_type_parameter_id ?? a?.engineTypeId ?? a?.engineType?.id ?? a?.EngineTypeParameterId ?? a?.engine_type_id
       if (v == null) return undefined
@@ -127,12 +120,6 @@ function mapToVehicle(a: ApiVehicle): Vehicle {
     })(),
     odometerParameterId: ((): number | undefined => {
       const v = a?.odometerParameterId ?? a?.odometer_parameter_id ?? a?.odometerId ?? a?.odometer?.id ?? a?.OdometerParameterId ?? a?.odometer_type_parameter_id ?? a?.odometer_type_id
-      if (v == null) return undefined
-      const n = Number(v)
-      return Number.isNaN(n) ? undefined : n
-    })(),
-    customerRegistrationTypeParameterId: ((): number | undefined => {
-      const v = a?.customerRegistrationTypeParameterId ?? a?.customer_registration_type_parameter_id ?? a?.registrationTypeParameterId ?? a?.registration_type_parameter_id ?? a?.registrationTypeId ?? a?.registrationType?.id ?? a?.CustomerRegistrationTypeParameterId
       if (v == null) return undefined
       const n = Number(v)
       return Number.isNaN(n) ? undefined : n

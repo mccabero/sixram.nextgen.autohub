@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AutoHub Kiosk — Tablet Mockup</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --yellow: #FFC20E;
+      --red:    #E11D48;
+      --blue:   #0EA5E9;
+      --green:  #22C55E;
+      --dark:   #0F172A;
+      --card:   #1C2530;
+      --muted:  #94A3B8;
+      --light:  #DCEAF3;
+    }
+
+    /* ─── PAGE SHELL ─── */
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #0a0f1a;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px 16px 32px;
+      gap: 14px;
+    }
+
+    /* ─── NAV PILLS ─── */
+    .nav {
+      display: flex; gap: 6px; flex-wrap: wrap; justify-content: center;
+      background: #111827; padding: 10px 16px; border-radius: 999px;
+      border: 1px solid #1e3a5f;
+    }
+    .nav-btn {
+      padding: 7px 16px; border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent; color: #64748b;
+      cursor: pointer; font-size: 12px; font-weight: 600;
+      transition: all 0.2s;
+    }
+    .nav-btn:hover  { color: var(--yellow); border-color: #334155; }
+    .nav-btn.active { background: var(--yellow); color: #000; font-weight: 700; }
+
+    /* ─── ANNOTATION ─── */
+    .note {
+      background: rgba(14,165,233,0.08);
+      border: 1px solid rgba(14,165,233,0.2);
+      border-radius: 10px; padding: 9px 18px;
+      font-size: 12px; color: #7dd3fc; text-align: center;
+      max-width: 420px; width: 100%; line-height: 1.5;
+    }
+    .note strong { color: var(--blue); }
+
+    /* ─── TABLET FRAME ─── */
+    .tablet-wrap {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      width: 100%;
+    }
+    .tablet-wrap.active { display: flex; }
+
+    .tablet {
+      width: 100%;
+      max-width: 420px;
+      /* 8-inch tablet approx 4:3 portrait → ~560px tall at 420 wide */
+      min-height: 620px;
+      background: #0F172A;
+      border-radius: 28px;
+      border: 6px solid #1e2d40;
+      box-shadow:
+        0 0 0 2px #0a1220,
+        0 0 60px rgba(14,165,233,0.12),
+        inset 0 0 40px rgba(0,0,0,0.3);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    /* ─── STATUS BAR ─── */
+    .status-bar {
+      background: #0a1220;
+      padding: 8px 20px 6px;
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 11px; color: #64748b; flex-shrink: 0;
+    }
+
+    /* ─── TOP HEADER ─── */
+    .top-header {
+      background: linear-gradient(160deg, #0F172A 0%, #1a2535 100%);
+      border-bottom: 2px solid var(--yellow);
+      padding: 14px 20px 12px;
+      display: flex; align-items: center; justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 36px; height: 36px; background: var(--yellow);
+      border-radius: 9px; display: flex; align-items: center;
+      justify-content: center; font-size: 18px;
+    }
+    .brand-name { font-size: 15px; font-weight: 800; color: white; }
+    .brand-sub  { font-size: 9px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; }
+    .header-time { text-align: right; }
+    .header-time .t { font-size: 18px; font-weight: 700; color: var(--yellow); }
+    .header-time .d { font-size: 10px; color: var(--muted); }
+
+    /* ─── STEP BAR ─── */
+    .step-bar {
+      display: flex; align-items: center;
+      padding: 10px 20px 8px;
+      gap: 0;
+      background: #0a1220;
+      flex-shrink: 0;
+    }
+    .step-item {
+      display: flex; flex-direction: column; align-items: center;
+      gap: 4px; flex: 1;
+    }
+    .step-circle {
+      width: 28px; height: 28px; border-radius: 50%;
+      border: 2px solid #1e3a5f;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700; color: #334155;
+      transition: all 0.3s;
+    }
+    .step-circle.active { border-color: var(--yellow); color: var(--yellow); background: rgba(255,194,14,0.1); }
+    .step-circle.done   { border-color: var(--green);  color: #000; background: var(--green); }
+    .step-label { font-size: 9px; color: #334155; letter-spacing: 0.5px; text-align: center; }
+    .step-label.active { color: var(--yellow); }
+    .step-label.done   { color: var(--green); }
+    .step-line { flex: 1; height: 1px; background: #1e3a5f; margin: 0 2px; margin-bottom: 14px; }
+    .step-line.done { background: var(--green); }
+
+    /* ─── SCROLL BODY ─── */
+    .kiosk-body {
+      flex: 1; overflow-y: auto;
+      display: flex; flex-direction: column;
+      align-items: center;
+      padding: 20px 18px;
+      gap: 16px;
+      scrollbar-width: none;
+    }
+    .kiosk-body::-webkit-scrollbar { display: none; }
+
+    /* ─── BOTTOM BAR ─── */
+    .bottom-bar {
+      background: #0a1220; border-top: 1px solid #1e3a5f;
+      padding: 12px 20px; display: flex;
+      justify-content: space-between; align-items: center;
+      flex-shrink: 0;
+    }
+    .bottom-hint { font-size: 10px; color: #334155; display: flex; align-items: center; gap: 4px; }
+    .staff-btn {
+      font-size: 10px; color: #334155; background: transparent;
+      border: 1px solid #1e3a5f; border-radius: 6px;
+      padding: 4px 10px; cursor: pointer;
+      transition: all 0.2s;
+    }
+    .staff-btn:hover { border-color: var(--blue); color: var(--blue); }
+
+    /* ══════════════════════════════════════
+       SCREEN 1 — PLATE LOOKUP
+    ══════════════════════════════════════ */
+    .s-title   { font-size: 20px; font-weight: 800; color: white; text-align: center; }
+    .s-sub     { font-size: 13px; color: var(--muted); text-align: center; margin-top: -8px; }
+
+    .plate-box {
+      width: 100%;
+      background: #111827;
+      border: 2px solid #1e3a5f;
+      border-radius: 16px;
+      padding: 16px 20px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .plate-box:focus-within { border-color: var(--yellow); }
+    .plate-lbl { font-size: 9px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; white-space: nowrap; }
+    .plate-inp {
+      flex: 1; background: transparent; border: none; outline: none;
+      font-size: 26px; font-weight: 900; letter-spacing: 5px;
+      color: var(--yellow); text-transform: uppercase;
+    }
+    .plate-inp::placeholder { color: #2d3f56; }
+
+    /* Virtual keyboard */
+    .vkb { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; width: 100%; }
+    .k {
+      background: #1C2530; border: 1px solid #334155;
+      border-radius: 8px; padding: 10px 4px;
+      text-align: center; font-size: 13px; font-weight: 700;
+      color: var(--light); cursor: pointer;
+      transition: all 0.12s; user-select: none;
+    }
+    .k:active { transform: scale(0.9); background: #263144; }
+    .k.spc { font-size: 10px; color: var(--muted); }
+    .k.del { background: #2d1a1a; border-color: #7f1d1d; color: #f87171; }
+    .k.span2 { grid-column: span 2; }
+    .k.span3 { grid-column: span 3; }
+
+    /* Buttons */
+    .btn {
+      padding: 14px 28px; border-radius: 14px; border: none;
+      font-size: 15px; font-weight: 700; cursor: pointer;
+      transition: all 0.2s; display: flex; align-items: center; gap: 8px;
+    }
+    .btn-row { display: flex; gap: 10px; justify-content: center; width: 100%; }
+    .btn-p  { background: var(--yellow); color: #000; flex: 1; justify-content: center; }
+    .btn-p:hover { background: #e6af00; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(255,194,14,0.3); }
+    .btn-s  { background: transparent; color: var(--muted); border: 1px solid #334155; justify-content: center; }
+    .btn-s:hover { border-color: var(--blue); color: var(--blue); }
+    .btn-lg { width: 100%; justify-content: center; padding: 18px; font-size: 17px; border-radius: 16px; }
+
+    /* ══════════════════════════════════════
+       SCREEN 2A — FOUND
+    ══════════════════════════════════════ */
+    .found-card {
+      width: 100%; background: #111827;
+      border: 1px solid #1e3a5f; border-radius: 18px;
+      padding: 18px; display: flex; align-items: center; gap: 14px;
+      position: relative; overflow: hidden;
+    }
+    .found-card::before {
+      content: ''; position: absolute; left: 0; top: 0; bottom: 0;
+      width: 4px; background: var(--green);
+    }
+    .avatar {
+      width: 54px; height: 54px; border-radius: 50%;
+      background: linear-gradient(135deg, var(--blue), #0369a1);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px; font-weight: 800; flex-shrink: 0;
+    }
+    .found-name { font-size: 17px; font-weight: 800; }
+    .found-detail { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .plate-tag {
+      display: inline-block; background: var(--yellow); color: #000;
+      font-weight: 800; font-size: 11px; letter-spacing: 2px;
+      padding: 2px 10px; border-radius: 6px; margin-top: 5px;
+    }
+    .badge {
+      position: absolute; top: 10px; right: 12px;
+      background: rgba(34,197,94,0.15); color: var(--green);
+      border: 1px solid var(--green); font-size: 9px; font-weight: 700;
+      padding: 2px 8px; border-radius: 20px; letter-spacing: 1px;
+    }
+
+    /* ══════════════════════════════════════
+       SCREEN 2B — NOT FOUND
+    ══════════════════════════════════════ */
+    .nf-card {
+      width: 100%; background: #111827;
+      border: 1px solid #3f1f1f; border-radius: 18px;
+      padding: 28px 20px; text-align: center;
+    }
+    .nf-icon { font-size: 44px; margin-bottom: 10px; }
+    .nf-title { font-size: 18px; font-weight: 800; color: #f87171; margin-bottom: 6px; }
+    .nf-sub { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+    /* ══════════════════════════════════════
+       SCREEN 3 — REGISTRATION
+    ══════════════════════════════════════ */
+    .sec-div {
+      display: flex; align-items: center; gap: 10px;
+      width: 100%; color: var(--muted); font-size: 10px;
+      letter-spacing: 2px; text-transform: uppercase;
+    }
+    .sec-div::before, .sec-div::after {
+      content: ''; flex: 1; height: 1px; background: #1e3a5f;
+    }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+    .fg { display: flex; flex-direction: column; gap: 5px; }
+    .fg.full { grid-column: span 2; }
+    .fg label { font-size: 10px; color: var(--muted); letter-spacing: 1px; text-transform: uppercase; }
+    .fg input, .fg select {
+      background: #111827; border: 1px solid #334155;
+      border-radius: 10px; padding: 11px 14px;
+      color: white; font-size: 14px; outline: none;
+      transition: border-color 0.2s;
+    }
+    .fg input:focus, .fg select:focus { border-color: var(--yellow); }
+    .fg select option { background: #111827; }
+
+    /* ══════════════════════════════════════
+       SCREEN 4 — SERVICES
+    ══════════════════════════════════════ */
+    .cat-tabs { display: flex; gap: 6px; width: 100%; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+    .cat-tabs::-webkit-scrollbar { display: none; }
+    .cat-tab {
+      padding: 7px 14px; border-radius: 999px;
+      border: 1px solid #334155; background: transparent;
+      color: var(--muted); font-size: 12px; font-weight: 600;
+      cursor: pointer; white-space: nowrap; transition: all 0.2s;
+    }
+    .cat-tab.active { background: var(--yellow); color: #000; border-color: var(--yellow); }
+    .cat-tab:hover:not(.active) { border-color: var(--blue); color: var(--blue); }
+
+    .svc-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 10px; width: 100%;
+    }
+    .svc-card {
+      background: #111827; border: 2px solid #1e3a5f;
+      border-radius: 16px; padding: 16px 12px;
+      text-align: center; cursor: pointer;
+      transition: all 0.2s; display: flex;
+      flex-direction: column; align-items: center; gap: 7px;
+      position: relative;
+    }
+    .svc-card:hover { border-color: var(--blue); transform: scale(1.02); }
+    .svc-card.sel  { border-color: var(--yellow); background: #1a1500; }
+    .svc-card.sel::after {
+      content: '✓'; position: absolute; top: 8px; right: 10px;
+      width: 20px; height: 20px; border-radius: 50%;
+      background: var(--yellow); color: #000;
+      font-size: 11px; font-weight: 900;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .svc-icon  { font-size: 32px; }
+    .svc-name  { font-size: 12px; font-weight: 700; color: white; line-height: 1.3; }
+    .svc-price { font-size: 12px; font-weight: 700; color: var(--yellow); }
+    .svc-time  { font-size: 10px; color: var(--muted); }
+
+    .sel-bar {
+      width: 100%; background: rgba(255,194,14,0.1);
+      border: 1px solid var(--yellow); border-radius: 10px;
+      padding: 10px 16px; font-size: 13px; color: var(--yellow);
+      font-weight: 600; text-align: center;
+    }
+
+    /* ══════════════════════════════════════
+       SCREEN 5 — CONFIRM
+    ══════════════════════════════════════ */
+    .conf-panel {
+      width: 100%; background: #111827;
+      border: 1px solid #1e3a5f; border-radius: 16px;
+      padding: 16px;
+    }
+    .conf-panel-title {
+      font-size: 10px; color: var(--muted); text-transform: uppercase;
+      letter-spacing: 2px; margin-bottom: 12px;
+      display: flex; align-items: center; gap: 8px;
+    }
+    .conf-panel-title::after { content: ''; flex: 1; height: 1px; background: #1e3a5f; }
+    .conf-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 7px 0; border-bottom: 1px solid #1a2744; font-size: 13px;
+    }
+    .conf-row:last-child { border-bottom: none; }
+    .conf-row .lbl { color: var(--muted); }
+    .conf-row .val { font-weight: 600; }
+    .svc-line {
+      display: flex; justify-content: space-between;
+      padding: 7px 0; border-bottom: 1px solid #1a2744; font-size: 13px;
+    }
+    .svc-line:last-child { border-bottom: none; }
+    .total-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding-top: 10px; margin-top: 2px;
+    }
+    .total-row .tl { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+    .total-row .ta { font-size: 20px; font-weight: 900; color: var(--yellow); }
+
+    /* ══════════════════════════════════════
+       SCREEN 6 — SUCCESS
+    ══════════════════════════════════════ */
+    .success-wrap { display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
+    .success-ring {
+      width: 90px; height: 90px; border-radius: 50%;
+      border: 3px solid var(--green);
+      background: rgba(34,197,94,0.1);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 40px;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0%,100% { box-shadow: 0 0 0 0 rgba(34,197,94,0.3); }
+      50%      { box-shadow: 0 0 0 16px rgba(34,197,94,0); }
+    }
+    .ticket-box {
+      background: #111827; border: 1px solid #1e3a5f;
+      border-radius: 16px; padding: 20px 32px; text-align: center;
+    }
+    .ticket-num   { font-size: 52px; font-weight: 900; color: var(--yellow); letter-spacing: -2px; line-height: 1; }
+    .ticket-label { font-size: 10px; color: var(--muted); letter-spacing: 2px; text-transform: uppercase; margin-top: 4px; }
+  </style>
+</head>
+<body>
+
+  <!-- ─── NAV ─── -->
+  <div style="font-size:11px; color:#334155; letter-spacing:2px; text-transform:uppercase;">AutoHub Kiosk — Portrait Tablet Mockup</div>
+  <div class="nav">
+    <button class="nav-btn active" onclick="go('s1')">① Plate</button>
+    <button class="nav-btn"        onclick="go('s2a')">② Found</button>
+    <button class="nav-btn"        onclick="go('s2b')">② Not Found</button>
+    <button class="nav-btn"        onclick="go('s3')">③ Register</button>
+    <button class="nav-btn"        onclick="go('s4')">④ Services</button>
+    <button class="nav-btn"        onclick="go('s5')">⑤ Confirm</button>
+    <button class="nav-btn"        onclick="go('s6')">⑥ Done</button>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SCREEN 1 — PLATE LOOKUP
+  ══════════════════════════════════════════════ -->
+  <div class="tablet-wrap active" id="s1">
+    <div class="note"><strong>Screen 1 — Entry Point.</strong> Portrait tablet. Full-screen, no nav bar. Auto-resets after 2-min idle.</div>
+    <div class="tablet">
+      <div class="status-bar">
+        <span id="c1" style="color:var(--yellow); font-weight:700;"></span>
+        <span>🔒 Kiosk Mode</span>
+        <span>🔋 ██████</span>
+      </div>
+      <div class="top-header">
+        <div class="brand">
+          <div class="brand-icon">🚗</div>
+          <div>
+            <div class="brand-name">NextGen AutoHub</div>
+            <div class="brand-sub">Self-Service Kiosk</div>
+          </div>
+        </div>
+        <div class="header-time">
+          <div class="t" id="t1"></div>
+          <div class="d" id="d1"></div>
+        </div>
+      </div>
+
+      <!-- Step bar -->
+      <div class="step-bar">
+        <div class="step-item">
+          <div class="step-circle active">1</div>
+          <div class="step-label active">Plate</div>
+        </div>
+        <div class="step-line"></div>
+        <div class="step-item">
+          <div class="step-circle">2</div>
+          <div class="step-label">Verify</div>
+        </div>
+        <div class="step-line"></div>
+        <div class="step-item">
+          <div class="step-circle">3</div>
+          <div class="step-label">Service</div>
+        </div>
+        <div class="step-line"></div>
+        <div class="step-item">
+          <div class="step-circle">4</div>
+          <div class="step-label">Confirm</div>
+        </div>
+      </div>
+
+      <div class="kiosk-body">
+        <div style="font-size:28px; margin-bottom:-8px;">👋</div>
+        <div class="s-title">Welcome!</div>
+        <div class="s-sub">Enter your plate number to get started</div>
+
+        <div class="plate-box">
+          <div class="plate-lbl">Plate No.</div>
+          <input class="plate-inp" id="pi" type="text" placeholder="AAA 1234" maxlength="8" readonly />
+        </div>
+
+        <!-- Virtual keyboard — 7-col grid -->
+        <div class="vkb">
+          <div class="k" onclick="ty('A')">A</div><div class="k" onclick="ty('B')">B</div><div class="k" onclick="ty('C')">C</div><div class="k" onclick="ty('D')">D</div><div class="k" onclick="ty('E')">E</div><div class="k" onclick="ty('F')">F</div><div class="k" onclick="ty('G')">G</div>
+          <div class="k" onclick="ty('H')">H</div><div class="k" onclick="ty('I')">I</div><div class="k" onclick="ty('J')">J</div><div class="k" onclick="ty('K')">K</div><div class="k" onclick="ty('L')">L</div><div class="k" onclick="ty('M')">M</div><div class="k" onclick="ty('N')">N</div>
+          <div class="k" onclick="ty('O')">O</div><div class="k" onclick="ty('P')">P</div><div class="k" onclick="ty('Q')">Q</div><div class="k" onclick="ty('R')">R</div><div class="k" onclick="ty('S')">S</div><div class="k" onclick="ty('T')">T</div><div class="k" onclick="ty('U')">U</div>
+          <div class="k" onclick="ty('V')">V</div><div class="k" onclick="ty('W')">W</div><div class="k" onclick="ty('X')">X</div><div class="k" onclick="ty('Y')">Y</div><div class="k" onclick="ty('Z')">Z</div><div class="k" onclick="ty('1')">1</div><div class="k" onclick="ty('2')">2</div>
+          <div class="k" onclick="ty('3')">3</div><div class="k" onclick="ty('4')">4</div><div class="k" onclick="ty('5')">5</div><div class="k" onclick="ty('6')">6</div><div class="k" onclick="ty('7')">7</div><div class="k" onclick="ty('8')">8</div><div class="k" onclick="ty('9')">9</div>
+          <div class="k spc span2" onclick="ty(' ')">SPACE</div><div class="k" onclick="ty('0')">0</div><div class="k del span2" onclick="dl()">⌫ DEL</div><div class="k span2" style="background:#0a1220; border-color:transparent;"></div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-s" onclick="document.getElementById('pi').value=''">✕ Clear</button>
+          <button class="btn btn-p" onclick="go('s2a')">Search →</button>
+        </div>
+      </div>
+
+      <div class="bottom-bar">
+        <div class="bottom-hint">🔒 Secure & Private</div>
+        <button class="staff-btn">Staff Login</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SCREEN 2A — FOUND
+  ══════════════════════════════════════════════ -->
+  <div class="tablet-wrap" id="s2a">
+    <div class="note"><strong>Screen 2A — Vehicle Found.</strong> Customer confirms identity before proceeding to service selection.</div>
+    <div class="tablet">
+      <div class="status-bar"><span style="color:var(--yellow); font-weight:700;" id="c2a"></span><span>🔒 Kiosk Mode</span><span>🔋 ██████</span></div>
+      <div class="top-header">
+        <div class="brand"><div class="brand-icon">🚗</div><div><div class="brand-name">NextGen AutoHub</div><div class="brand-sub">Self-Service Kiosk</div></div></div>
+        <div class="header-time"><div class="t" id="t2a"></div><div class="d" id="d2a"></div></div>
+      </div>
+      <div class="step-bar">
+        <div class="step-item"><div class="step-circle done">✓</div><div class="step-label done">Plate</div></div>
+        <div class="step-line done"></div>
+        <div class="step-item"><div class="step-circle active">2</div><div class="step-label active">Verify</div></div>
+        <div class="step-line"></div>
+        <div class="step-item"><div class="step-circle">3</div><div class="step-label">Service</div></div>
+        <div class="step-line"></div>
+        <div class="step-item"><div class="step-circle">4</div><div class="step-label">Confirm</div></div>
+      </div>
+      <div class="kiosk-body">
+        <div style="font-size:26px;">✅</div>
+        <div class="s-title">Vehicle Found</div>
+        <div class="s-sub">Is this you? Please confirm before continuing</div>
+        <div class="found-card">
+          <div class="badge">VERIFIED</div>
+          <div class="avatar">JD</div>
+          <div>
+            <div class="found-name">Juan Dela Cruz</div>
+            <div class="found-detail">📱 09171234567</div>
+            <div class="found-detail">2019 Toyota Vios • Silver</div>
+            <div class="plate-tag">ABC 1234</div>
+          </div>
+        </div>
+
+        <!-- Visit history teaser -->
+        <div style="width:100%; background:#111827; border:1px solid #1e3a5f; border-radius:14px; padding:14px;">
+          <div style="font-size:10px; color:var(--muted); letter-spacing:1px; text-transform:uppercase; margin-bottom:10px;">Last Visit</div>
+          <div style="display:flex; justify-content:space-between; font-size:12px;">
+            <span style="color:white;">Oil Change + Tire Rotation</span>
+            <span style="color:var(--muted);">Nov 10, 2026</span>
+          </div>
+          <div style="font-size:11px; color:var(--green); margin-top:4px;">✓ Completed</div>
+        </div>
+
+        <div class="btn-row">
+          <button class="btn btn-s" onclick="go('s1')">← Change</button>
+          <button class="btn btn-p" onclick="go('s4')">Yes, that's me →</button>
+        </div>
+        <div style="font-size:11px; color:#334155;">Not you? <span style="color:var(--blue); cursor:pointer;" onclick="go('s1')">Search again</span></div>
+      </div>
+      <div class="bottom-bar"><div class="bottom-hint">🔒 Secure & Private</div><button class="staff-btn">Staff Login</button></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SCREEN 2B — NOT FOUND
+  ══════════════════════════════════════════════ -->
+  <div class="tablet-wrap" id="s2b">
+    <div class="note"><strong>Screen 2B — Not Found.</strong> First-time visitor. Clear call to action to register.</div>
+    <div class="tablet">
+      <div class="status-bar"><span style="color:var(--yellow); font-weight:700;"></span><span>🔒 Kiosk Mode</span><span>🔋 ██████</span></div>
+      <div class="top-header">
+        <div class="brand"><div class="brand-icon">🚗</div><div><div class="brand-name">NextGen AutoHub</div><div class="brand-sub">Self-Service Kiosk</div></div></div>
+        <div class="header-time"><div class="t"></div><div class="d"></div></div>
+      </div>
+      <div class="step-bar">
+        <div class="step-item"><div class="step-circle done">✓</div><div class="step-label done">Plate</div></div>
+        <div class="step-line done"></div>
+        <div class="step-item"><div class="step-circle active" style="border-color:#ef4444; color:#ef4444; background:rgba(239,68,68,0.1);">2</div><div class="step-label active" style="color:#ef4444;">Verify</div></div>
+        <div class="step-line"></div>
+        <div class="step-item"><div class="step-circle">3</div><div class="step-label">Service</div></div>
+        <div class="step-line"></div>
+        <div class="step-item"><div class="step-circle">4</div><div class="step-label">Confirm</div></div>
+      </div>
+      <div class="kiosk-body">
+        <div class="nf-card">
+          <div class="nf-icon">🔍</div>
+          <div class="nf-title">Plate Not Found</div>
+          <div class="nf-sub">
+            <strong style="color:var(--yellow);">ABC 9999</strong> is not in our system yet.<br/>
+            Looks like it's your first visit — welcome!<br/>
+            Let's set up your profile in 1 minute.
+          </div>
+        </div>
+        <div class="btn-row">
+          <button class="btn btn-s" onclick="go('s1')">← Try Again</button>
+          <button class="btn btn-p" onclick="go('s3')">Register Now →</button>
+        </div>
+      </div>
+      <div class="bottom-bar"><div class="bottom-hint">🔒 Secure & Private</div><button class="staff-btn">Staff Login</button></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SCREEN 3 — REGISTRATION
+  ══════════════════════════════════════════════ -->
+  <div class="tablet-wrap" id="s3">
+    <div class="note"><strong>Screen 3 — New Customer.</strong> Required fields only. Email & address optional to keep queue moving.</div>
+    <div class="tablet">
+      <div class="status-bar"><span style="color:var(--yellow); font-weight:700;"></span><span>🔒 Kiosk Mode</span><span>🔋 ██████</span></div>
+      <div class="top-header">
+        <div class="brand"><div class="brand-icon">🚗</div><div><div class="brand-name">NextGen AutoHub</div><div class="brand-sub">Self-Service Kiosk</div></div></div>
+        <div class="header-time"><div class="t"></div><div class="d"></div></div>
+      </div>
+      <div class="step-bar">
+        <div class="step-item"><div class="step-circle done">✓</div><div class="step-label done">Plate</div></div>
+        <div class="step-line done"></div>
+        <div class="step-item"><div class="step-circle done">✓</div><div class="step-label done">Verify</div></div>
+        <div class="step-line done"></div>
+        <div class="step-item"><div class="step-circle active">3</div><div class="step-label active">Register</div></div>
+        <div class="step-line"></div>
+        <div class="step-item"><div class="step-circle">4</div><div class="step-label">Service</div></div>
+      </div>
+      <div class="kiosk-body" style="padding: 16px 18px;">
+        <div class="s-title" style="font-size:18px;">New Customer</div>
+        <div class="s-sub" style="margin-top:-6px; font-size:12px;">Fields marked * are required</div>
+
+        <div class="sec-div">Personal Info</div>
+        <div class="form-grid">
+          <div class="fg"><label>First Name *</label><input type="text" placeholder="Juan" /></div>
+          <div class="fg"><label>Last Name *</label><input type="text" placeholder="Dela Cruz" /></div>
+          <div class="fg"><label>Mobile *</label><input type="text" placeholder="09171234567" /></div>
+          <div class="fg"><label>Email (optional)</label><input type="text" placeholder="juan@email.com" /></div>
+        </div>
+
+        <div class="sec-div">Vehicle Info</div>
+        <div class="form-grid">
+          <div class="fg"><label>Plate No. *</label><input type="text" value="ABC 9999" style="color:var(--yellow); font-weight:700;" /></div>
+          <div class="fg"><label>Color *</label><input type="text" placeholder="Silver" /></div>
+          <div class="fg">
+            <label>Make *</label>
+            <select>
+              <option>Select...</option>
+              <option>Toyota</option><option>Honda</option><option>Mitsubishi</option><option>Ford</option><option>Hyundai</option>
+            </select>
+          </div>
+          <div class="fg">
+            <label>Model *</label>
+            <select>
+              <option>Select...</option>
+              <option>Vios</option><option>Innova</option><option>Fortuner</option><option>Hilux</option>
+            </select>
+          </div>
+          <div class="fg"><label>Year *</label><input type="text" placeholder="2020" /></div>
+          <div class="fg">
+            <label>Transmission</label>
+            <select><option>Automatic</option><option>Manual</option></select>
+          </div>
+        </div>
+
+        <div class="btn-row" style="padding-top:4px;">
+          <button class="btn btn-s" onclick="go('s2b')">← Back</button>
+          <button class="btn btn-p" onclick="go('s4')">Continue →</button>
+        </div>
+      </div>
+      <div class="bottom-bar"><div class="bottom-hint">🔒 Secure & Private</div><button class="staff-btn">Staff Login</button></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SCREEN 4 — SERVICES
+  ══════════════════════════════════════════════ -->
+  <div class="tablet-wrap" id="s4">
+    <div class="note"><strong>Screen 4 — Service Menu.</strong> Category tabs like a food kiosk. 2-column card grid. Multi-select.</div>
+    <div class="tablet">
+      <div class="status-bar"><span style="color:var(--yellow); font-weight:700;"></span><span>🔒 Kiosk Mode</span><span>🔋 ██████</span></div>
+      <div class="top-header">
+        <div class="brand"><div class="brand-icon">🚗</div><div><div class="brand-name">NextGen AutoHub</div><div class="brand-sub">Self-Service Kiosk</div></div></div>
+        <div class="header-time"><div class="t"></div><div class="d"></div></div>
+      </div>
+      <div class="step-bar">
+        <div class="step-item"><div class="step-circle done">✓</div><div class="step-label done">Plate</div></div>
+        <div class="step-line done"></div>
+        <div class="step-item"><div class="step-circle done">✓</div><div class="step-label done">Verify</div></div>
+        <div class="step-line done"></div>
+        <div class="step-item"><div class="step-circle active">3</div><div class="step-label active">Service</div></div>
+        <div class="step-line"></div>
+        <div class="step-item"><div class="step-circle">4</div><div class="step-label">Confirm</div></div>
+      </div>
+      <div class="kiosk-body">
+        <div class="s-title" style="font-size:17px;">What do you need today?</div>
+        <div class="cat-tabs">
+          <button class="cat-tab active" onclick="filterCat(this,'all')">All</button>
+          <button class="cat-tab" onclick="filterCat(this,'lube')">Lube & Oil</button>
+          <button class="cat-tab" onclick="filterCat(this,'wash')">Wash</button>
+          <button class="cat-tab" onclick="filterCat(this,'check')">Check-up</button>
+          <button class="cat-tab" onclick="filterCat(this,'ac')">A/C</button>
+        </div>
+        <div class="svc-grid" id="svcGrid">
+          <div class="svc-card sel" data-cat="lube" onclick="toggleSvc(this)">
+            <div class="svc-icon">🛢️</div>
+            <div class="svc-name">Oil Change</div>
+            <div class="svc-price">From ₱599</div>
+            <div class="svc-time">~30 mins</div>
+          </div>
+          <div class="svc-card" data-cat="check" onclick="toggleSvc(this)">
+            <div class="svc-icon">🔧</div>
+            <div class="svc-name">PMS / Check-up</div>
+            <div class="svc-price">From ₱299</div>
+            <div class="svc-time">~45 mins</div>
+          </div>
+          <div class="svc-card" data-cat="wash" onclick="toggleSvc(this)">
+            <div class="svc-icon">🚿</div>
+            <div class="svc-name">Car Wash</div>
+            <div class="svc-price">From ₱199</div>
+            <div class="svc-time">~20 mins</div>
+          </div>
+          <div class="svc-card" data-cat="check" onclick="toggleSvc(this)">
+            <div class="svc-icon">🔋</div>
+            <div class="svc-name">Battery Check</div>
+            <div class="svc-price">Free</div>
+            <div class="svc-time">~10 mins</div>
+          </div>
+          <div class="svc-card" data-cat="check" onclick="toggleSvc(this)">
+            <div class="svc-icon">🔍</div>
+            <div class="svc-name">Full Inspection</div>
+            <div class="svc-price">From ₱499</div>
+            <div class="svc-time">~60 mins</div>
+          </div>
+          <div class="svc-card" data-cat="ac" onclick="toggleSvc(this)">
+            <div class="svc-icon">🌬️</div>
+            <div class="svc-name">A/C Service</div>
+            <div class="svc-price">From ₱799</div>
+            <div class="svc-time">~90 mins</div>
+          </div>
+          <div class="svc-card" data-cat="check" onclick="toggleSvc(this)">
+            <div class="svc-icon">🛞</div>
+            <div class="svc-name">Tire Rotation</div>
+            <div class="svc-price">From ₱249</div>
+            <div class="svc-time">~20 mins</div>
+          </div>
+          <div class="svc-card" data-cat="check" onclick="toggleSvc(this)">
+            <div class="svc-icon">➕</div>
+            <div class="svc-name">Other / Ask Staff</div>
+            <div class="svc-price">—</div>
+            <div class="svc-time">Varies</div>
+          </div>
+        </div>
+        <div class="sel-bar" id="selBar">1 service selected</div>
+        <div class="btn-row">
+          <button class="btn btn-s" onclick="go('s2a')">← Back</button>
+          <button class="btn btn-p" onclick="go('s5')">Review →</button>
+        </div>
+      </div>
+      <div class="bottom-bar"><div class="bottom-hint">🔒 Secure & Private</div><button class="staff-btn">Staff Login</button></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SCREEN 5 — CONFIRM
+  ══════════════════════════════════════════════ -->
+  <div class="tablet-wrap" id="s5">
+    <div class="note"><strong>Screen 5 — Summary.</strong> Final check before creating the job request. One big button to submit.</div>
+    <div class="tablet">
+      <div class="status-bar"><span style="color:var(--yellow); font-weight:700;"></span><span>🔒 Kiosk Mode</span><span>🔋 ██████</span></div>
+      <div class="top-header">
+        <div class="brand"><div class="brand-icon">🚗</div><div><div class="brand-name">NextGen AutoHub</div><div class="brand-sub">Self-Service Kiosk</div></div></div>
+        <div class="header-time"><div class="t"></div><div class="d"></div></div>
+      </div>
+      <div class="step-bar">
+        <div class="step-item"><div class="step-circle done">✓</div><div class="step-label done">Plate</div></div>
+        <div class="step-line done"></div>
+        <div class="step-item"><div class="step-circle done">✓</div><div class="step-label done">Verify</div></div>
+        <div class="step-line done"></div>
+        <div class="step-item"><div class="step-circle done">✓</div><div class="step-label done">Service</div></div>
+        <div class="step-line done"></div>
+        <div class="step-item"><div class="step-circle active">4</div><div class="step-label active">Confirm</div></div>
+      </div>
+      <div class="kiosk-body">
+        <div class="s-title" style="font-size:18px;">Review Your Request</div>
+        <div class="conf-panel">
+          <div class="conf-panel-title">Customer & Vehicle</div>
+          <div class="conf-row"><span class="lbl">Name</span><span class="val">Juan Dela Cruz</span></div>
+          <div class="conf-row"><span class="lbl">Mobile</span><span class="val">09171234567</span></div>
+          <div class="conf-row"><span class="lbl">Vehicle</span><span class="val">2019 Toyota Vios</span></div>
+          <div class="conf-row"><span class="lbl">Plate</span><span class="val" style="color:var(--yellow);letter-spacing:2px;font-weight:800;">ABC 1234</span></div>
+        </div>
+        <div class="conf-panel">
+          <div class="conf-panel-title">Selected Services</div>
+          <div class="svc-line"><span>🛢️ Oil Change</span><span style="color:var(--yellow);font-weight:700;">₱599</span></div>
+          <div class="svc-line"><span>🌬️ A/C Service</span><span style="color:var(--yellow);font-weight:700;">₱799</span></div>
+          <div class="total-row"><span class="tl">Est. Total</span><span class="ta">₱1,398</span></div>
+        </div>
+        <div class="conf-panel" style="border-color:rgba(255,194,14,0.3);">
+          <div class="conf-panel-title">Walk-In Info</div>
+          <div class="conf-row"><span class="lbl">Date</span><span class="val">Dec 3, 2026 • Now</span></div>
+          <div class="conf-row"><span class="lbl">Est. Wait</span><span class="val" style="color:var(--green);">~15 minutes</span></div>
+        </div>
+        <button class="btn btn-p btn-lg" onclick="go('s6')" style="box-shadow:0 8px 28px rgba(255,194,14,0.3);">
+          ✅ &nbsp;Confirm & Submit
+        </button>
+        <button class="btn btn-s" onclick="go('s4')" style="width:100%; justify-content:center;">← Go Back</button>
+      </div>
+      <div class="bottom-bar"><div class="bottom-hint">🔒 Secure & Private</div><button class="staff-btn">Staff Login</button></div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════
+       SCREEN 6 — SUCCESS
+  ══════════════════════════════════════════════ -->
+  <div class="tablet-wrap" id="s6">
+    <div class="note"><strong>Screen 6 — Done.</strong> Queue ticket issued. Auto-resets in 30s for next customer.</div>
+    <div class="tablet">
+      <div class="status-bar"><span style="color:var(--yellow); font-weight:700;"></span><span>🔒 Kiosk Mode</span><span>🔋 ██████</span></div>
+      <div class="top-header">
+        <div class="brand"><div class="brand-icon">🚗</div><div><div class="brand-name">NextGen AutoHub</div><div class="brand-sub">Self-Service Kiosk</div></div></div>
+        <div class="header-time"><div class="t"></div><div class="d"></div></div>
+      </div>
+      <div class="kiosk-body" style="justify-content:center;">
+        <div class="success-wrap">
+          <div class="success-ring">✅</div>
+          <div class="s-title">You're all set, Juan!</div>
+          <div class="s-sub">Please wait for your number to be called</div>
+          <div class="ticket-box">
+            <div class="ticket-label">Your Queue Number</div>
+            <div class="ticket-num">#047</div>
+            <div class="ticket-label" style="margin-top:6px;">Oil Change · A/C Service</div>
+          </div>
+          <div style="font-size:12px; color:var(--muted); line-height:1.8; text-align:center;">
+            📱 SMS sent to <strong style="color:white;">09171234567</strong><br/>
+            Estimated wait: <strong style="color:var(--green);">~15 minutes</strong>
+          </div>
+          <button class="btn btn-s" onclick="go('s1')" style="justify-content:center; width:100%;">Start Over</button>
+        </div>
+      </div>
+      <div class="bottom-bar" style="justify-content:center;">
+        <div class="bottom-hint" style="font-size:11px;">
+          ⏱ Screen resets in <span id="cd" style="color:var(--yellow); font-weight:700;">30</span>s
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div style="font-size:10px; color:#1e3a5f; letter-spacing:1px;">MOCKUP ONLY — Not connected to live data &nbsp;|&nbsp; Sixram Technologies © 2026</div>
+
+  <script>
+    // ─── Clock
+    function tick() {
+      const n = new Date();
+      const t = n.toLocaleTimeString('en-PH',{hour:'2-digit',minute:'2-digit'});
+      const d = n.toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric'});
+      document.querySelectorAll('.t').forEach(e=>e.textContent=t);
+      document.querySelectorAll('.d').forEach(e=>e.textContent=d);
+      // status bars
+      ['c1','c2a'].forEach(id=>{ const el=document.getElementById(id); if(el) el.textContent=t; });
+    }
+    tick(); setInterval(tick,1000);
+
+    // ─── Screen Nav
+    let cdTimer;
+    const NAV_IDS = ['s1','s2a','s2b','s3','s4','s5','s6'];
+    function go(id) {
+      clearInterval(cdTimer);
+      document.querySelectorAll('.tablet-wrap').forEach(s=>s.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+      const idx = NAV_IDS.indexOf(id);
+      document.querySelectorAll('.nav-btn')[idx]?.classList.add('active');
+      window.scrollTo({top:0,behavior:'smooth'});
+      if (id==='s6') countdown();
+    }
+
+    // ─── Virtual keyboard
+    function ty(k) {
+      const inp=document.getElementById('pi');
+      if(inp.value.length<8) inp.value+=k;
+    }
+    function dl() {
+      const inp=document.getElementById('pi');
+      inp.value=inp.value.slice(0,-1);
+    }
+
+    // ─── Service toggle
+    function toggleSvc(el) {
+      el.classList.toggle('sel');
+      updateBar();
+    }
+    function updateBar() {
+      const n = document.querySelectorAll('.svc-card.sel').length;
+      const bar = document.getElementById('selBar');
+      bar.textContent = n===0 ? 'No service selected' : n===1 ? '1 service selected' : n+' services selected';
+    }
+
+    // ─── Category filter
+    function filterCat(tab, cat) {
+      document.querySelectorAll('.cat-tab').forEach(t=>t.classList.remove('active'));
+      tab.classList.add('active');
+      document.querySelectorAll('.svc-card').forEach(c=>{
+        c.style.display = (cat==='all' || c.dataset.cat===cat) ? '' : 'none';
+      });
+    }
+
+    // ─── Countdown
+    function countdown() {
+      let t=30;
+      const el=document.getElementById('cd');
+      cdTimer=setInterval(()=>{
+        t--; if(el) el.textContent=t;
+        if(t<=0){ clearInterval(cdTimer); go('s1'); }
+      },1000);
+    }
+  </script>
+</body>
+</html>

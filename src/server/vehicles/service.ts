@@ -52,9 +52,7 @@ type VehicleRow = {
   YearModel: number;
   EngineNo: string | null;
   ChasisNo: string | null;
-  TransmissionParameterId: number;
   OdometerParameterId: number;
-  CustomerRegistrationTypeParameterId: number;
   EngineSizeParameterId: number;
   EngineTypeParameterId: number;
   CreatedById: number;
@@ -100,9 +98,7 @@ const vehicleSelect = {
   YearModel: true,
   EngineNo: true,
   ChasisNo: true,
-  TransmissionParameterId: true,
   OdometerParameterId: true,
-  CustomerRegistrationTypeParameterId: true,
   EngineSizeParameterId: true,
   EngineTypeParameterId: true,
   CreatedById: true,
@@ -274,10 +270,7 @@ export function mapVehicle(row: VehicleRow) {
     year: row.YearModel,
     engineNo: row.EngineNo,
     chasisNo: row.ChasisNo,
-    transmissionParameterId: row.TransmissionParameterId,
     odometerParameterId: row.OdometerParameterId,
-    customerRegistrationTypeParameterId:
-      row.CustomerRegistrationTypeParameterId,
     engineSizeParameterId: row.EngineSizeParameterId,
     engineTypeParameterId: row.EngineTypeParameterId,
     createdById: row.CreatedById,
@@ -330,24 +323,11 @@ async function createVehicleData(body: JsonRecord, actorUserId: number) {
     "VehicleModelId",
     "modelId",
   );
-  const transmissionParameterId = requiredPositiveInteger(
-    body,
-    "TransmissionParameterId is required.",
-    "transmissionParameterId",
-    "TransmissionParameterId",
-  );
   const odometerParameterId = requiredPositiveInteger(
     body,
     "OdometerParameterId is required.",
     "odometerParameterId",
     "OdometerParameterId",
-  );
-  const customerRegistrationTypeParameterId = requiredPositiveInteger(
-    body,
-    "CustomerRegistrationTypeParameterId is required.",
-    "customerRegistrationTypeParameterId",
-    "CustomerRegistrationTypeParameterId",
-    "registrationTypeParameterId",
   );
   const engineSizeParameterId = requiredPositiveInteger(
     body,
@@ -368,15 +348,7 @@ async function createVehicleData(body: JsonRecord, actorUserId: number) {
     vehicleModelId,
     "VehicleModelId does not exist.",
   );
-  await assertParameterExists(
-    transmissionParameterId,
-    "TransmissionParameterId does not exist.",
-  );
   await assertParameterExists(odometerParameterId, "OdometerParameterId does not exist.");
-  await assertParameterExists(
-    customerRegistrationTypeParameterId,
-    "CustomerRegistrationTypeParameterId does not exist.",
-  );
   await assertParameterExists(
     engineSizeParameterId,
     "EngineSizeParameterId does not exist.",
@@ -397,9 +369,7 @@ async function createVehicleData(body: JsonRecord, actorUserId: number) {
     YearModel: readInteger(body, "year", "Year", "yearModel", "YearModel") ?? 0,
     EngineNo: readString(body, "engineNo", "EngineNo"),
     ChasisNo: readString(body, "chasisNo", "ChasisNo", "chassisNo", "ChassisNo"),
-    TransmissionParameterId: transmissionParameterId,
     OdometerParameterId: odometerParameterId,
-    CustomerRegistrationTypeParameterId: customerRegistrationTypeParameterId,
     EngineSizeParameterId: engineSizeParameterId,
     EngineTypeParameterId: engineTypeParameterId,
     ...createAudit(body, actorUserId),
@@ -433,28 +403,11 @@ async function updateVehicleData(body: JsonRecord, actorUserId: number) {
   );
   await setParameterIfPresent(
     data,
-    "TransmissionParameterId",
-    body,
-    "TransmissionParameterId does not exist.",
-    "transmissionParameterId",
-    "TransmissionParameterId",
-  );
-  await setParameterIfPresent(
-    data,
     "OdometerParameterId",
     body,
     "OdometerParameterId does not exist.",
     "odometerParameterId",
     "OdometerParameterId",
-  );
-  await setParameterIfPresent(
-    data,
-    "CustomerRegistrationTypeParameterId",
-    body,
-    "CustomerRegistrationTypeParameterId does not exist.",
-    "customerRegistrationTypeParameterId",
-    "CustomerRegistrationTypeParameterId",
-    "registrationTypeParameterId",
   );
   await setParameterIfPresent(
     data,

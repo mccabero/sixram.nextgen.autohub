@@ -549,9 +549,7 @@ export default function ManageInspection() {
         if (!mounted) return
         const mapped = (res && Array.isArray(res.vehicles) ? res.vehicles : []).map((v: any) => {
           const plate = String(v.plate || v.plateNo || v.plateNumber || '').trim()
-          const make = String(v.make || v.vehicleMake || '').trim()
-          const model = String(v.model || v.vehicleModel || '').trim()
-          const vehicleName = [make, model].filter(Boolean).join(' ').trim() || (v.customerName ?? '') || ''
+          const vehicleName = String(v.model || v.make || '').trim() || (v.customerName ?? '') || ''
           const label = plate ? `${vehicleName} (${plate})` : vehicleName || plate || ''
           return { id: v.id ?? v.vehicleId ?? v.VehicleId ?? '', label }
         })
@@ -916,7 +914,6 @@ export default function ManageInspection() {
         vehicleId: form.vehicleId ? Number(form.vehicleId) : 0,
         advisorUserId: form.serviceAdvisorId ? Number(form.serviceAdvisorId) : 0,
         estimatorUserId: form.serviceAdvisorId ? Number(form.serviceAdvisorId) : 0,
-        approverUserId: supervisorUser?.id ? Number(supervisorUser.id) : 0,
         serviceGroupId: form.serviceGroupId ? Number(form.serviceGroupId) : 0,
         odometer: form.odometer ? Number(form.odometer) : null,
         nextOdometerReminder: null,
