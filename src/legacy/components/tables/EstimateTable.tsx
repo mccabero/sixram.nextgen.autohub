@@ -21,6 +21,7 @@ import {
   ReferenceLinkButton,
 } from '../lists'
 import { useShowIsChanganOption } from '../../hooks/useShowIsChanganOption'
+import { useNotifications } from '../../contexts/NotificationContext'
 
 export interface Item { id:number; clientType?:string; referenceNo?:string; estimateDate?:string; customerName?:string; vehicle?:string; plateNo?:string; estimateType?:string; status?:string }
 
@@ -29,6 +30,7 @@ export default function EstimateTable({ items }: { items?: Item[] }){
   const navigate = useNavigate()
   const { showToast } = useToast()
   const { role } = useAuth()
+  const { refresh: refreshNotifications } = useNotifications()
   const [rows,setRows]=useState<Item[]>(items ?? [])
   const [searchTerm,setSearchTerm]=useState('')
   const [page, setPage] = useState(0)
@@ -38,6 +40,7 @@ export default function EstimateTable({ items }: { items?: Item[] }){
   const [isDeleting, setIsDeleting] = useState(false)
   const [loading, setLoading] = useState(false)
   const [selectedClientType, setSelectedClientType] = useState<'ALL' | 'BOSCH' | 'CHANGAN'>('ALL')
+  const [reloadKey, setReloadKey] = useState(0)
   const { getVoidAction, voidConfirmModal } = useOperationVoidAction<Item>({ operationType: 'estimates', setRows, setLoading })
 
   const toStr = (v:any) => {
@@ -99,6 +102,14 @@ export default function EstimateTable({ items }: { items?: Item[] }){
     }
     load()
     return ()=>{ mounted = false }
+  },[reloadKey])
+
+  useEffect(()=>{
+    function onStorage(e: StorageEvent) {
+      if (e.key === 'kiosk_new_submission') setReloadKey(k => k + 1)
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
   },[])
 
   const counts = useMemo(()=>{
@@ -157,6 +168,7 @@ export default function EstimateTable({ items }: { items?: Item[] }){
       await deleteEstimate(deleteTargetId)
       setRows(r=>r.map(x=>x.id===deleteTargetId ? { ...x, status: 'DELETED' } : x))
       showToast('Record marked as deleted','success')
+      refreshNotifications()
     }
     catch(e:any){ showToast('Delete failed: '+(e?.message||'Unknown'),'error') }
     finally{ setIsDeleting(false); setShowDeleteConfirm(false); setDeleteTargetId(null); setSearchTerm(''); setPage(0); setLoading(false) }

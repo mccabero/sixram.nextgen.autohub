@@ -983,7 +983,7 @@ export default function ManageInspection() {
         inspectionId: routeId ? Number(routeId) : undefined,
         referenceNo: nextEstimateRef,
         transactionDate: form.transactionDate || null,
-        expirationDate: form.transactionTime || null,
+        availmentTime: form.transactionTime || null,
         estimatedDays: 0,
         jobStatusId: openStatus?.id ? Number(openStatus.id) : undefined,
         customerId: form.customerId ? Number(form.customerId) : 0,

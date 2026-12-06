@@ -1126,6 +1126,8 @@ export default function ManageEstimate() {
   const canConvertToJobOrder = !isAdd && canConvertFromStatus(currentStatus) && !linkedJobOrderId
   const canAttachInspection = !isAdd && !form.inspectionId && !linkedJobOrderId
   const filteredInspections = allInspections.filter(ins => {
+    const status = String(ins.status ?? ins.jobStatus?.name ?? ins.jobStatus?.Name ?? '').toUpperCase()
+    if (status && status !== 'OPEN') return false
     if (form.vehicleId && String(ins.vehicleId ?? ins.VehicleId ?? '') !== String(form.vehicleId)) return false
     if (!inspectionSearch.trim()) return true
     const q = inspectionSearch.toLowerCase()
@@ -1196,8 +1198,18 @@ export default function ManageEstimate() {
         .filter((r: any) => r.userId)
         .map((r: any) => ({ userId: r.userId, name: r.userName }))
 
+      const rawExpiry = inspection?.expirationDate ?? inspection?.ExpirationDate ?? null
+      let inspectionTime: string | null = null
+      if (rawExpiry) {
+        const d = new Date(rawExpiry)
+        if (!isNaN(d.getTime())) {
+          inspectionTime = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+        }
+      }
+
       await updateEstimate(id, {
         inspectionId,
+        ...(inspectionTime ? { availmentTime: inspectionTime } : {}),
         serviceGroupId: newServiceGroupId ? Number(newServiceGroupId) : undefined,
         advisorUserId: newAdvisorId ? Number(newAdvisorId) : undefined,
         updatedById: newAdvisorId ? Number(newAdvisorId) : undefined,
@@ -1213,6 +1225,7 @@ export default function ManageEstimate() {
         serviceGroupId: newServiceGroupId,
         serviceGroup: newServiceGroupName,
         serviceAdvisorId: newAdvisorId,
+        ...(inspectionTime ? { availmentTime: inspectionTime } : {}),
       }))
       setLinkedInspectionRef(inspectionRef)
       setShowAttachInspectionModal(false)

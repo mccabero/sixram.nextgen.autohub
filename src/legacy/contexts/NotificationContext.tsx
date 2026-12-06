@@ -49,6 +49,14 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
     return () => clearInterval(id)
   }, [fetchCount])
 
+  useEffect(() => {
+    function onStorage(e: StorageEvent) {
+      if (e.key === 'kiosk_new_submission') fetchCount()
+    }
+    window.addEventListener('storage', onStorage)
+    return () => window.removeEventListener('storage', onStorage)
+  }, [fetchCount])
+
   return (
     <NotificationContext.Provider value={{ kioskCount, kioskItems, refresh: fetchCount }}>
       {children}

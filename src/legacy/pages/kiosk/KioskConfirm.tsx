@@ -46,6 +46,7 @@ export default function KioskConfirm() {
       })
       const data = await res.json()
       if (!res.ok) { setError(`Submission failed: ${data?.error ?? res.status}`); return }
+      localStorage.setItem('kiosk_new_submission', String(Date.now()))
       navigate('/kiosk/done', { state: { referenceNo: data.referenceNo, services: selectedServices, packages: selectedPackages } })
     } catch {
       setError('Could not connect. Please try again.')

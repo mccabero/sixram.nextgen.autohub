@@ -120,6 +120,7 @@ export async function POST(request: Request) {
 
     const referenceNo = await getNextAvailmentReferenceNo();
     const now = new Date();
+    const availmentTime = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
     const servicesSubTotal = services.reduce((sum, s) => sum + s.rate, 0);
     const packagesSubTotal = packageLines.reduce((sum, p) => sum + p.amount, 0);
     const subTotal = servicesSubTotal + packagesSubTotal;
@@ -134,6 +135,7 @@ export async function POST(request: Request) {
           InspectionId: null,
           ReferenceNo: referenceNo,
           TransactionDate: now,
+          AvailmentTime: availmentTime,
           EstimatedDays: 0,
           JobStatusId: jobStatusId,
           CustomerId: customerId,
