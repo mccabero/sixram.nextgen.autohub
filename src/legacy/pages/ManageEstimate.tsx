@@ -1300,6 +1300,7 @@ export default function ManageEstimate() {
 
       await updateEstimate(id, {
         jobStatusId: convertedStatus?.id ? Number(convertedStatus.id) : undefined,
+        status: 'CONVERTED',
         updatedById: form.serviceAdvisorId ? Number(form.serviceAdvisorId) : undefined,
       } as Record<string, unknown>)
 

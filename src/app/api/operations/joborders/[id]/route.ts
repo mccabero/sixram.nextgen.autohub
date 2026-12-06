@@ -32,9 +32,13 @@ export async function GET(request: Request, context: JobOrderContext) {
     return notFound();
   }
 
-  const jobOrder = await getJobOrder(jobOrderId);
-
-  return jobOrder ? legacyJson(jobOrder) : notFound();
+  try {
+    const jobOrder = await getJobOrder(jobOrderId);
+    return jobOrder ? legacyJson(jobOrder) : notFound();
+  } catch (error) {
+    console.error("[GET /api/operations/joborders/[id]]", error);
+    return operationErrorResponse(error);
+  }
 }
 
 export async function PUT(request: Request, context: JobOrderContext) {

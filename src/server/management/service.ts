@@ -928,49 +928,18 @@ export async function getInventoryProductTransactions(productId: number) {
     },
   });
 
-  const jobOrders = await prisma.jobOrderProduct.findMany({
-    where: { ProductId: productId },
-    orderBy: [{ CreatedDateTime: "desc" }, { Id: "desc" }],
-    select: {
-      Id: true,
-      ProductId: true,
-      Qty: true,
-      CreatedDateTime: true,
-      JobOrder: {
-        select: {
-          ReferenceNo: true,
-          TransactionDate: true,
-        },
-      },
-    },
-  });
-
-  return [
-    ...manual.map((row) => ({
-      id: `manual-${row.Id}`,
-      manualTransactionId: row.Id,
-      productId: row.ProductId,
-      sourceType: "Manual",
-      transactionType: normalizeInventoryType(row.TransactionType),
-      quantity: signedManualQuantity(row.TransactionType, row.Quantity),
-      transactionDateTime: row.TransactionDateTime,
-      referenceNo: row.ReferenceNo,
-      notes: row.Notes,
-      isManual: true,
-    })),
-    ...jobOrders.map((row) => ({
-      id: `joborder-${row.Id}`,
-      manualTransactionId: null,
-      productId: row.ProductId,
-      sourceType: "Job Order",
-      transactionType: "Stock Out",
-      quantity: -row.Qty,
-      transactionDateTime: row.JobOrder.TransactionDate ?? row.CreatedDateTime,
-      referenceNo: row.JobOrder.ReferenceNo ?? "",
-      notes: "Used in job order",
-      isManual: false,
-    })),
-  ].sort(compareInventoryRows);
+  return manual.map((row) => ({
+    id: `manual-${row.Id}`,
+    manualTransactionId: row.Id,
+    productId: row.ProductId,
+    sourceType: "Manual",
+    transactionType: normalizeInventoryType(row.TransactionType),
+    quantity: signedManualQuantity(row.TransactionType, row.Quantity),
+    transactionDateTime: row.TransactionDateTime,
+    referenceNo: row.ReferenceNo,
+    notes: row.Notes,
+    isManual: true,
+  })).sort(compareInventoryRows);
 }
 
 export async function getInventoryAudit(searchParams: URLSearchParams) {
@@ -2042,21 +2011,6 @@ async function getInventoryBalances() {
     );
   }
 
-  const jobOrderUsage = await prisma.jobOrderProduct.findMany({
-    select: {
-      ProductId: true,
-      Qty: true,
-      JobOrder: {
-        select: { JobStatus: { select: { Name: true, Description: true } } },
-      },
-    },
-  });
-  for (const row of jobOrderUsage) {
-    if (!isCanceledStatus(row.JobOrder.JobStatus)) {
-      addToMap(balances, row.ProductId, -row.Qty);
-    }
-  }
-
   return balances;
 }
 
@@ -2131,47 +2085,8 @@ async function productInventoryLookup() {
   );
 }
 
-async function inventoryJobOrderRows(take: number) {
-  const rows = await prisma.jobOrderProduct.findMany({
-    orderBy: [{ CreatedDateTime: "desc" }, { Id: "desc" }],
-    take,
-    select: {
-      Id: true,
-      ProductId: true,
-      Qty: true,
-      CreatedDateTime: true,
-      Product: {
-        select: {
-          Name: true,
-          DisplayName: true,
-          UnitOfMeasure: { select: { Name: true } },
-        },
-      },
-      JobOrder: {
-        select: {
-          ReferenceNo: true,
-          TransactionDate: true,
-          JobStatus: { select: { Name: true, Description: true } },
-        },
-      },
-    },
-  });
-  return rows
-    .filter((row) => !isCanceledStatus(row.JobOrder.JobStatus))
-    .map((row) => ({
-      id: `joborder-${row.Id}`,
-      manualTransactionId: null,
-      productId: row.ProductId,
-      productName: row.Product.DisplayName || row.Product.Name,
-      unitOfMeasure: row.Product.UnitOfMeasure.Name,
-      sourceType: "Job Order",
-      transactionType: "Stock Out",
-      quantity: -row.Qty,
-      transactionDateTime: row.JobOrder.TransactionDate ?? row.CreatedDateTime,
-      referenceNo: row.JobOrder.ReferenceNo ?? "",
-      notes: "Used in job order",
-      isManual: false,
-    }));
+async function inventoryJobOrderRows(_take: number) {
+  return [];
 }
 
 function createAudit(body: JsonRecord, actorUserId: number) {

@@ -1445,7 +1445,6 @@ function buildDailySalesDetailRows(
 ): DailySalesDetailRow[] {
   const rows: DailySalesDetailRow[] = [];
   const packages = invoice.packages ?? [];
-  const products = invoice.products ?? [];
   const services = invoice.services ?? [];
   const packageIds = new Set(packages.map((item) => item.id));
 
@@ -1458,18 +1457,6 @@ function buildDailySalesDetailRows(
       emphasize: true,
     });
 
-    for (const product of products.filter(
-      (item) => item.isPackage && item.packageId === packageItem.id,
-    )) {
-      rows.push({
-        particulars: productName(product),
-        serviceAmount: null,
-        discount: null,
-        sellingPrice: toNumber(product.amount),
-        emphasize: false,
-      });
-    }
-
     for (const service of services.filter(
       (item) => item.isPackage && item.packageId === packageItem.id,
     )) {
@@ -1481,18 +1468,6 @@ function buildDailySalesDetailRows(
         emphasize: false,
       });
     }
-  }
-
-  for (const product of products.filter(
-    (item) => !item.isPackage && !packageIds.has(item.packageId ?? 0),
-  )) {
-    rows.push({
-      particulars: productName(product),
-      serviceAmount: null,
-      discount: null,
-      sellingPrice: toNumber(product.amount),
-      emphasize: false,
-    });
   }
 
   for (const service of services.filter(
@@ -2023,19 +1998,13 @@ function compareCreditCardAccumulator(
 function getServiceAdvisorIncentiveTotal(
   invoice: NonNullable<Awaited<ReturnType<typeof getInvoice>>>,
 ) {
-  return round(
-    sum(invoice.packages, (pkg) => toNumber(pkg.incentiveSA)) +
-      sum(invoice.products, (product) => toNumber(product.incentiveSA)),
-  );
+  return round(sum(invoice.packages, (pkg) => toNumber(pkg.incentiveSA)));
 }
 
 function getTechnicianIncentiveTotal(
   invoice: NonNullable<Awaited<ReturnType<typeof getInvoice>>>,
 ) {
-  return round(
-    sum(invoice.packages, (pkg) => toNumber(pkg.incentiveTech)) +
-      sum(invoice.products, (product) => toNumber(product.incentiveTech)),
-  );
+  return round(sum(invoice.packages, (pkg) => toNumber(pkg.incentiveTech)));
 }
 
 function buildTechnicianIncentiveWorkDone(
@@ -2045,9 +2014,6 @@ function buildTechnicianIncentiveWorkDone(
     ...invoice.packages
       .filter((pkg) => toNumber(pkg.incentiveTech) > 0)
       .map((pkg) => pkg.name || `Package ${pkg.id}`),
-    ...invoice.products
-      .filter((product) => toNumber(product.incentiveTech) > 0)
-      .map(productName),
   ]
     .map((value) => value.trim())
     .filter(Boolean);

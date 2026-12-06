@@ -62,7 +62,7 @@ const jobOrderDetailSelect = {
   EstimateId: true,
   ReferenceNo: true,
   TransactionDate: true,
-  ExpirationDate: true,
+  AvailmentTime: true,
   JobStatusId: true,
   CustomerId: true,
   VehicleId: true,
@@ -169,7 +169,7 @@ export async function listJobOrderSummary() {
   });
   const jobOrderIds = rows.map((row) => row.Id);
 
-  const [packageLinks, serviceLinks, productPackageLinks] = await Promise.all([
+  const [packageLinks, serviceLinks] = await Promise.all([
     prisma.jobOrderPackage.findMany({
       where: { JobOrderId: { in: jobOrderIds } },
       select: { JobOrderId: true, PackageId: true },
@@ -187,10 +187,6 @@ export async function listJobOrderSummary() {
         },
       },
     }),
-    prisma.jobOrderProduct.findMany({
-      where: { JobOrderId: { in: jobOrderIds } },
-      select: { JobOrderId: true, PackageId: true },
-    }),
   ]);
 
   const packageIdsByJobOrder = new Map<number, number[]>();
@@ -198,11 +194,6 @@ export async function listJobOrderSummary() {
     pushUnique(packageIdsByJobOrder, link.JobOrderId, link.PackageId);
   }
   for (const link of serviceLinks) {
-    if (link.PackageId) {
-      pushUnique(packageIdsByJobOrder, link.JobOrderId, link.PackageId);
-    }
-  }
-  for (const link of productPackageLinks) {
     if (link.PackageId) {
       pushUnique(packageIdsByJobOrder, link.JobOrderId, link.PackageId);
     }
@@ -332,17 +323,8 @@ export async function listJobOrdersByService(serviceId: number) {
   return listJobOrderLookup(jobOrderIds);
 }
 
-export async function listJobOrdersByProduct(productId: number) {
-  const links = await prisma.jobOrderProduct.findMany({
-    where: { ProductId: productId },
-    distinct: ["JobOrderId"],
-    select: { JobOrderId: true },
-  });
-  const jobOrderIds = links.map((link) => link.JobOrderId);
-
-  if (jobOrderIds.length === 0) return [];
-
-  return listJobOrderLookup(jobOrderIds);
+export async function listJobOrdersByProduct(_productId: number) {
+  return [];
 }
 
 export async function getJobOrder(id: number) {
@@ -353,23 +335,19 @@ export async function getJobOrder(id: number) {
 
   if (!row) return null;
 
-  const [jobOrderServices, jobOrderProducts, jobOrderPackages, jobOrderTechs] =
+  const [jobOrderServices, jobOrderPackages, jobOrderTechs] =
     await Promise.all([
       getJobOrderServices(id),
-      getJobOrderProducts(id),
       getJobOrderPackages(id),
       getJobOrderTechnicians(id),
     ]);
 
-  const [services, products, packages, technicians] =
-    row.EstimateId > 0
+  const [services, packages, technicians] =
+    row.EstimateId != null && row.EstimateId > 0
       ? await Promise.all([
           jobOrderServices.length > 0
             ? jobOrderServices
             : getEstimateServices(row.EstimateId, id),
-          jobOrderProducts.length > 0
-            ? jobOrderProducts
-            : getEstimateProducts(row.EstimateId, id),
           jobOrderPackages.length > 0
             ? jobOrderPackages
             : getEstimatePackages(row.EstimateId),
@@ -377,7 +355,7 @@ export async function getJobOrder(id: number) {
             ? jobOrderTechs
             : getEstimateTechnicians(row.EstimateId),
         ])
-      : [jobOrderServices, jobOrderProducts, jobOrderPackages, jobOrderTechs];
+      : [jobOrderServices, jobOrderPackages, jobOrderTechs];
 
   return {
     id: row.Id,
@@ -387,7 +365,7 @@ export async function getJobOrder(id: number) {
     estimateId: row.EstimateId,
     referenceNo: row.ReferenceNo,
     transactionDate: row.TransactionDate,
-    expirationDate: row.ExpirationDate,
+    availmentTime: row.AvailmentTime,
     jobStatusId: row.JobStatusId,
     customerId: row.CustomerId,
     vehicleId: row.VehicleId,
@@ -459,7 +437,6 @@ export async function getJobOrder(id: number) {
     technicians,
     packages,
     services,
-    products,
   };
 }
 
@@ -494,7 +471,6 @@ export async function createJobOrder(body: JsonRecord, actorUserId: number) {
   const updatedById =
     readPositiveInteger(body, "updatedById", "UpdatedById") || createdById;
   const packages = readPackageLines(body);
-  const products = readProductLines(body);
   const services = readServiceLines(body);
   const technicians = readTechnicianLines(body);
   const summary = readString(body, "summary", "Summary") ?? "";
@@ -504,13 +480,18 @@ export async function createJobOrder(body: JsonRecord, actorUserId: number) {
     "additionalDiscount",
     "AdditionalDiscount",
   );
-  const jobStatusId = readInteger(body, "jobStatusId", "JobStatusId") ?? 0;
+  const requestedJobStatusId = readPositiveInteger(body, "jobStatusId", "JobStatusId") ?? 0;
+  const jobStatusId = await resolveJobStatusIdOrDefault(requestedJobStatusId, "OPEN");
+  if (!jobStatusId) {
+    throw new OperationServiceError(
+      "At least one job status is required before saving job orders.",
+    );
+  }
   const referenceNo =
     readString(body, "referenceNo", "ReferenceNo")?.trim() ||
     (await getNextJobOrderReferenceNo()).referenceNo;
   const isPackage = deriveIsPackage(
     packages,
-    products,
     services,
     readBoolean(body, "isPackage", "IsPackage") ?? false,
   );
@@ -520,18 +501,13 @@ export async function createJobOrder(body: JsonRecord, actorUserId: number) {
     laborDiscount,
     additionalDiscount,
   );
-  await validateJobOrderLines(packages, products, services, technicians);
-  await validateInventoryUsageIfNeeded(jobStatusId, products);
+  await validateJobOrderLines(packages, services, technicians);
 
   const tagContext =
     estimateId > 0 ? await buildLinkedEstimateLineTagContext(estimateId) : null;
   const taggedPackages = packages.map((line) => ({
     line,
     isAdditional: shouldTagPackageAdditional(line, tagContext),
-  }));
-  const taggedProducts = products.map((line) => ({
-    line,
-    isAdditional: shouldTagProductAdditional(line, tagContext),
   }));
   const taggedServices = services.map((line) => ({
     line,
@@ -548,18 +524,14 @@ export async function createJobOrder(body: JsonRecord, actorUserId: number) {
           EstimateId: estimateId,
           ReferenceNo: referenceNo,
           TransactionDate: readDate(body, "transactionDate", "TransactionDate"),
-          ExpirationDate: readDate(body, "expirationDate", "ExpirationDate"),
+          AvailmentTime: readString(body, "availmentTime", "AvailmentTime"),
           JobStatusId: jobStatusId,
           CustomerId: readInteger(body, "customerId", "CustomerId") ?? 0,
           VehicleId: readInteger(body, "vehicleId", "VehicleId") ?? 0,
-          AdvisorUserId:
-            readInteger(body, "advisorUserId", "AdvisorUserId") ?? 0,
-          EstimatorUserId:
-            readInteger(body, "estimatorUserId", "EstimatorUserId") ?? 0,
-          ApproverUserId:
-            readInteger(body, "approverUserId", "ApproverUserId") ?? 0,
-          ServiceGroupId:
-            readInteger(body, "serviceGroupId", "ServiceGroupId") ?? 0,
+          AdvisorUserId: readPositiveInteger(body, "advisorUserId", "AdvisorUserId"),
+          EstimatorUserId: readPositiveInteger(body, "estimatorUserId", "EstimatorUserId"),
+          ApproverUserId: readPositiveInteger(body, "approverUserId", "ApproverUserId"),
+          ServiceGroupId: readPositiveInteger(body, "serviceGroupId", "ServiceGroupId"),
           Odometer: readInteger(body, "odometer", "Odometer"),
           NextOdometerReminder: readInteger(
             body,
@@ -584,7 +556,6 @@ export async function createJobOrder(body: JsonRecord, actorUserId: number) {
 
       await writeJobOrderLines(tx, row.Id, {
         taggedPackages,
-        taggedProducts,
         taggedServices,
         technicians,
         createdById,
@@ -601,7 +572,6 @@ export async function createJobOrder(body: JsonRecord, actorUserId: number) {
         additionalDiscount,
         totalAmount: readDecimal(body, "totalAmount", "TotalAmount"),
         taggedPackages,
-        taggedProducts,
         taggedServices,
         updaterId: updatedById,
         now,
@@ -643,9 +613,6 @@ export async function updateJobOrder(
   const packages = hasField(body, "packages", "Packages")
     ? readPackageLines(body)
     : null;
-  const products = hasField(body, "products", "Products")
-    ? readProductLines(body)
-    : null;
   const services = hasField(body, "services", "Services")
     ? readServiceLines(body)
     : null;
@@ -676,23 +643,14 @@ export async function updateJobOrder(
     data.JobStatusId = requestedJobStatusId;
   }
 
-  if (products || requestedJobStatusId !== null) {
-    await validateInventoryUsageIfNeeded(
-      requestedJobStatusId ?? existing.JobStatusId,
-      products ?? (await getJobOrderUsage(id)),
-      id,
-    );
-  }
-
   await validateJobOrderLines(
     packages ?? [],
-    products ?? [],
     services ?? [],
     technicians ?? [],
   );
 
-  if (packages || products || services) {
-    data.IsPackage = deriveIsPackage(packages ?? [], products ?? [], services ?? [], false);
+  if (packages || services) {
+    data.IsPackage = deriveIsPackage(packages ?? [], services ?? [], false);
   } else {
     setIfProvided(data, "IsPackage", body, readBoolean, "isPackage", "IsPackage");
   }
@@ -711,11 +669,11 @@ export async function updateJobOrder(
   );
   setIfProvided(
     data,
-    "ExpirationDate",
+    "AvailmentTime",
     body,
-    readDate,
-    "expirationDate",
-    "ExpirationDate",
+    readString,
+    "availmentTime",
+    "AvailmentTime",
   );
   setIfProvided(data, "CustomerId", body, readInteger, "customerId", "CustomerId");
   setIfProvided(data, "VehicleId", body, readInteger, "vehicleId", "VehicleId");
@@ -784,18 +742,14 @@ export async function updateJobOrder(
   setIfProvided(data, "TotalAmount", body, readDecimal, "totalAmount", "TotalAmount");
 
   const nextEstimateId =
-    (data.EstimateId as number | undefined) ?? existing.EstimateId;
+    (data.EstimateId as number | undefined) ?? existing.EstimateId ?? 0;
   const tagContext =
-    nextEstimateId > 0 && (packages || products || services)
+    nextEstimateId > 0 && (packages || services)
       ? await buildLinkedEstimateLineTagContext(nextEstimateId)
       : null;
   const taggedPackages = packages?.map((line) => ({
     line,
     isAdditional: shouldTagPackageAdditional(line, tagContext),
-  }));
-  const taggedProducts = products?.map((line) => ({
-    line,
-    isAdditional: shouldTagProductAdditional(line, tagContext),
   }));
   const taggedServices = services?.map((line) => ({
     line,
@@ -814,11 +768,6 @@ export async function updateJobOrder(
       if (taggedPackages) {
         await tx.jobOrderPackage.deleteMany({ where: { JobOrderId: id } });
         await createJobOrderPackages(tx, id, taggedPackages, updaterId, updaterId, now);
-      }
-
-      if (taggedProducts) {
-        await tx.jobOrderProduct.deleteMany({ where: { JobOrderId: id } });
-        await createJobOrderProducts(tx, id, taggedProducts, updaterId, updaterId, now);
       }
 
       if (taggedServices) {
@@ -850,7 +799,6 @@ export async function updateJobOrder(
           (data.TotalAmount as number | undefined) ??
           numberFromDecimal(existing.TotalAmount),
         taggedPackages,
-        taggedProducts,
         taggedServices,
         updaterId,
         now,
@@ -948,45 +896,6 @@ async function getEstimateServices(estimateId: number, jobOrderId: number) {
   return rows.map((row) => mapServiceLine(row, jobOrderId));
 }
 
-async function getJobOrderProducts(jobOrderId: number) {
-  const rows = await prisma.jobOrderProduct.findMany({
-    where: { JobOrderId: jobOrderId },
-    orderBy: { Id: "asc" },
-    select: productLineSelect,
-  });
-
-  return rows.map((row) => mapProductLine(row, row.JobOrderId));
-}
-
-async function getEstimateProducts(estimateId: number, jobOrderId: number) {
-  const rows = await prisma.estimateProduct.findMany({
-    where: { EstimateId: estimateId },
-    orderBy: { Id: "asc" },
-    select: {
-      Id: true,
-      IsPackage: true,
-      IsRequired: true,
-      IsAdditional: true,
-      PackageId: true,
-      ProductId: true,
-      Price: true,
-      Qty: true,
-      Amount: true,
-      IncentiveSA: true,
-      IncentiveTech: true,
-      Product: {
-        select: {
-          Id: true,
-          Name: true,
-          DisplayName: true,
-          PartNo: true,
-        },
-      },
-    },
-  });
-
-  return rows.map((row) => mapProductLine(row, jobOrderId));
-}
 
 async function getJobOrderPackages(jobOrderId: number) {
   const rows = await prisma.jobOrderPackage.findMany({
@@ -1061,28 +970,6 @@ const serviceLineSelect = {
   },
 } as const;
 
-const productLineSelect = {
-  Id: true,
-  IsPackage: true,
-  IsRequired: true,
-  IsAdditional: true,
-  PackageId: true,
-  JobOrderId: true,
-  ProductId: true,
-  Price: true,
-  Qty: true,
-  Amount: true,
-  IncentiveSA: true,
-  IncentiveTech: true,
-  Product: {
-    select: {
-      Id: true,
-      Name: true,
-      DisplayName: true,
-      PartNo: true,
-    },
-  },
-} as const;
 
 const technicianLineSelect = {
   Id: true,
@@ -1155,51 +1042,6 @@ function mapServiceLine(
   };
 }
 
-function mapProductLine(
-  row: {
-    Id: number;
-    IsPackage: boolean;
-    IsRequired: boolean;
-    IsAdditional: boolean;
-    PackageId: number | null;
-    ProductId: number;
-    Price: unknown;
-    Qty: number;
-    Amount: unknown;
-    IncentiveSA: unknown;
-    IncentiveTech: unknown;
-    Product: {
-      Id: number;
-      Name: string;
-      DisplayName: string;
-      PartNo: string | null;
-    } | null;
-  },
-  jobOrderId: number,
-) {
-  return {
-    id: row.Id,
-    isPackage: row.IsPackage,
-    isRequired: row.IsRequired,
-    isAdditional: row.IsAdditional,
-    packageId: row.PackageId,
-    jobOrderId,
-    productId: row.ProductId,
-    price: row.Price,
-    qty: row.Qty,
-    amount: row.Amount,
-    incentiveSA: row.IncentiveSA,
-    incentiveTech: row.IncentiveTech,
-    product: row.Product
-      ? {
-          id: row.Product.Id,
-          name: row.Product.Name ?? "",
-          displayName: row.Product.DisplayName ?? "",
-          partNo: row.Product.PartNo ?? "",
-        }
-      : null,
-  };
-}
 
 function mapTechnicianLine(row: {
   Id: number;
@@ -1300,19 +1142,6 @@ type JobOrderPackageLine = {
   incentiveTech: number;
 };
 
-type JobOrderProductLine = {
-  isPackage: boolean;
-  isRequired: boolean;
-  isAdditional: boolean;
-  packageId: number | null;
-  productId: number;
-  price: number;
-  qty: number;
-  amount: number;
-  incentiveSA: number;
-  incentiveTech: number;
-};
-
 type JobOrderServiceLine = {
   isPackage: boolean;
   isRequired: boolean;
@@ -1333,11 +1162,6 @@ type TaggedPackageLine = {
   isAdditional: boolean;
 };
 
-type TaggedProductLine = {
-  line: JobOrderProductLine;
-  isAdditional: boolean;
-};
-
 type TaggedServiceLine = {
   line: JobOrderServiceLine;
   isAdditional: boolean;
@@ -1345,7 +1169,6 @@ type TaggedServiceLine = {
 
 type LineTagContext = {
   originalPackages: Set<string>;
-  originalProducts: Set<string>;
   originalServices: Set<string>;
 };
 
@@ -1355,7 +1178,6 @@ type JobOrderTransaction = Parameters<
 
 type JobOrderLineWriteContext = {
   taggedPackages: TaggedPackageLine[];
-  taggedProducts: TaggedProductLine[];
   taggedServices: TaggedServiceLine[];
   technicians: JobOrderTechnicianLine[];
   createdById: number;
@@ -1373,7 +1195,6 @@ type SyncEstimateContext = {
   additionalDiscount: number;
   totalAmount: number;
   taggedPackages?: TaggedPackageLine[] | null;
-  taggedProducts?: TaggedProductLine[] | null;
   taggedServices?: TaggedServiceLine[] | null;
   updaterId: number;
   now: Date;
@@ -1388,14 +1209,6 @@ async function writeJobOrderLines(
     tx,
     jobOrderId,
     context.taggedPackages,
-    context.createdById,
-    context.updatedById,
-    context.now,
-  );
-  await createJobOrderProducts(
-    tx,
-    jobOrderId,
-    context.taggedProducts,
     context.createdById,
     context.updatedById,
     context.now,
@@ -1443,36 +1256,6 @@ async function createJobOrderPackages(
   });
 }
 
-async function createJobOrderProducts(
-  tx: JobOrderTransaction,
-  jobOrderId: number,
-  products: TaggedProductLine[],
-  createdById: number,
-  updatedById: number,
-  now = new Date(),
-) {
-  if (products.length === 0) return;
-
-  await tx.jobOrderProduct.createMany({
-    data: products.map((tagged) => ({
-      JobOrderId: jobOrderId,
-      IsPackage: tagged.line.isPackage,
-      IsRequired: tagged.line.isRequired,
-      IsAdditional: tagged.isAdditional,
-      PackageId: tagged.line.packageId,
-      ProductId: tagged.line.productId,
-      Price: tagged.line.price,
-      Qty: tagged.line.qty,
-      Amount: tagged.line.amount,
-      IncentiveSA: tagged.line.incentiveSA,
-      IncentiveTech: tagged.line.incentiveTech,
-      CreatedById: createdById,
-      CreatedDateTime: now,
-      UpdatedById: updatedById,
-      UpdatedDateTime: now,
-    })),
-  });
-}
 
 async function createJobOrderServices(
   tx: JobOrderTransaction,
@@ -1531,7 +1314,7 @@ async function syncLinkedEstimateAdditionalLines(
 ) {
   if (
     context.estimateId <= 0 ||
-    (!context.taggedPackages && !context.taggedProducts && !context.taggedServices)
+    (!context.taggedPackages && !context.taggedServices)
   ) {
     return;
   }
@@ -1557,37 +1340,6 @@ async function syncLinkedEstimateAdditionalLines(
           EstimateId: context.estimateId,
           PackageId: tagged.line.packageId,
           IsAdditional: true,
-          IncentiveSA: tagged.line.incentiveSA,
-          IncentiveTech: tagged.line.incentiveTech,
-          CreatedById: context.updaterId,
-          CreatedDateTime: context.now,
-          UpdatedById: context.updaterId,
-          UpdatedDateTime: context.now,
-        })),
-      });
-    }
-  }
-
-  if (context.taggedProducts) {
-    await tx.estimateProduct.deleteMany({
-      where: { EstimateId: context.estimateId, IsAdditional: true },
-    });
-
-    const additionalProducts = context.taggedProducts.filter(
-      (line) => line.isAdditional,
-    );
-    if (additionalProducts.length > 0) {
-      await tx.estimateProduct.createMany({
-        data: additionalProducts.map((tagged) => ({
-          EstimateId: context.estimateId,
-          IsPackage: tagged.line.isPackage,
-          IsRequired: tagged.line.isRequired,
-          IsAdditional: true,
-          PackageId: tagged.line.packageId,
-          ProductId: tagged.line.productId,
-          Price: tagged.line.price,
-          Qty: tagged.line.qty,
-          Amount: tagged.line.amount,
           IncentiveSA: tagged.line.incentiveSA,
           IncentiveTech: tagged.line.incentiveTech,
           CreatedById: context.updaterId,
@@ -1648,14 +1400,10 @@ async function buildLinkedEstimateLineTagContext(
 ): Promise<LineTagContext | null> {
   if (estimateId <= 0) return null;
 
-  const [packages, products, services] = await Promise.all([
+  const [packages, services] = await Promise.all([
     prisma.estimatePackage.findMany({
       where: { EstimateId: estimateId, IsAdditional: false },
       select: { PackageId: true },
-    }),
-    prisma.estimateProduct.findMany({
-      where: { EstimateId: estimateId, IsAdditional: false },
-      select: { ProductId: true, PackageId: true, IsPackage: true },
     }),
     prisma.estimateService.findMany({
       where: { EstimateId: estimateId, IsAdditional: false },
@@ -1665,11 +1413,6 @@ async function buildLinkedEstimateLineTagContext(
 
   return {
     originalPackages: new Set(packages.map((line) => packageKey(line.PackageId))),
-    originalProducts: new Set(
-      products.map((line) =>
-        productKey(line.ProductId, line.PackageId, line.IsPackage),
-      ),
-    ),
     originalServices: new Set(
       services.map((line) =>
         serviceKey(line.ServiceId, line.PackageId, line.IsPackage),
@@ -1685,19 +1428,6 @@ function shouldTagPackageAdditional(
   return (
     line.isAdditional ||
     (context !== null && !context.originalPackages.has(packageKey(line.packageId)))
-  );
-}
-
-function shouldTagProductAdditional(
-  line: JobOrderProductLine,
-  context: LineTagContext | null,
-) {
-  return (
-    line.isAdditional ||
-    (context !== null &&
-      !context.originalProducts.has(
-        productKey(line.productId, line.packageId, line.isPackage),
-      ))
   );
 }
 
@@ -1718,31 +1448,22 @@ function packageKey(packageId: number) {
   return String(packageId);
 }
 
-function productKey(productId: number, packageId: number | null, isPackage: boolean) {
-  return `${productId}:${packageId ?? ""}:${isPackage}`;
-}
-
 function serviceKey(serviceId: number, packageId: number | null, isPackage: boolean) {
   return `${serviceId}:${packageId ?? ""}:${isPackage}`;
 }
 
 async function validateJobOrderLines(
   packages: JobOrderPackageLine[],
-  products: JobOrderProductLine[],
   services: JobOrderServiceLine[],
   technicians: JobOrderTechnicianLine[],
 ) {
   await Promise.all([
     validatePackageIds([
       ...packages.map((line) => line.packageId),
-      ...products
-        .map((line) => line.packageId)
-        .filter((packageId): packageId is number => !!packageId),
       ...services
         .map((line) => line.packageId)
         .filter((packageId): packageId is number => !!packageId),
     ]),
-    validateProductIds(products.map((line) => line.productId)),
     validateServiceIds(services.map((line) => line.serviceId)),
     validateTechnicianIds(technicians.map((line) => line.technicianUserId)),
   ]);
@@ -1758,15 +1479,6 @@ async function validatePackageIds(ids: number[]) {
   }
 }
 
-async function validateProductIds(ids: number[]) {
-  const uniqueIds = distinctPositiveIds(ids);
-  if (uniqueIds.length === 0) return;
-
-  const count = await prisma.product.count({ where: { Id: { in: uniqueIds } } });
-  if (count !== uniqueIds.length) {
-    throw new OperationServiceError("One or more product ids are invalid.");
-  }
-}
 
 async function validateServiceIds(ids: number[]) {
   const uniqueIds = distinctPositiveIds(ids);
@@ -1788,142 +1500,6 @@ async function validateTechnicianIds(ids: number[]) {
   }
 }
 
-async function validateInventoryUsageIfNeeded(
-  jobStatusId: number,
-  products: JobOrderProductLine[] | Map<number, number>,
-  excludeJobOrderId?: number,
-) {
-  if (!(await isInventoryAffectingStatus(jobStatusId))) return;
-
-  const requestedUsage =
-    products instanceof Map ? products : aggregateProductUsage(products);
-  const stockError = await validateProductUsage(requestedUsage, excludeJobOrderId);
-  if (stockError) {
-    throw new OperationServiceError(stockError);
-  }
-}
-
-function aggregateProductUsage(products: JobOrderProductLine[]) {
-  const usage = new Map<number, number>();
-  for (const product of products) {
-    if (product.productId > 0) {
-      usage.set(product.productId, (usage.get(product.productId) ?? 0) + product.qty);
-    }
-  }
-
-  return usage;
-}
-
-async function validateProductUsage(
-  requestedUsage: Map<number, number>,
-  excludeJobOrderId?: number,
-) {
-  if (requestedUsage.size === 0) return null;
-
-  for (const quantity of requestedUsage.values()) {
-    if (quantity <= 0) return "Product quantities must be greater than zero.";
-  }
-
-  const productIds = [...requestedUsage.keys()];
-  const products = await prisma.product.findMany({
-    where: { Id: { in: productIds } },
-    select: { Id: true, Name: true, DisplayName: true, PartNo: true },
-  });
-
-  if (products.length !== productIds.length) {
-    return "One or more product ids are invalid.";
-  }
-
-  const balances = await getInventoryBalances(excludeJobOrderId);
-  const productNames = new Map(
-    products.map((product) => {
-      let name = product.DisplayName?.trim() || product.Name;
-      if (product.PartNo?.trim()) {
-        name = `${name} (${product.PartNo})`;
-      }
-      return [product.Id, name];
-    }),
-  );
-  const issues = [...requestedUsage.entries()]
-    .map(([productId, requested]) => ({
-      productId,
-      requested,
-      available: balances.get(productId) ?? 0,
-      name: productNames.get(productId) ?? `Product #${productId}`,
-    }))
-    .filter((item) => item.requested > item.available);
-
-  if (issues.length === 0) return null;
-
-  return `Insufficient stock: ${issues
-    .map(
-      (item) =>
-        `${item.name} available ${formatQuantity(item.available)}, requested ${formatQuantity(item.requested)}`,
-    )
-    .join("; ")}`;
-}
-
-async function getInventoryBalances(excludeJobOrderId?: number) {
-  const balances = new Map<number, number>();
-  const [manual, jobOrderUsage] = await Promise.all([
-    prisma.productInventoryTransaction.findMany({
-      select: { ProductId: true, TransactionType: true, Quantity: true },
-    }),
-    prisma.jobOrderProduct.findMany({
-      where: excludeJobOrderId ? { JobOrderId: { not: excludeJobOrderId } } : {},
-      select: {
-        ProductId: true,
-        Qty: true,
-        JobOrder: {
-          select: {
-            JobStatus: { select: { Name: true, Description: true } },
-          },
-        },
-      },
-    }),
-  ]);
-
-  for (const row of manual) {
-    addToMap(
-      balances,
-      row.ProductId,
-      signedManualQuantity(row.TransactionType, numberFromDecimal(row.Quantity)),
-    );
-  }
-
-  for (const row of jobOrderUsage) {
-    if (!isCanceledStatus(row.JobOrder.JobStatus)) {
-      addToMap(balances, row.ProductId, -row.Qty);
-    }
-  }
-
-  return balances;
-}
-
-async function getJobOrderUsage(jobOrderId: number) {
-  const products = await prisma.jobOrderProduct.findMany({
-    where: { JobOrderId: jobOrderId },
-    select: { ProductId: true, Qty: true },
-  });
-
-  const usage = new Map<number, number>();
-  for (const product of products) {
-    addToMap(usage, product.ProductId, product.Qty);
-  }
-
-  return usage;
-}
-
-async function isInventoryAffectingStatus(jobStatusId: number) {
-  if (jobStatusId <= 0) return true;
-
-  const status = await prisma.jobStatus.findUnique({
-    where: { Id: jobStatusId },
-    select: { Name: true, Description: true },
-  });
-
-  return !isCanceledStatus(status);
-}
 
 async function rejectReopenTransition(
   currentJobStatusId: number,
@@ -1978,13 +1554,11 @@ async function getOrCreateDeletedJobStatusId(actorUserId: number) {
 
 function deriveIsPackage(
   packages: JobOrderPackageLine[],
-  products: JobOrderProductLine[],
   services: JobOrderServiceLine[],
   fallback: boolean,
 ) {
   return (
     packages.some((line) => line.packageId > 0) ||
-    products.some((line) => line.isPackage || !!line.packageId) ||
     services.some((line) => line.isPackage || !!line.packageId) ||
     fallback
   );
@@ -2020,23 +1594,6 @@ function readPackageLines(body: JsonRecord) {
     .filter((item) => item.packageId > 0);
 }
 
-function readProductLines(body: JsonRecord) {
-  return readRecordArray(body, "products", "Products")
-    .map((item) => ({
-      isPackage: readBoolean(item, "isPackage", "IsPackage") ?? false,
-      isRequired: readBoolean(item, "isRequired", "IsRequired") ?? false,
-      isAdditional:
-        readBoolean(item, "isAdditional", "IsAdditional") ?? false,
-      packageId: readInteger(item, "packageId", "PackageId"),
-      productId: readInteger(item, "productId", "ProductId") ?? 0,
-      price: readDecimal(item, "price", "Price"),
-      qty: readInteger(item, "qty", "Qty") ?? 0,
-      amount: readDecimal(item, "amount", "Amount"),
-      incentiveSA: readDecimal(item, "incentiveSA", "IncentiveSA"),
-      incentiveTech: readDecimal(item, "incentiveTech", "IncentiveTech"),
-    }))
-    .filter((item) => item.productId > 0);
-}
 
 function readServiceLines(body: JsonRecord) {
   return readRecordArray(body, "services", "Services")
@@ -2176,46 +1733,37 @@ function numberFromDecimal(value: { toString: () => string } | number) {
   return typeof value === "number" ? value : Number(value.toString());
 }
 
-function signedManualQuantity(transactionType: string | null, quantity: number) {
-  const type = normalizeInventoryType(transactionType);
-  if (type === "Stock Out") return -Math.abs(quantity);
-  if (type === "Stock In") return Math.abs(quantity);
-  return quantity;
-}
 
-function normalizeInventoryType(value: string | null) {
-  const key = (value ?? "")
-    .trim()
-    .toLowerCase()
-    .replaceAll("_", " ")
-    .replaceAll("-", " ");
-
-  if (["stock in", "in", "receive", "receipt", "purchase"].includes(key)) {
-    return "Stock In";
-  }
-
-  if (["stock out", "out", "issue", "issued", "release"].includes(key)) {
-    return "Stock Out";
-  }
-
-  if (["adjustment", "adjust"].includes(key)) return "Adjustment";
-
-  return "";
-}
-
-function isCanceledStatus(
-  status: { Name: string | null; Description: string | null } | null,
+async function resolveJobStatusIdOrDefault(
+  requestedJobStatusId: number,
+  ...fallbackStatusNames: string[]
 ) {
-  const text = `${status?.Name ?? ""} ${status?.Description ?? ""}`.toUpperCase();
-  return text.includes("CANCEL") || text.includes("VOID") || text.includes("DELETE");
-}
+  if (requestedJobStatusId > 0) {
+    const exists = await prisma.jobStatus.findUnique({
+      where: { Id: requestedJobStatusId },
+      select: { Id: true },
+    });
+    return exists ? requestedJobStatusId : null;
+  }
 
-function formatQuantity(value: number) {
-  return Number.isInteger(value) ? value.toFixed(0) : value.toFixed(2).replace(/0+$/, "").replace(/\.$/, "");
-}
+  const normalized = fallbackStatusNames.map((s) => s.toUpperCase());
+  if (normalized.length > 0) {
+    const fallback = await prisma.jobStatus.findFirst({
+      where: {
+        OR: normalized.map((s) => ({
+          Name: { equals: s, mode: "insensitive" as const },
+        })),
+      },
+      select: { Id: true },
+    });
+    if (fallback) return fallback.Id;
+  }
 
-function addToMap(map: Map<number, number>, key: number, value: number) {
-  map.set(key, (map.get(key) ?? 0) + value);
+  const firstStatus = await prisma.jobStatus.findFirst({
+    orderBy: { Id: "asc" },
+    select: { Id: true },
+  });
+  return firstStatus?.Id ?? null;
 }
 
 function normalizePrismaError(error: unknown, entityName: string) {

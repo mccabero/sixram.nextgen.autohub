@@ -108,7 +108,7 @@ async function existsByType(type: string, id: number) {
     case "deposits":
       return !!(await prisma.deposit.findUnique({ where: { Id: id }, select: { Id: true } }));
     case "quicksales":
-      return !!(await prisma.quickSale.findUnique({ where: { Id: id }, select: { Id: true } }));
+      return false;
     case "expenses":
       return !!(await prisma.expense.findUnique({ where: { Id: id }, select: { Id: true } }));
     default:
@@ -143,7 +143,6 @@ async function updateOperationStatus(
       await prisma.deposit.update({ where: { Id: id }, data: { JobStatusId: jobStatusId, UpdatedById: actorUserId, UpdatedDateTime: updatedDateTime } });
       return;
     case "quicksales":
-      await prisma.quickSale.update({ where: { Id: id }, data: { JobStatusId: jobStatusId, UpdatedById: actorUserId, UpdatedDateTime: updatedDateTime } });
       return;
     case "expenses":
       await prisma.expense.update({ where: { Id: id }, data: { JobStatusId: jobStatusId, UpdatedById: actorUserId, UpdatedDateTime: updatedDateTime } });

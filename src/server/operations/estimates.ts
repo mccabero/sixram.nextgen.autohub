@@ -696,6 +696,9 @@ export async function updateEstimate(
 
     await rejectReopenTransition(existing.JobStatusId, jobStatusId);
     data.JobStatusId = jobStatusId;
+  } else if (readString(body, "status", "Status")?.toUpperCase() === "CONVERTED") {
+    const convertedId = await resolveJobStatusIdOrDefault(0, "CONVERTED");
+    if (convertedId) data.JobStatusId = convertedId;
   }
 
   validateDiscountRemarks(

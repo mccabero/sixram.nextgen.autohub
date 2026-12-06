@@ -386,10 +386,9 @@ export async function getInvoice(id: number) {
 
   if (!row) return null;
 
-  const [jobOrderServices, jobOrderProducts, invoicePackages, jobOrderTechs] =
+  const [jobOrderServices, invoicePackages, jobOrderTechs] =
     await Promise.all([
       row.JobOrderId > 0 ? getJobOrderServices(row.JobOrderId) : [],
-      row.JobOrderId > 0 ? getJobOrderProducts(row.JobOrderId) : [],
       getInvoicePackages(id),
       row.JobOrderId > 0 ? getJobOrderTechnicians(row.JobOrderId) : [],
     ]);
@@ -397,9 +396,6 @@ export async function getInvoice(id: number) {
   let services:
     | Awaited<ReturnType<typeof getJobOrderServices>>
     | Awaited<ReturnType<typeof getEstimateServices>> = jobOrderServices;
-  let products:
-    | Awaited<ReturnType<typeof getJobOrderProducts>>
-    | Awaited<ReturnType<typeof getEstimateProducts>> = jobOrderProducts;
   let packages:
     | Awaited<ReturnType<typeof getInvoicePackages>>
     | Awaited<ReturnType<typeof getEstimatePackages>>
@@ -412,17 +408,13 @@ export async function getInvoice(id: number) {
       services.length === 0
         ? getEstimateServices(estimateId, row.JobOrderId)
         : Promise.resolve(services),
-      products.length === 0
-        ? getEstimateProducts(estimateId, row.JobOrderId)
-        : Promise.resolve(products),
       packages.length === 0
         ? getEstimatePackages(estimateId)
         : Promise.resolve(packages),
     ]);
 
     services = fallbackResults[0];
-    products = fallbackResults[1];
-    packages = fallbackResults[2];
+    packages = fallbackResults[1];
   }
 
   if (packages.length === 0 && row.JobOrderId > 0) {
@@ -520,7 +512,6 @@ export async function getInvoice(id: number) {
         }
       : null,
     services,
-    products,
     packages,
     technicians,
   };
@@ -843,7 +834,7 @@ export async function completeJobOrderAsInvoice(
           JobStatusId: openStatusId,
           CustomerId: jobOrder.CustomerId,
           CustomerPO: jobOrder.CustomerPO ?? "",
-          AdvisorUserId: jobOrder.AdvisorUserId,
+          AdvisorUserId: jobOrder.AdvisorUserId ?? 0,
           Summary: jobOrder.Summary ?? "",
           SubTotal: jobOrder.SubTotal,
           VAT12: jobOrder.VAT12,
@@ -935,50 +926,6 @@ async function getJobOrderServices(jobOrderId: number) {
   }));
 }
 
-async function getJobOrderProducts(jobOrderId: number) {
-  const rows = await prisma.jobOrderProduct.findMany({
-    where: { JobOrderId: jobOrderId },
-    orderBy: { Id: "asc" },
-    select: {
-      Id: true,
-      IsPackage: true,
-      IsRequired: true,
-      IsAdditional: true,
-      PackageId: true,
-      JobOrderId: true,
-      ProductId: true,
-      Price: true,
-      Qty: true,
-      Amount: true,
-      IncentiveSA: true,
-      IncentiveTech: true,
-      Product: {
-        select: {
-          Id: true,
-          Name: true,
-          DisplayName: true,
-          PartNo: true,
-        },
-      },
-    },
-  });
-
-  return rows.map((row) => ({
-    id: row.Id,
-    isPackage: row.IsPackage,
-    isRequired: row.IsRequired,
-    isAdditional: row.IsAdditional,
-    packageId: row.PackageId,
-    jobOrderId: row.JobOrderId,
-    productId: row.ProductId,
-    price: row.Price,
-    qty: row.Qty,
-    amount: row.Amount,
-    incentiveSA: row.IncentiveSA,
-    incentiveTech: row.IncentiveTech,
-    product: mapProduct(row.Product),
-  }));
-}
 
 async function getJobOrderTechnicians(jobOrderId: number) {
   const rows = await prisma.jobOrderTechnician.findMany({

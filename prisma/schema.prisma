@@ -400,7 +400,7 @@ model JobOrder {
   EstimateId           Int?
   ReferenceNo          String    @db.VarChar(255)
   TransactionDate      DateTime? @db.Timestamp(3)
-  ExpirationDate       DateTime? @db.Timestamp(3)
+  AvailmentTime        String?   @db.VarChar(10)
   JobStatusId          Int
   CustomerId           Int
   VehicleId            Int
@@ -434,7 +434,6 @@ model JobOrder {
   DepositsAsJobOrder            Deposit[]            @relation("FK_Deposit_JobOrder")
   InvoicesAsJobOrder            Invoice[]            @relation("FK_Invoice_JobOrder")
   JobOrderPackagesAsJobOrder    JobOrderPackage[]    @relation("FK_JobOrderPackage_JobOrderPackage")
-  JobOrderProductsAsJobOrder    JobOrderProduct[]    @relation("FK_JobOrderProduct_JobOrder")
   JobOrderServicesAsJobOrder    JobOrderService[]    @relation("FK_JobOrderService_JobOrder")
   JobOrderTechniciansAsJobOrder JobOrderTechnician[] @relation("FK_JobOrderTechnician_JobOrder")
 
@@ -459,29 +458,6 @@ model JobOrderPackage {
   @@map("JobOrderPackages")
 }
 
-model JobOrderProduct {
-  Id              Int      @id @default(autoincrement())
-  IsPackage       Boolean
-  IsRequired      Boolean  @default(true)
-  IsAdditional    Boolean  @default(false)
-  PackageId       Int?
-  JobOrderId      Int
-  ProductId       Int
-  Price           Decimal  @db.Decimal(18, 2)
-  Qty             Int
-  Amount          Decimal  @db.Decimal(18, 2)
-  IncentiveSA     Decimal  @default(0) @db.Decimal(18, 2)
-  IncentiveTech   Decimal  @default(0) @db.Decimal(18, 2)
-  CreatedById     Int
-  CreatedDateTime DateTime @db.Timestamp(3)
-  UpdatedById     Int
-  UpdatedDateTime DateTime @db.Timestamp(3)
-
-  JobOrder JobOrder @relation("FK_JobOrderProduct_JobOrder", fields: [JobOrderId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_JobOrderProduct_JobOrder")
-  Product  Product  @relation("FK_JobOrderProduct_Product", fields: [ProductId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_JobOrderProduct_Product")
-
-  @@map("JobOrderProducts")
-}
 
 model JobOrderService {
   Id              Int      @id @default(autoincrement())
@@ -768,7 +744,6 @@ model Product {
   Supplier                              Supplier                      @relation("FK_Product_Supplier", fields: [SupplierId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Product_Supplier")
   UnitOfMeasure                         UnitOfMeasure                 @relation("FK_Product_UnitOfMeasure", fields: [UnitOfMeasureId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Product_UnitOfMeasure")
   EstimateProductsAsProduct             EstimateProduct[]             @relation("FK_EstimateProduct_Product")
-  JobOrderProductsAsProduct             JobOrderProduct[]             @relation("FK_JobOrderProduct_Product")
   ServiceProductsAsProduct              ServiceProduct[]              @relation("FK_ServiceProduct_Product")
   ProductInventoryCheckItemsAsProduct   ProductInventoryCheckItem[]   @relation("FK_ProductInventoryCheckItems_Products")
   ProductInventoryTransactionsAsProduct ProductInventoryTransaction[] @relation("FK_ProductInventoryTransactions_Products")
