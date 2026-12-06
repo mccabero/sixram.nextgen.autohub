@@ -20,7 +20,6 @@ const invoiceListSelect = {
   SubTotal: true,
   VAT12: true,
   LaborDiscount: true,
-  ProductDiscount: true,
   AdditionalDiscount: true,
   TotalAmount: true,
   CreatedById: true,
@@ -57,7 +56,6 @@ const invoiceDetailSelect = {
   SubTotal: true,
   VAT12: true,
   LaborDiscount: true,
-  ProductDiscount: true,
   AdditionalDiscount: true,
   TotalAmount: true,
   CreatedById: true,
@@ -167,7 +165,6 @@ export async function listInvoices() {
     subTotal: row.SubTotal,
     vat12: row.VAT12,
     laborDiscount: row.LaborDiscount,
-    productDiscount: row.ProductDiscount,
     additionalDiscount: row.AdditionalDiscount,
     totalAmount: row.TotalAmount,
     createdById: row.CreatedById,
@@ -284,7 +281,6 @@ export async function listAccountsReceivable(searchParams: URLSearchParams) {
         CreatedDateTime: true,
         TotalAmount: true,
         LaborDiscount: true,
-        ProductDiscount: true,
         AdditionalDiscount: true,
         Customer: {
           select: {
@@ -358,7 +354,6 @@ export async function listAccountsReceivable(searchParams: URLSearchParams) {
         invoiceAmount,
         discountAmount: roundCurrency(
           numberFromDecimal(invoice.LaborDiscount) +
-            numberFromDecimal(invoice.ProductDiscount) +
             numberFromDecimal(invoice.AdditionalDiscount),
         ),
         depositAmount: roundCurrency(depositAmount),
@@ -457,7 +452,6 @@ export async function getInvoice(id: number) {
     subTotal: row.SubTotal,
     vat12: row.VAT12,
     laborDiscount: row.LaborDiscount,
-    productDiscount: row.ProductDiscount,
     additionalDiscount: row.AdditionalDiscount,
     totalAmount: row.TotalAmount,
     createdById: row.CreatedById,
@@ -583,7 +577,6 @@ export async function createInvoice(body: JsonRecord, actorUserId: number) {
         SubTotal: readDecimal(body, "subTotal", "SubTotal"),
         VAT12: readDecimal(body, "vat12", "VAT12"),
         LaborDiscount: readDecimal(body, "laborDiscount", "LaborDiscount"),
-        ProductDiscount: readDecimal(body, "productDiscount", "ProductDiscount"),
         AdditionalDiscount: readDecimal(
           body,
           "additionalDiscount",
@@ -650,14 +643,6 @@ export async function updateInvoice(
     readDecimal,
     "laborDiscount",
     "LaborDiscount",
-  );
-  setIfProvided(
-    data,
-    "ProductDiscount",
-    body,
-    readDecimal,
-    "productDiscount",
-    "ProductDiscount",
   );
   setIfProvided(
     data,
@@ -737,7 +722,6 @@ export async function completeJobOrderAsInvoice(
       SubTotal: true,
       VAT12: true,
       LaborDiscount: true,
-      ProductDiscount: true,
       AdditionalDiscount: true,
       TotalAmount: true,
       UpdatedById: true,
@@ -864,7 +848,6 @@ export async function completeJobOrderAsInvoice(
           SubTotal: jobOrder.SubTotal,
           VAT12: jobOrder.VAT12,
           LaborDiscount: jobOrder.LaborDiscount,
-          ProductDiscount: jobOrder.ProductDiscount,
           AdditionalDiscount: jobOrder.AdditionalDiscount,
           TotalAmount: jobOrder.TotalAmount,
           CreatedById: actorId,

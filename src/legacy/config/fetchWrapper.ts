@@ -123,10 +123,7 @@ async function wrappedFetch(input: RequestInfo, init?: RequestInit): Promise<Res
               'payment': 'payments',
               'quick-sales': 'quicksales',
               'quicksales': 'quicksales',
-              'expenses': 'expenses',
-              'pettycash': 'pettycashvouchers',
-              'petty-cash': 'pettycashvouchers',
-              'pettycashvouchers': 'pettycashvouchers'
+              'expenses': 'expenses'
             }
             const mapped = map[t]
             if (mapped) {

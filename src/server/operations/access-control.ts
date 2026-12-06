@@ -111,8 +111,6 @@ async function existsByType(type: string, id: number) {
       return !!(await prisma.quickSale.findUnique({ where: { Id: id }, select: { Id: true } }));
     case "expenses":
       return !!(await prisma.expense.findUnique({ where: { Id: id }, select: { Id: true } }));
-    case "pettycashvouchers":
-      return !!(await prisma.pettyCash.findUnique({ where: { Id: id }, select: { Id: true } }));
     default:
       throw new OperationAccessServiceError("Unsupported operation type.", 404);
   }
@@ -150,9 +148,6 @@ async function updateOperationStatus(
     case "expenses":
       await prisma.expense.update({ where: { Id: id }, data: { JobStatusId: jobStatusId, UpdatedById: actorUserId, UpdatedDateTime: updatedDateTime } });
       return;
-    case "pettycashvouchers":
-      await prisma.pettyCash.update({ where: { Id: id }, data: { JobStatusId: jobStatusId, UpdatedById: actorUserId, UpdatedDateTime: updatedDateTime } });
-      return;
     default:
       throw new OperationAccessServiceError("Unsupported operation type.", 404);
   }
@@ -174,8 +169,6 @@ function normalizeType(type: string) {
     deposit: "deposits",
     quicksale: "quicksales",
     expense: "expenses",
-    pettycash: "pettycashvouchers",
-    pettycashvoucher: "pettycashvouchers",
   };
 
   return aliases[normalized] ?? normalized;

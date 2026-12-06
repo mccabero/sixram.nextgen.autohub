@@ -77,11 +77,6 @@ const pageRoutes: RoutePermissionRule[] = [
     prefix: true,
   },
   {
-    path: "/operations/petty-cash",
-    permission: "page.operations.petty_cash.view",
-    prefix: true,
-  },
-  {
     path: "/operations/camera-events",
     permission: "page.administrator.camera_events.view",
     prefix: true,
@@ -220,11 +215,6 @@ const pageRoutes: RoutePermissionRule[] = [
     prefix: true,
   },
   { path: "/reports/payment-type", permission: "page.reports.view", prefix: true },
-  {
-    path: "/reports/petty-cash-voucher",
-    permission: "page.reports.petty_cash_voucher.view",
-    prefix: true,
-  },
   {
     path: "/reports/inventory-products",
     permission: "page.reports.inventory_products.view",
@@ -422,11 +412,6 @@ export const routePermissionRules: RoutePermissionRule[] = [
     prefix: true,
   },
   {
-    path: "/api/operations/reports/petty-cash-voucher",
-    permission: "page.reports.petty_cash_voucher.view",
-    prefix: true,
-  },
-  {
     path: "/api/operations/inspections",
     permission: "page.operations.inspection.view",
     prefix: true,
@@ -469,11 +454,6 @@ export const routePermissionRules: RoutePermissionRule[] = [
   {
     path: "/api/operations/expenses",
     permission: "page.operations.expenses.view",
-    prefix: true,
-  },
-  {
-    path: "/api/operations/pettycashvouchers",
-    permission: "page.operations.petty_cash.view",
     prefix: true,
   },
   { path: "/api/operations", permission: "page.operations.view", prefix: true },

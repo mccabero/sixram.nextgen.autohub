@@ -12,7 +12,6 @@ import {
   buildMonthlySalesSummaryPrintPage,
   buildOperationPrintPage,
   buildPaymentTypePrintPage,
-  buildPettyCashVoucherPrintPage,
   buildStaffMatrixPrintPage,
 } from "@/server/reports/service";
 
@@ -70,12 +69,6 @@ export async function handleAccountsReceivableDailyPrint(request: Request) {
 export async function handleAccountsReceivableMonthlyPrint(request: Request) {
   return printReport(request, () =>
     buildAccountsReceivablePrintPage(new URL(request.url).searchParams, false),
-  );
-}
-
-export async function handlePettyCashVoucherPrint(request: Request) {
-  return printReport(request, () =>
-    buildPettyCashVoucherPrintPage(new URL(request.url).searchParams),
   );
 }
 

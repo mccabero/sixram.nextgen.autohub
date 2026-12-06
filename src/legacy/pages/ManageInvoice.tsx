@@ -368,7 +368,6 @@ export default function ManageInvoice() {
     approvedById: '',
     summary: '',
     laborDiscount: 0,
-    productDiscount: 0,
     additionalDiscount: 0,
     amountPaid: 0
   })
@@ -562,7 +561,6 @@ export default function ManageInvoice() {
           customerPO: data.CustomerPO ?? data.customerPO ?? f.customerPO,
           summary: data.Summary ?? data.summary ?? f.summary,
           laborDiscount: data.LaborDiscount ?? data.laborDiscount ?? f.laborDiscount,
-          productDiscount: data.ProductDiscount ?? data.productDiscount ?? f.productDiscount,
           additionalDiscount: data.AdditionalDiscount ?? data.additionalDiscount ?? f.additionalDiscount,
           amountPaid: Number(data.AmountPaid ?? data.amountPaid ?? data.PaidAmount ?? data.paidAmount ?? 0) || Number(f.amountPaid || 0)
         }))
@@ -710,8 +708,8 @@ export default function ManageInvoice() {
   )
   const vat = useMemo(() => showIsChanganOption ? subTotal * 0.12 : 0, [showIsChanganOption, subTotal])
   const totalDiscount = useMemo(
-    () => Number(form.laborDiscount || 0) + Number(form.productDiscount || 0) + Number(form.additionalDiscount || 0),
-    [form.laborDiscount, form.productDiscount, form.additionalDiscount]
+    () => Number(form.laborDiscount || 0) + Number(form.additionalDiscount || 0),
+    [form.laborDiscount, form.additionalDiscount]
   )
   const totalAmount = useMemo(() => subTotal + vat - totalDiscount, [subTotal, vat, totalDiscount])
   const balanceDue = useMemo(() => totalAmount - Number(form.amountPaid || 0), [totalAmount, form.amountPaid])
@@ -1579,8 +1577,7 @@ export default function ManageInvoice() {
                   {([
                     { key: 'subTotal', label: 'Sub Total', req: true, editable: false, value: subTotal },
                     ...(showIsChanganOption ? [{ key: 'vat', label: 'VAT (12%)', req: true, editable: false, value: vat }] : []),
-                    { key: 'laborDiscount', label: 'Labor Discount', req: true, editable: true, value: Number(form.laborDiscount) || 0 },
-                    { key: 'productDiscount', label: 'Product Discount', req: true, editable: true, value: Number(form.productDiscount) || 0 },
+                    { key: 'laborDiscount', label: 'Service Discount', req: true, editable: true, value: Number(form.laborDiscount) || 0 },
                     { key: 'additionalDiscount', label: 'Additional Discount', req: true, editable: true, value: Number(form.additionalDiscount) || 0 },
                     { key: 'totalAmount', label: 'Total Amount', req: true, editable: false, value: totalAmount }
                   ] as const).map(({ key, label, req, editable, value }) => (

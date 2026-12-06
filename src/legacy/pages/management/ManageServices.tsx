@@ -124,6 +124,8 @@ export default function ManageServices() {
   const [catSuggestions, setCatSuggestions] = useState<any[]>([])
   const [catShowDrop, setCatShowDrop] = useState(false)
   const [activeTab, setActiveTab] = useState(0)
+  const [loadingService, setLoadingService] = useState(false)
+  const [loadServiceError, setLoadServiceError] = useState(false)
   const [productRows, setProductRows] = useState<ProductRow[]>([newProdRow()])
   const [allProducts, setAllProducts] = useState<any[]>([])
   const [prodPage, setProdPage] = useState(0)
@@ -141,35 +143,36 @@ export default function ManageServices() {
 
   useEffect(() => {
     if (!id || isAdd) return
+    let cancelled = false
+    setLoadingService(true)
+    setLoadServiceError(false)
     ;(async () => {
-      try {
-        const data: any = await managementService.getService(id as string)
-        if (data) {
-          const serviceGroupId = data.serviceGroup?.id ?? data.serviceGroupId ?? ''
-          const serviceCategoryId = data.serviceCategory?.id ?? data.serviceCategoryId ?? ''
-          setForm({ name: data.name ?? '', code: data.code ?? '', description: data.description ?? '', serviceGroupId, serviceCategoryId, standardRate: data.standardRate ?? 0, standardHours: data.standardHours ?? 0 })
-          if (serviceGroupId) {
-            const found = groups.find((g: any) => String(g.id) === String(serviceGroupId))
-            setGroupSearch(found?.name ?? data.serviceGroup?.name ?? '')
-          }
-          if (serviceCategoryId) {
-            const found = categories.find((c: any) => String(c.id) === String(serviceCategoryId))
-            setCatSearch(found?.name ?? data.serviceCategory?.name ?? '')
-          }
-          const svcProducts = Array.isArray(data.serviceProducts) && data.serviceProducts.length ? data.serviceProducts : []
-          setProductRows(svcProducts.length
-            ? svcProducts.map((p: any) => {
-              const prod = p.product ?? p
-              const pid = prod.id ?? p.productId ?? ''
-              const pr = Number(p.price ?? prod.sellingPrice ?? 0)
-              const q = Number(p.qty ?? 1)
-              return { key: String(++_prodKey), productId: pid, productName: prod.name ?? prod.displayName ?? p.productName ?? '', price: pr, qty: q, amount: pr * q, search: prod.name ?? prod.displayName ?? p.productName ?? '', suggestions: [], showDrop: false, ...productStockFields(prod) }
-            })
-            : [newProdRow()])
-        }
-      } catch { showToast('Error loading Service', 'error') }
+      const data: any = await managementService.getService(id as string)
+      if (cancelled) return
+      setLoadingService(false)
+      if (!data) {
+        setLoadServiceError(true)
+        showToast('Error loading Service', 'error')
+        return
+      }
+      const serviceGroupId = data.serviceGroup?.id ?? data.serviceGroupId ?? ''
+      const serviceCategoryId = data.serviceCategory?.id ?? data.serviceCategoryId ?? ''
+      setForm({ name: data.name ?? '', code: data.code ?? '', description: data.description ?? '', serviceGroupId, serviceCategoryId, standardRate: data.standardRate ?? 0, standardHours: data.standardHours ?? 0 })
+      setGroupSearch(data.serviceGroup?.name ?? '')
+      setCatSearch(data.serviceCategory?.name ?? '')
+      const svcProducts = Array.isArray(data.serviceProducts) && data.serviceProducts.length ? data.serviceProducts : []
+      setProductRows(svcProducts.length
+        ? svcProducts.map((p: any) => {
+          const prod = p.product ?? p
+          const pid = prod.id ?? p.productId ?? ''
+          const pr = Number(p.price ?? prod.sellingPrice ?? 0)
+          const q = Number(p.qty ?? 1)
+          return { key: String(++_prodKey), productId: pid, productName: prod.name ?? prod.displayName ?? p.productName ?? '', price: pr, qty: q, amount: pr * q, search: prod.name ?? prod.displayName ?? p.productName ?? '', suggestions: [], showDrop: false, ...productStockFields(prod) }
+        })
+        : [newProdRow()])
     })()
-  }, [id, isAdd, location.pathname, groups, categories, showToast])
+    return () => { cancelled = true }
+  }, [id, isAdd, showToast])
 
   function updateField(key: string, value: any) { setForm((f: any) => ({ ...f, [key]: value })); setErrors((e: any) => ({ ...e, [key]: '' })) }
 
@@ -265,9 +268,15 @@ export default function ManageServices() {
         <div className="mt-6">
           {activeTab === 0 && (
             <div className="p-4 bg-white rounded shadow-sm">
+              {loadServiceError && (
+                <div className="mb-4 rounded border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                  Failed to load service data. Please refresh and try again.
+                </div>
+              )}
               <div className="rounded border overflow-hidden">
-                  <div className="bg-gray-100 px-4 py-2 flex items-center">
+                  <div className="bg-gray-100 px-4 py-2 flex items-center justify-between">
                     <div className="text-sm font-medium text-slate-700">Service Information</div>
+                    {loadingService && <span className="text-xs text-slate-400">Loading…</span>}
                   </div>
 
                 <div className="p-4 grid grid-cols-1 gap-4">
@@ -381,10 +390,6 @@ export default function ManageServices() {
                     />
                   </div>
 
-                  <div className="flex justify-end gap-3 pt-2">
-                    <button onClick={() => navigate('/management/services')} className="px-4 py-2 border rounded bg-white text-slate-700 hover:bg-slate-50 text-sm">Cancel</button>
-                    <button onClick={handleSave} className="px-4 py-2 bg-bosch-blue text-white rounded hover:opacity-90 text-sm">Save</button>
-                  </div>
                 </div>
               </div>
 
@@ -501,6 +506,11 @@ export default function ManageServices() {
                     </button>
                   </div>
                 </div>
+              </div>
+
+              <div className="flex justify-end gap-3 pt-4">
+                <button onClick={() => navigate('/management/services')} className="px-4 py-2 border rounded bg-white text-slate-700 hover:bg-slate-50 text-sm">Cancel</button>
+                <button onClick={handleSave} className="px-4 py-2 bg-bosch-blue text-white rounded hover:opacity-90 text-sm">Save</button>
               </div>
             </div>
           )}

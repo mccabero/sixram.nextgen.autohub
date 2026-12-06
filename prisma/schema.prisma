@@ -155,7 +155,6 @@ model Estimate {
   SubTotal             Decimal   @db.Decimal(18, 2)
   VAT12                Decimal   @db.Decimal(18, 2)
   LaborDiscount        Decimal   @db.Decimal(18, 2)
-  ProductDiscount      Decimal   @db.Decimal(18, 2)
   AdditionalDiscount   Decimal   @db.Decimal(18, 2)
   TotalAmount          Decimal   @db.Decimal(18, 2)
   CreatedById          Int
@@ -359,7 +358,6 @@ model Invoice {
   SubTotal           Decimal   @db.Decimal(18, 2)
   VAT12              Decimal   @db.Decimal(18, 2)
   LaborDiscount      Decimal   @db.Decimal(18, 2)
-  ProductDiscount    Decimal   @db.Decimal(18, 2)
   AdditionalDiscount Decimal   @db.Decimal(18, 2)
   TotalAmount        Decimal   @db.Decimal(18, 2)
   CreatedById        Int
@@ -418,7 +416,6 @@ model JobOrder {
   SubTotal             Decimal   @db.Decimal(18, 2)
   VAT12                Decimal   @db.Decimal(18, 2)
   LaborDiscount        Decimal   @db.Decimal(18, 2)
-  ProductDiscount      Decimal   @db.Decimal(18, 2)
   AdditionalDiscount   Decimal   @db.Decimal(18, 2)
   TotalAmount          Decimal   @db.Decimal(18, 2)
   CreatedById          Int
@@ -539,8 +536,6 @@ model JobStatus {
   InvoicesAsJobStatus    Invoice[]    @relation("FK_Invoice_JobStatus")
   JobOrdersAsJobStatus   JobOrder[]   @relation("FK_JobOrder_JobStatus")
   PaymentsAsJobStatus    Payment[]    @relation("FK_Payment_JobStatus")
-  PettyCashAsJobStatus   PettyCash[]  @relation("FK_PettyCash_JobStatus")
-
   @@map("JobStatuses")
 }
 
@@ -742,30 +737,6 @@ model Permission {
 
   @@unique([Key], map: "UX_Permissions_Key")
   @@map("Permissions")
-}
-
-model PettyCash {
-  Id                  Int      @id @default(autoincrement())
-  IsChangan           Boolean  @default(false)
-  PCNo                String   @db.VarChar(50)
-  TransactionDateTime DateTime @db.Timestamp(3)
-  JobStatusId         Int?
-  PayTo               String   @db.Text
-  Particulars         String?  @db.Text
-  CashIn              Decimal  @db.Decimal(18, 2)
-  CashOut             Decimal  @db.Decimal(18, 2)
-  Balance             Decimal  @db.Decimal(18, 2)
-  PaidByUserId        Int
-  PaymentReceivedBy   String   @db.Text
-  CreatedById         Int
-  CreatedDateTime     DateTime @db.Timestamp(3)
-  UpdatedById         Int
-  UpdatedDateTime     DateTime @db.Timestamp(3)
-
-  JobStatus  JobStatus? @relation("FK_PettyCash_JobStatus", fields: [JobStatusId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_PettyCash_JobStatus")
-  PaidByUser User       @relation("FK_PettyCash_PaidBy_User", fields: [PaidByUserId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_PettyCash_PaidBy_User")
-
-  @@map("PettyCash")
 }
 
 model Product {
@@ -1076,7 +1047,6 @@ model User {
   JobOrdersAsApproverUser               JobOrder[]             @relation("FK_JobOrder_ApproverUser")
   JobOrdersAsEstimatorUser              JobOrder[]             @relation("FK_JobOrder_EstimatorUser")
   JobOrderTechniciansAsTechnicianUser   JobOrderTechnician[]   @relation("FK_JobOrderTechnician_User")
-  PettyCashAsPaidByUser                 PettyCash[]            @relation("FK_PettyCash_PaidBy_User")
   UserRolesAsUser                       UserRole[]             @relation("FK_UserRoles_User")
 
   @@map("Users")

@@ -423,7 +423,6 @@ export default function ManageEstimate() {
       inspectionId: null,
       summary: '',
       laborDiscount: 0,
-      productDiscount: 0,
       additionalDiscount: 0
     }
   })
@@ -661,7 +660,6 @@ export default function ManageEstimate() {
             subTotal: data.SubTotal ?? data.subTotal ?? f.subTotal,
             VAT12: data.VAT12 ?? data.vat12 ?? f.VAT12,
             laborDiscount: data.LaborDiscount ?? data.laborDiscount ?? f.laborDiscount,
-            productDiscount: data.ProductDiscount ?? data.productDiscount ?? f.productDiscount,
             additionalDiscount: data.AdditionalDiscount ?? data.additionalDiscount ?? f.additionalDiscount,
             totalAmount: data.TotalAmount ?? data.totalAmount ?? f.totalAmount,
             inspectionId: data.InspectionId ?? data.inspectionId ?? null,
@@ -702,7 +700,7 @@ export default function ManageEstimate() {
             return { key: String(++_rowKey), userId: uid, userName: uname, search: uname, suggestions: [], showDrop: false }
           })
           const loadedSgName = String(sgName ?? '').trim().toLowerCase()
-          const loadedIsCarWasher = loadedSgName.includes('car washer') || loadedSgName.includes('carwasher') || loadedSgName === 'car wash'
+          const loadedIsCarWasher = loadedSgName.includes('car wash')
           if (loadedIsCarWasher) {
             setCarWashRows(() => techRowsMapped)
           } else {
@@ -792,7 +790,7 @@ export default function ManageEstimate() {
 
   // Services / Labor row handlers
   function updateSvcRow(key: string, patch: Partial<ServiceRow>) {
-    setServiceRows(rows => rows.map(r => { if (r.key !== key) return r; const u = { ...r, ...patch }; u.amount = Number(u.rate) * Number(u.hours); return u }))
+    setServiceRows(rows => rows.map(r => { if (r.key !== key) return r; const u = { ...r, ...patch }; u.amount = Number(u.rate); return u }))
   }
   function searchSvc(key: string, q: string) {
     const suggestions = q.trim() ? filteredServices.filter(s => (s.name ?? '').toLowerCase().includes(q.toLowerCase())).slice(0, 10) : filteredServices.slice(0, 10)
@@ -802,8 +800,7 @@ export default function ManageEstimate() {
     setServiceRows(rows => rows.map(r => {
       if (r.key !== key) return r
       const rate = Number(svc.standardRate ?? svc.rate ?? 0)
-      const hours = Number(svc.standardHours ?? r.hours ?? 1)
-      return { ...r, serviceId: svc.id, serviceName: svc.name, search: svc.name, rate, hours, amount: rate * hours, suggestions: [], showDrop: false }
+      return { ...r, serviceId: svc.id, serviceName: svc.name, search: svc.name, rate, amount: rate, suggestions: [], showDrop: false }
     }))
   }
 
@@ -870,8 +867,8 @@ export default function ManageEstimate() {
   )
   const vat = useMemo(() => showIsChanganOption ? subTotal * 0.12 : 0, [showIsChanganOption, subTotal])
   const totalDiscount = useMemo(
-    () => Number(form.laborDiscount || 0) + Number(form.productDiscount || 0) + Number(form.additionalDiscount || 0),
-    [form.laborDiscount, form.productDiscount, form.additionalDiscount]
+    () => Number(form.laborDiscount || 0) + Number(form.additionalDiscount || 0),
+    [form.laborDiscount, form.additionalDiscount]
   )
   const totalAmount = useMemo(() => subTotal + vat - totalDiscount, [subTotal, vat, totalDiscount])
   const activeServiceCount = useMemo(() => serviceRows.filter(r => r.serviceId || r.serviceName).length, [serviceRows])
@@ -893,9 +890,11 @@ export default function ManageEstimate() {
     [allUsers]
   )
   const isCarWasherGroup = useMemo(() => {
-    const name = String(form.serviceGroup ?? '').trim().toLowerCase()
-    return name.includes('car washer') || name.includes('carwasher') || name === 'car wash'
-  }, [form.serviceGroup])
+    const nameFromForm = String(form.serviceGroup ?? '').trim().toLowerCase()
+    const sg = allServiceGroups.find(g => String(g.id) === String(form.serviceGroupId))
+    const name = nameFromForm || String(sg?.name ?? '').trim().toLowerCase()
+    return name.includes('car wash')
+  }, [form.serviceGroup, form.serviceGroupId, allServiceGroups])
 
   const SIZE_SUFFIX: Record<string, string> = { S: 'SM', M: 'MD', L: 'LG', XL: 'XL', XXL: 'XXL' }
   const ALL_SIZE_SUFFIXES = ['-SM', '-MD', '-LG', '-XL', '-XXL']
@@ -946,8 +945,7 @@ export default function ManageEstimate() {
         .filter(s => !existingIds.has(s.id))
         .map(s => {
           const rate = Number(s.standardRate ?? s.rate ?? 0)
-          const hours = Number(s.standardHours ?? 1)
-          return { ...newSvcRow(), serviceId: s.id, serviceName: s.name, search: s.name, rate, hours, amount: rate * hours }
+          return { ...newSvcRow(), serviceId: s.id, serviceName: s.name, search: s.name, rate, amount: rate }
         })
       if (newRows.length > 0) {
         setServiceRows(rows => {
@@ -1016,8 +1014,7 @@ export default function ManageEstimate() {
         const added = pkgServices.map((s: any) => {
           const svc = s.service ?? s
           const rate = Number(s.rate ?? svc.standardRate ?? 0)
-          const hours = Number(s.hours ?? svc.standardHours ?? 1)
-          return { key: String(++_rowKey), serviceId: svc.id ?? s.serviceId ?? '', serviceName: svc.name ?? s.serviceName ?? '', rate, hours, amount: rate * hours, isPackage: true, isRequired: !!(s.isRequired ?? s.IsRequired), isAdditional: false, packageKey: pkgKey, search: svc.name ?? s.serviceName ?? '', suggestions: [], showDrop: false }
+          return { key: String(++_rowKey), serviceId: svc.id ?? s.serviceId ?? '', serviceName: svc.name ?? s.serviceName ?? '', rate, hours: 1, amount: rate, isPackage: true, isRequired: !!(s.isRequired ?? s.IsRequired), isAdditional: false, packageKey: pkgKey, search: svc.name ?? s.serviceName ?? '', suggestions: [], showDrop: false }
         })
         return base.length ? [...base, ...added] : added
       })
@@ -1281,7 +1278,6 @@ export default function ManageEstimate() {
         subTotal,
         vat12: vat,
         laborDiscount: Number(form.laborDiscount) || 0,
-        productDiscount: Number(form.productDiscount) || 0,
         additionalDiscount: Number(form.additionalDiscount) || 0,
         totalAmount,
         createdById: form.serviceAdvisorId ? Number(form.serviceAdvisorId) : 0,
@@ -1716,7 +1712,7 @@ export default function ManageEstimate() {
         <div className="bg-white rounded shadow-sm">
           <div className="rounded border">
             <div className="bg-gray-100 px-4 py-2 flex items-center justify-between rounded-t">
-              <div className="text-sm font-medium text-slate-700">Services / Labor</div>
+              <div className="text-sm font-medium text-slate-700">Services</div>
               {isEditable && form.serviceGroupId && (
                 <button
                   onClick={() => { setShowBrowseModal(true); loadPackages() }}
@@ -1731,8 +1727,6 @@ export default function ManageEstimate() {
                 <thead>
                   <tr className="border-b text-slate-600 text-left">
                     <th className="pb-2 font-medium pr-3 w-1/2">Service Name</th>
-                    <th className="pb-2 font-medium pr-3">Rate</th>
-                    <th className="pb-2 font-medium pr-3">Hours</th>
                     <th className="pb-2 font-medium pr-3">Amount</th>
                     <th className="pb-2 font-medium pr-3 text-center w-16">Pkg</th>
                     <th className="pb-2 font-medium pr-3 text-center w-24">Required</th>
@@ -1752,16 +1746,6 @@ export default function ManageEstimate() {
                         <div className={`relative flex items-center gap-2 border rounded px-3 py-2 ${canEditPrice ? 'bg-white' : 'bg-slate-50 border-slate-200'}`}>
                           <CurrencyInput value={row.rate} onChange={v => updateSvcRow(row.key, { rate: v })} disabled={!canEditPrice} className={`min-w-0 flex-1 bg-transparent outline-none text-sm disabled:cursor-not-allowed disabled:text-slate-400 ${!canEditPrice ? 'pr-14' : ''}`} />
                           {!canEditPrice && <PriceEditLockedBadge className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />}
-                        </div>
-                      </td>
-                      <td className="py-2 pr-3">
-                        <div className="border rounded px-3 py-2 bg-white">
-                          <input type="number" step="0.01" value={row.hours} onChange={e => updateSvcRow(row.key, { hours: Number(e.target.value) })} className="w-full bg-transparent outline-none text-sm" />
-                        </div>
-                      </td>
-                      <td className="py-2 pr-3">
-                        <div className="border rounded px-3 py-2 bg-gray-50">
-                          <input value={fmt(row.amount)} readOnly className="w-full bg-transparent outline-none text-sm text-slate-500 cursor-not-allowed" />
                         </div>
                       </td>
                       <td className="py-2 pr-3 text-center">
@@ -1829,7 +1813,7 @@ export default function ManageEstimate() {
                   {/* Detailer — hidden when service group is Car Washer */}
                   {!isCarWasherGroup && (
                     <div>
-                      <label className="block text-sm font-medium text-slate-700">Detailer <span className="text-rose-600">*</span></label>
+                      <label className="block text-sm font-medium text-slate-700">Detailer <span className="text-rose-600">*</span> <span className="text-xs text-slate-500 font-normal">(Max {MAX_TECHNICIANS})</span></label>
                       <div className="mt-2 flex flex-col gap-2">
                         {techRows.map(row => (
                           <div key={row.key} className="relative flex items-center gap-2 border rounded px-3 py-2 bg-white">
@@ -1881,7 +1865,7 @@ export default function ManageEstimate() {
                   {/* Car Washer — hidden when service group is NOT Car Washer */}
                   {isCarWasherGroup && (
                     <div>
-                      <label className="block text-sm font-medium text-slate-700">Car Washer <span className="text-rose-600">*</span></label>
+                      <label className="block text-sm font-medium text-slate-700">Car Washer <span className="text-rose-600">*</span> <span className="text-xs text-slate-500 font-normal">(Max {MAX_TECHNICIANS})</span></label>
                       <div className="mt-2 flex flex-col gap-2">
                         {carWashRows.map(row => (
                           <div key={row.key} className="relative flex items-center gap-2 border rounded px-3 py-2 bg-white">
@@ -1953,11 +1937,10 @@ export default function ManageEstimate() {
                   {([
                     { label: 'Sub Total', req: true, value: fmt(subTotal) },
                     ...(showIsChanganOption ? [{ label: 'VAT (12%)', req: true, value: fmt(vat) }] : []),
-                    { label: 'Labor Discount', req: true, field: 'laborDiscount' },
-                    { label: 'Product Discount', req: true, field: 'productDiscount' },
+                    { label: 'Service Discount', req: true, field: 'laborDiscount' },
                     { label: 'Additional Discount', req: true, field: 'additionalDiscount' },
                     { label: 'Total Amount', req: true, value: fmt(totalAmount) }
-                  ] as Array<{ label: string; req: boolean; value?: string; field?: 'laborDiscount' | 'productDiscount' | 'additionalDiscount' }>).map(({ label, req, value, field }) => (
+                  ] as Array<{ label: string; req: boolean; value?: string; field?: 'laborDiscount' | 'additionalDiscount' }>).map(({ label, req, value, field }) => (
                     <div key={label} className="flex items-center gap-4">
                       <span className="text-sm font-medium text-slate-700 w-36 shrink-0">{label} {req && <span className="text-rose-600">*</span>}</span>
                       <div className={`flex-1 flex items-center gap-2 border rounded px-3 py-2 ${label === 'Total Amount' ? 'bg-sky-50 border-sky-100' : 'bg-white'}`}>
@@ -2112,6 +2095,7 @@ export default function ManageEstimate() {
                               <div className="min-w-0">
                                 <div className="text-xs text-slate-400 font-mono">{p.code ?? p.id}</div>
                                 <div className="text-sm font-medium text-slate-800 truncate">{p.name ?? p.title}</div>
+                                {(p.summary ?? p.description ?? p.subtitle) && <div className="mt-0.5 text-[11px] text-slate-400 leading-tight line-clamp-2">{p.summary ?? p.description ?? p.subtitle}</div>}
                                 <div className="mt-1 text-xs text-slate-500 tabular-nums">{fmt(getPackageAmount(p))}</div>
                               </div>
                               <div className={`shrink-0 mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center ${selected ? 'bg-sky-600 border-sky-600' : 'border-slate-300 bg-white'}`}>

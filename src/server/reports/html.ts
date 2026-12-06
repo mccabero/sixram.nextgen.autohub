@@ -352,7 +352,6 @@ export type AvailmentPrintData = {
   subTotal: number;
   vat12: number;
   laborDiscount: number;
-  productDiscount: number;
   additionalDiscount: number;
   totalAmount: number;
 };
@@ -425,8 +424,7 @@ export function renderAvailmentHtml(data: AvailmentPrintData): string {
 
   // Discount lines
   const discountLines = [
-    data.laborDiscount     !== 0 ? `<div class="al"><span>Labor Discount:</span><span>-${P}${fmt(data.laborDiscount)}</span></div>`     : "",
-    data.productDiscount   !== 0 ? `<div class="al"><span>Product Discount:</span><span>-${P}${fmt(data.productDiscount)}</span></div>`   : "",
+    data.laborDiscount     !== 0 ? `<div class="al"><span>Service Discount:</span><span>-${P}${fmt(data.laborDiscount)}</span></div>`     : "",
     data.additionalDiscount !== 0 ? `<div class="al"><span>Additional Discount:</span><span>-${P}${fmt(data.additionalDiscount)}</span></div>` : "",
   ].join("");
 

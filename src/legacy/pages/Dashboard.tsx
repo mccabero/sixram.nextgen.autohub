@@ -701,7 +701,6 @@ export default function Dashboard(){
         for (const it of invoices) {
           if (!withinFilter(it, invDate)) continue
           tDiscount += (Number(it.laborDiscount ?? it.labor_discount ?? it.laborDiscountAmount ?? it.labor_discount_amount ?? 0) || 0)
-                     + (Number(it.productDiscount ?? it.product_discount ?? it.productDiscountAmount ?? it.product_discount_amount ?? 0) || 0)
                      + (Number(it.additionalDiscount ?? it.additional_discount ?? it.additionalDiscountAmount ?? it.additional_discount_amount ?? 0) || 0)
         }
         for (const it of expenses) {
@@ -729,7 +728,6 @@ export default function Dashboard(){
           addToMonth(expenses, expDate, 'expenses', it => Number(it.amount ?? 0) || 0)
           addToMonth(invoices, invDate, 'discounts', it =>
             (Number(it.laborDiscount ?? it.labor_discount ?? it.laborDiscountAmount ?? it.labor_discount_amount ?? 0) || 0) +
-            (Number(it.productDiscount ?? it.product_discount ?? it.productDiscountAmount ?? it.product_discount_amount ?? 0) || 0) +
             (Number(it.additionalDiscount ?? it.additional_discount ?? it.additionalDiscountAmount ?? it.additional_discount_amount ?? 0) || 0)
           )
           setMonthlySales(months.map(m => ({ month: m.label, sales: m.sales, expenses: m.expenses, discounts: m.discounts })))
@@ -747,7 +745,6 @@ export default function Dashboard(){
           accum(expMap, expenses, expDate, it => Number(it.amount ?? 0) || 0)
           accum(discMap, invoices, invDate, it =>
             (Number(it.laborDiscount ?? it.labor_discount ?? it.laborDiscountAmount ?? it.labor_discount_amount ?? 0) || 0) +
-            (Number(it.productDiscount ?? it.product_discount ?? it.productDiscountAmount ?? it.product_discount_amount ?? 0) || 0) +
             (Number(it.additionalDiscount ?? it.additional_discount ?? it.additionalDiscountAmount ?? it.additional_discount_amount ?? 0) || 0)
           )
           const keys = new Set([...salesMap.keys(), ...expMap.keys()])

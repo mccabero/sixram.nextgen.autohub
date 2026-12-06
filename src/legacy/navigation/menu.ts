@@ -18,7 +18,6 @@ export const navigationItems: NavItem[] = [
     { to: '/operations/accounts-receivable', label: 'Accounts Receivable', permissionKey: 'page.operations.accounts_receivable.view' },
     { to: '/operations/deposit', label: 'Deposit', permissionKey: 'page.operations.deposit.view' },
     { to: '/operations/expenses', label: 'Expenses', permissionKey: 'page.operations.expenses.view' },
-    { to: '/operations/petty-cash', label: 'Petty Cash Voucher', permissionKey: 'page.operations.petty_cash.view' },
   ] },
   { to: '/management', label: 'Management', icon: FileText, roles: ['ADMIN', 'STAFF'], permissionKey: 'page.management.view', children: [
     { to: '/management/packages', label: 'Packages', permissionKey: 'page.management.packages.view' },
@@ -65,7 +64,6 @@ export const childIconMap: Record<string, any> = {
   '/operations/payment': CreditCard,
   '/operations/accounts-receivable': DollarSign,
   '/operations/expenses': FileText,
-  '/operations/petty-cash': FileMinus,
   '/administrators/camera-events': Activity,
   '/management/packages': FilePlus,
   '/management/services': Edit3,

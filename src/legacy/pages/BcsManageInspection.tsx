@@ -84,6 +84,7 @@ const MAX_TECHNICIANS = 3
 const STATUS_STYLES: Record<string, string> = {
   OPEN: 'bg-sky-600 text-white',
   PENDING: 'bg-amber-500 text-white',
+  CONVERTED: 'bg-emerald-600 text-white',
   CLOSED: 'bg-slate-400 text-white',
   VOID: 'bg-rose-600 text-white',
   DELETED: 'bg-rose-600 text-white'
@@ -91,6 +92,7 @@ const STATUS_STYLES: Record<string, string> = {
 const STATUS_ICONS: Record<string, React.ComponentType<{ size?: number }>> = {
   OPEN: ShieldCheck,
   PENDING: Edit2,
+  CONVERTED: FileText,
   CLOSED: X,
   VOID: X,
   DELETED: X
@@ -522,7 +524,7 @@ export default function ManageInspection() {
   }, [userList])
   const isCarWasherGroup = useMemo(() => {
     const name = (serviceGroupList.find(g => String(g.id) === String(form.serviceGroupId))?.name ?? form.serviceGroup ?? '').trim().toLowerCase()
-    return name.includes('car washer') || name.includes('carwasher') || name === 'car wash'
+    return name.includes('car wash')
   }, [serviceGroupList, form.serviceGroupId, form.serviceGroup])
   // supervisor user for quality check: first active user with supervisor role
   const supervisorUser = useMemo(() => {
@@ -682,7 +684,7 @@ export default function ManageInspection() {
           customerId: String(customerId ?? f.customerId ?? ''),
           vehicle: vehicleLabel || f.vehicle,
           vehicleId: String(vehicleId ?? f.vehicleId ?? ''),
-          serviceGroup: f.serviceGroup,
+          serviceGroup: (data.serviceGroup as any)?.name ?? (data.serviceGroup as any)?.Name ?? f.serviceGroup,
           serviceGroupId: String(data.serviceGroupId ?? data.ServiceGroupId ?? f.serviceGroupId ?? ''),
           serviceAdvisor: f.serviceAdvisor,
           serviceAdvisorId: String(data.advisorUserId ?? data.AdvisorUserId ?? f.serviceAdvisorId ?? ''),
@@ -714,8 +716,8 @@ export default function ManageInspection() {
 
         const techsRaw =
           data.inspectionTechnicians ?? data.InspectionTechnicians ??
-          parsedDetails?.technicians ?? parsedDetails?.Technicians ??
-          data.technicians ?? data.Technicians
+          data.technicians ?? data.Technicians ??
+          parsedDetails?.technicians ?? parsedDetails?.Technicians
         if (Array.isArray(techsRaw) && techsRaw.length) {
           const detailerRows: TechnicianRow[] = []
           const carWasherRows: TechnicianRow[] = []
@@ -941,9 +943,9 @@ export default function ManageInspection() {
         : { name: BCS_INSPECTION_TEMPLATE_NAME, revision: 1, layoutKey: BCS_INSPECTION_LAYOUT_KEY },
       groups,
       recommendations,
-      technicians: technicians
+      technicians: (isCarWasherGroup ? carWashers : technicians)
         .filter(t => t.id || t.name.trim())
-        .map(t => ({ id: t.id, name: t.name }))
+        .map(t => ({ id: t.id, name: t.name, role: isCarWasherGroup ? 'CAR_WASHER' : 'DETAILER' }))
     })
   }
 
@@ -1036,7 +1038,6 @@ export default function ManageInspection() {
         subTotal: 0,
         vat12: 0,
         laborDiscount: 0,
-        productDiscount: 0,
         additionalDiscount: 0,
         totalAmount: 0,
         createdById: form.serviceAdvisorId ? Number(form.serviceAdvisorId) : 0,

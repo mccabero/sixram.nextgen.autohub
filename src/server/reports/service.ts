@@ -451,58 +451,6 @@ export async function buildAccountsReceivablePrintPage(
   };
 }
 
-export async function buildPettyCashVoucherPrintPage(
-  searchParams: URLSearchParams,
-) {
-  const range = parseReportDateRange(searchParams);
-  const report = await buildPettyCashVoucherReport(range);
-
-  return {
-    filename: `PETTY-CASH-${formatCompactDate(range.startDate)}-${formatCompactDate(range.endDate)}.html`,
-    page: {
-      title: "Petty Cash Voucher Report",
-      subtitle: dateCoverage(range),
-      companies: await getCompanies(),
-      summaries: [
-        {
-          title: "Totals",
-          items: [
-            { label: "Cash In", value: report.totals.cashIn },
-            { label: "Cash Out", value: report.totals.cashOut },
-            { label: "Ending Balance", value: report.totals.endingBalance },
-          ],
-        },
-      ],
-      tables: [
-        {
-          columns: [
-            "PCV No.",
-            "Transaction Date",
-            "Pay To",
-            "Received By",
-            "Particulars",
-            "Cash In",
-            "Cash Out",
-            "Balance",
-            "Encoded By",
-          ],
-          rows: report.rows.map((row) => [
-            row.pcvNo,
-            row.transactionDate,
-            row.payTo,
-            row.paymentReceivedBy,
-            row.particulars,
-            row.cashIn,
-            row.cashOut,
-            row.balance,
-            row.encodedBy,
-          ]),
-        },
-      ],
-    } satisfies PrintPage,
-  };
-}
-
 export async function buildStaffMatrixPrintPage(
   searchParams: URLSearchParams,
   kind: StaffMatrixKind,
@@ -594,7 +542,6 @@ async function buildDailySalesReport(searchParams: URLSearchParams) {
       JobOrderId: true,
       TotalAmount: true,
       LaborDiscount: true,
-      ProductDiscount: true,
       AdditionalDiscount: true,
       Customer: {
         select: {
@@ -749,7 +696,6 @@ async function buildMonthlySalesSummaryReport(range: DateRange) {
         Invoice: {
           select: {
             LaborDiscount: true,
-            ProductDiscount: true,
             AdditionalDiscount: true,
             JobStatus: { select: { Name: true, Description: true } },
           },
@@ -776,7 +722,6 @@ async function buildMonthlySalesSummaryReport(range: DateRange) {
     if (firstPaymentDate?.getTime() === startOfDay(detail.Payment.PaymentDate).getTime()) {
       const discount =
         toNumber(detail.Invoice.LaborDiscount) +
-        toNumber(detail.Invoice.ProductDiscount) +
         toNumber(detail.Invoice.AdditionalDiscount);
       row.discount += discount;
       row.sales += discount;
@@ -988,56 +933,6 @@ async function buildAccountsReceivableReport(range: DateRange) {
       balanceDue: round(sum(rows, (row) => Number(row.balanceDue))),
       currentCount: rows.filter((row) => Number(row.daysOverdue) === 0).length,
       overdueCount: rows.filter((row) => Number(row.daysOverdue) > 0).length,
-    },
-  };
-}
-
-async function buildPettyCashVoucherReport(range: DateRange) {
-  const endExclusive = addDays(range.endDate, 1);
-  const rows = (
-    await prisma.pettyCash.findMany({
-      where: {
-        TransactionDateTime: { gte: range.startDate, lt: endExclusive },
-      },
-      orderBy: [{ TransactionDateTime: "asc" }, { Id: "asc" }],
-      select: {
-        PCNo: true,
-        TransactionDateTime: true,
-        PayTo: true,
-        PaymentReceivedBy: true,
-        Particulars: true,
-        CashIn: true,
-        CashOut: true,
-        Balance: true,
-        PaidByUser: {
-          select: {
-            Firstname: true,
-            LastName: true,
-          },
-        },
-        JobStatus: { select: { Name: true, Description: true } },
-      },
-    })
-  )
-    .filter((row) => !isNonPostingStatus(row.JobStatus))
-    .map((row) => ({
-      pcvNo: row.PCNo ?? "",
-      transactionDate: row.TransactionDateTime,
-      payTo: row.PayTo ?? "",
-      paymentReceivedBy: row.PaymentReceivedBy ?? "",
-      particulars: row.Particulars ?? "",
-      cashIn: round(toNumber(row.CashIn)),
-      cashOut: round(toNumber(row.CashOut)),
-      balance: round(toNumber(row.Balance)),
-      encodedBy: userName(row.PaidByUser),
-    }));
-
-  return {
-    rows,
-    totals: {
-      cashIn: round(sum(rows, (row) => row.cashIn)),
-      cashOut: round(sum(rows, (row) => row.cashOut)),
-      endingBalance: rows.length ? rows[rows.length - 1].balance : 0,
     },
   };
 }
@@ -1327,7 +1222,6 @@ async function buildEstimatePrintPage(id: number) {
     subTotal: toNumber(estimate.subTotal),
     vat12: toNumber(estimate.vat12),
     laborDiscount: toNumber(estimate.laborDiscount),
-    productDiscount: toNumber(estimate.productDiscount),
     additionalDiscount: toNumber(estimate.additionalDiscount),
     totalAmount: toNumber(estimate.totalAmount),
   };
@@ -1625,7 +1519,6 @@ function buildDailySalesDetailRows(
 
   const discount =
     toNumber(invoice.laborDiscount) +
-    toNumber(invoice.productDiscount) +
     toNumber(invoice.additionalDiscount);
   if (discount !== 0) {
     const index = Math.max(
@@ -1782,7 +1675,6 @@ function amountSummaries(operation: {
   subTotal?: DecimalLike | number | null;
   vat12?: DecimalLike | number | null;
   laborDiscount?: DecimalLike | number | null;
-  productDiscount?: DecimalLike | number | null;
   additionalDiscount?: DecimalLike | number | null;
   totalAmount?: DecimalLike | number | null;
 }) {
@@ -1792,8 +1684,7 @@ function amountSummaries(operation: {
       items: [
         { label: "Sub Total", value: operation.subTotal ?? 0 },
         { label: "VAT12", value: operation.vat12 ?? 0 },
-        { label: "Labor Discount", value: operation.laborDiscount ?? 0 },
-        { label: "Product Discount", value: operation.productDiscount ?? 0 },
+        { label: "Service Discount", value: operation.laborDiscount ?? 0 },
         { label: "Additional Discount", value: operation.additionalDiscount ?? 0 },
         { label: "Total Amount", value: operation.totalAmount ?? 0 },
       ],

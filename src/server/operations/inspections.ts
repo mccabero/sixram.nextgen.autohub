@@ -443,6 +443,10 @@ export async function updateInspection(
   }
 
   const data: Record<string, unknown> = {
+    // Resolve CONVERTED status server-side so it works even if the caller doesn't have the ID
+    ...(readString(body, "status", "Status")?.toUpperCase() === "CONVERTED" && !nextJobStatusId
+      ? { JobStatusId: await getOrCreateConvertedJobStatusId(actorUserId) }
+      : {}),
     UpdatedDateTime: new Date(),
     UpdatedById:
       readPositiveInteger(body, "updatedById", "UpdatedById") ??
@@ -701,6 +705,31 @@ async function isOpenJobStatus(jobStatusId: number) {
   });
 
   return !!status;
+}
+
+async function getOrCreateConvertedJobStatusId(actorUserId: number) {
+  const existing = await prisma.jobStatus.findFirst({
+    where: { Name: { equals: "CONVERTED", mode: "insensitive" } },
+    select: { Id: true },
+  });
+
+  if (existing) return existing.Id;
+
+  const now = new Date();
+  const actorId = actorUserId > 0 ? actorUserId : 0;
+  const created = await prisma.jobStatus.create({
+    data: {
+      Name: "CONVERTED",
+      Description: "Inspection has been converted to an availment",
+      CreatedById: actorId,
+      CreatedDateTime: now,
+      UpdatedById: actorId,
+      UpdatedDateTime: now,
+    },
+    select: { Id: true },
+  });
+
+  return created.Id;
 }
 
 async function getOrCreateDeletedJobStatusId(actorUserId: number) {

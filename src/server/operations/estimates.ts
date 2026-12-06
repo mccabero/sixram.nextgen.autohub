@@ -53,6 +53,9 @@ const estimateDetailSelect = {
   VehicleId: true,
   AdvisorUserId: true,
   ServiceGroupId: true,
+  ServiceGroup: {
+    select: { Id: true, Name: true },
+  },
   Odometer: true,
   NextOdometerReminder: true,
   CustomerPO: true,
@@ -60,7 +63,6 @@ const estimateDetailSelect = {
   SubTotal: true,
   VAT12: true,
   LaborDiscount: true,
-  ProductDiscount: true,
   AdditionalDiscount: true,
   TotalAmount: true,
   CreatedById: true,
@@ -265,6 +267,7 @@ export async function getEstimate(id: number) {
     vehicleId: row.VehicleId,
     advisorUserId: row.AdvisorUserId,
     serviceGroupId: row.ServiceGroupId,
+    serviceGroup: row.ServiceGroup ? { id: row.ServiceGroup.Id, name: row.ServiceGroup.Name } : null,
     odometer: row.Odometer,
     nextOdometerReminder: row.NextOdometerReminder,
     customerPO: row.CustomerPO,
@@ -272,7 +275,6 @@ export async function getEstimate(id: number) {
     subTotal: row.SubTotal,
     vat12: row.VAT12,
     laborDiscount: row.LaborDiscount,
-    productDiscount: row.ProductDiscount,
     additionalDiscount: row.AdditionalDiscount,
     totalAmount: row.TotalAmount,
     createdById: row.CreatedById,
@@ -432,7 +434,6 @@ export async function createEstimate(
     (await getNextEstimateReferenceNo()).referenceNo;
   const summary = readString(body, "summary", "Summary") ?? "";
   const laborDiscount = readDecimal(body, "laborDiscount", "LaborDiscount");
-  const productDiscount = readDecimal(body, "productDiscount", "ProductDiscount");
   const additionalDiscount = readDecimal(
     body,
     "additionalDiscount",
@@ -442,7 +443,6 @@ export async function createEstimate(
   validateDiscountRemarks(
     summary,
     laborDiscount,
-    productDiscount,
     additionalDiscount,
   );
   await validateEstimateLines(packages, products, services, technicians);
@@ -492,7 +492,6 @@ export async function createEstimate(
           SubTotal: readDecimal(body, "subTotal", "SubTotal"),
           VAT12: readDecimal(body, "vat12", "VAT12"),
           LaborDiscount: laborDiscount,
-          ProductDiscount: productDiscount,
           AdditionalDiscount: additionalDiscount,
           TotalAmount: readDecimal(body, "totalAmount", "TotalAmount"),
           CreatedById: createdById,
@@ -564,7 +563,6 @@ export async function updateEstimate(
       IsPackage: true,
       Summary: true,
       LaborDiscount: true,
-      ProductDiscount: true,
       AdditionalDiscount: true,
       JobStatusId: true,
       UpdatedById: true,
@@ -677,14 +675,6 @@ export async function updateEstimate(
   );
   setIfProvided(
     data,
-    "ProductDiscount",
-    body,
-    readDecimal,
-    "productDiscount",
-    "ProductDiscount",
-  );
-  setIfProvided(
-    data,
     "AdditionalDiscount",
     body,
     readDecimal,
@@ -712,8 +702,6 @@ export async function updateEstimate(
     (data.Summary as string | undefined) ?? existing.Summary ?? "",
     (data.LaborDiscount as number | undefined) ??
       numberFromDecimal(existing.LaborDiscount),
-    (data.ProductDiscount as number | undefined) ??
-      numberFromDecimal(existing.ProductDiscount),
     (data.AdditionalDiscount as number | undefined) ??
       numberFromDecimal(existing.AdditionalDiscount),
   );
@@ -1237,11 +1225,10 @@ function deriveEstimateIsPackage(
 function validateDiscountRemarks(
   remarks: string,
   laborDiscount: number,
-  productDiscount: number,
   additionalDiscount: number,
 ) {
   if (
-    (laborDiscount > 0 || productDiscount > 0 || additionalDiscount > 0) &&
+    (laborDiscount > 0 || additionalDiscount > 0) &&
     !remarks.trim()
   ) {
     throw new OperationServiceError(

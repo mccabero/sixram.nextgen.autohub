@@ -78,7 +78,6 @@ const jobOrderDetailSelect = {
   SubTotal: true,
   VAT12: true,
   LaborDiscount: true,
-  ProductDiscount: true,
   AdditionalDiscount: true,
   TotalAmount: true,
   CreatedById: true,
@@ -404,7 +403,6 @@ export async function getJobOrder(id: number) {
     subTotal: row.SubTotal,
     vat12: row.VAT12,
     laborDiscount: row.LaborDiscount,
-    productDiscount: row.ProductDiscount,
     additionalDiscount: row.AdditionalDiscount,
     totalAmount: row.TotalAmount,
     createdById: row.CreatedById,
@@ -501,7 +499,6 @@ export async function createJobOrder(body: JsonRecord, actorUserId: number) {
   const technicians = readTechnicianLines(body);
   const summary = readString(body, "summary", "Summary") ?? "";
   const laborDiscount = readDecimal(body, "laborDiscount", "LaborDiscount");
-  const productDiscount = readDecimal(body, "productDiscount", "ProductDiscount");
   const additionalDiscount = readDecimal(
     body,
     "additionalDiscount",
@@ -521,7 +518,6 @@ export async function createJobOrder(body: JsonRecord, actorUserId: number) {
   validateDiscountRemarks(
     summary,
     laborDiscount,
-    productDiscount,
     additionalDiscount,
   );
   await validateJobOrderLines(packages, products, services, technicians);
@@ -576,7 +572,6 @@ export async function createJobOrder(body: JsonRecord, actorUserId: number) {
           SubTotal: readDecimal(body, "subTotal", "SubTotal"),
           VAT12: readDecimal(body, "vat12", "VAT12"),
           LaborDiscount: laborDiscount,
-          ProductDiscount: productDiscount,
           AdditionalDiscount: additionalDiscount,
           TotalAmount: readDecimal(body, "totalAmount", "TotalAmount"),
           CreatedById: createdById,
@@ -603,7 +598,6 @@ export async function createJobOrder(body: JsonRecord, actorUserId: number) {
         subTotal: readDecimal(body, "subTotal", "SubTotal"),
         vat12: readDecimal(body, "vat12", "VAT12"),
         laborDiscount,
-        productDiscount,
         additionalDiscount,
         totalAmount: readDecimal(body, "totalAmount", "TotalAmount"),
         taggedPackages,
@@ -635,7 +629,6 @@ export async function updateJobOrder(
       IsPackage: true,
       Summary: true,
       LaborDiscount: true,
-      ProductDiscount: true,
       AdditionalDiscount: true,
       SubTotal: true,
       VAT12: true,
@@ -672,9 +665,6 @@ export async function updateJobOrder(
     hasField(body, "laborDiscount", "LaborDiscount")
       ? readDecimal(body, "laborDiscount", "LaborDiscount")
       : numberFromDecimal(existing.LaborDiscount),
-    hasField(body, "productDiscount", "ProductDiscount")
-      ? readDecimal(body, "productDiscount", "ProductDiscount")
-      : numberFromDecimal(existing.ProductDiscount),
     hasField(body, "additionalDiscount", "AdditionalDiscount")
       ? readDecimal(body, "additionalDiscount", "AdditionalDiscount")
       : numberFromDecimal(existing.AdditionalDiscount),
@@ -785,14 +775,6 @@ export async function updateJobOrder(
   );
   setIfProvided(
     data,
-    "ProductDiscount",
-    body,
-    readDecimal,
-    "productDiscount",
-    "ProductDiscount",
-  );
-  setIfProvided(
-    data,
     "AdditionalDiscount",
     body,
     readDecimal,
@@ -861,9 +843,6 @@ export async function updateJobOrder(
         laborDiscount:
           (data.LaborDiscount as number | undefined) ??
           numberFromDecimal(existing.LaborDiscount),
-        productDiscount:
-          (data.ProductDiscount as number | undefined) ??
-          numberFromDecimal(existing.ProductDiscount),
         additionalDiscount:
           (data.AdditionalDiscount as number | undefined) ??
           numberFromDecimal(existing.AdditionalDiscount),
@@ -1391,7 +1370,6 @@ type SyncEstimateContext = {
   subTotal: number;
   vat12: number;
   laborDiscount: number;
-  productDiscount: number;
   additionalDiscount: number;
   totalAmount: number;
   taggedPackages?: TaggedPackageLine[] | null;
@@ -1657,7 +1635,6 @@ async function syncLinkedEstimateAdditionalLines(
       SubTotal: context.subTotal,
       VAT12: context.vat12,
       LaborDiscount: context.laborDiscount,
-      ProductDiscount: context.productDiscount,
       AdditionalDiscount: context.additionalDiscount,
       TotalAmount: context.totalAmount,
       UpdatedById: context.updaterId,
@@ -2016,11 +1993,10 @@ function deriveIsPackage(
 function validateDiscountRemarks(
   remarks: string,
   laborDiscount: number,
-  productDiscount: number,
   additionalDiscount: number,
 ) {
   if (
-    (laborDiscount > 0 || productDiscount > 0 || additionalDiscount > 0) &&
+    (laborDiscount > 0 || additionalDiscount > 0) &&
     !remarks.trim()
   ) {
     throw new OperationServiceError(

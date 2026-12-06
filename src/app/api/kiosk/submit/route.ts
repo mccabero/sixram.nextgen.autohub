@@ -144,7 +144,6 @@ export async function POST(request: Request) {
           SubTotal: subTotal,
           VAT12: 0,
           LaborDiscount: 0,
-          ProductDiscount: 0,
           AdditionalDiscount: 0,
           TotalAmount: subTotal,
           CreatedById: kioskUserId,

@@ -16,8 +16,7 @@ import {
   openIncentivesSAReportPdf,
   openIncentivesTechReportPdf,
   openMonthlySalesSummaryPdf,
-  openPaymentTypeReportPdf,
-  openPettyCashVoucherReportPdf
+  openPaymentTypeReportPdf
 } from '../services/operationService'
 
 type PdfReportKey =
@@ -31,7 +30,6 @@ type PdfReportKey =
   | 'accounts-receivable-daily'
   | 'accounts-receivable-monthly'
   | 'payment-type'
-  | 'petty-cash-voucher'
   | 'inventory-check'
 
 type InventoryReportStatus = 'all' | 'low-stock' | 'out-of-stock'
@@ -124,7 +122,6 @@ const BASE_REPORT_GROUPS: Array<{
     Icon: MoreHorizontal,
     reports: [
       { label: 'Credit Card Payments', to: '/reports/credit-card-payment', openAsPdf: true, pdfReportKey: 'credit-card-payment' },
-      { label: 'Petty Cash Voucher', to: '/reports/petty-cash-voucher', openAsPdf: true, pdfReportKey: 'petty-cash-voucher' },
     ],
   },
 ]
@@ -327,12 +324,6 @@ export default function Reports() {
 
       if (selectedReport.pdfReportKey === 'payment-type' && selectedReport.paymentTypeId) {
         await openPaymentTypeReportPdf(selectedReport.paymentTypeId, startDate, endDate, selectedReport.paymentTypeName)
-        closeDateModal()
-        return
-      }
-
-      if (selectedReport.pdfReportKey === 'petty-cash-voucher') {
-        await openPettyCashVoucherReportPdf(startDate, endDate)
         closeDateModal()
         return
       }

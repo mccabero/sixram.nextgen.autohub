@@ -209,13 +209,6 @@ export async function openPaymentTypeReportPdf(paymentTypeId: string | number, s
   )
 }
 
-export async function openPettyCashVoucherReportPdf(start: string, end: string): Promise<void> {
-  await openPdfInNewTab(
-    `/api/operations/reports/petty-cash-voucher/print?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`,
-    'Loading petty cash voucher report...',
-    'Generating petty cash voucher report...'
-  )
-}
 
 export async function openCommissionsSAReportPdf(start: string, end: string): Promise<void> {
   await openPdfInNewTab(
@@ -367,20 +360,6 @@ export const updateDeposit = (id: string, body: Record<string, unknown>) =>
 export const deleteDeposit = (id: string | number) =>
   sendJson(`/api/operations/deposits/${id}`, 'DELETE')
 
-export const getPettyCash = () =>
-  sendJson('/api/operations/pettycashvouchers', 'GET')
-
-export const getPettyCashById = (id: string) =>
-  sendJson(`/api/operations/pettycashvouchers/${id}`, 'GET')
-
-export const savePettyCash = (body: Record<string, unknown>) =>
-  sendJson('/api/operations/pettycashvouchers', 'POST', body)
-
-export const updatePettyCash = (id: string, body: Record<string, unknown>) =>
-  sendJson(`/api/operations/pettycashvouchers/${id}`, 'PUT', body)
-
-export const deletePettyCash = (id: string) =>
-  sendJson(`/api/operations/pettycashvouchers/${id}`, 'DELETE')
 
 function authHeaders(): Record<string, string> {
   const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null

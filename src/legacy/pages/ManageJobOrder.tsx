@@ -458,7 +458,6 @@ export default function ManageJobOrder() {
     approvedById: '',
     summary: '',
     laborDiscount: 0,
-    productDiscount: 0,
     additionalDiscount: 0
   })
   const [errors, setErrors] = useState<any>({})
@@ -716,7 +715,6 @@ export default function ManageJobOrder() {
           customerPO: data.CustomerPO ?? data.customerPO ?? f.customerPO,
           summary: data.Summary ?? data.summary ?? f.summary,
           laborDiscount: data.LaborDiscount ?? data.laborDiscount ?? f.laborDiscount,
-          productDiscount: data.ProductDiscount ?? data.productDiscount ?? f.productDiscount,
           additionalDiscount: data.AdditionalDiscount ?? data.additionalDiscount ?? f.additionalDiscount,
         }))
 
@@ -944,8 +942,8 @@ export default function ManageJobOrder() {
   )
   const vat = useMemo(() => showIsChanganOption ? subTotal * 0.12 : 0, [showIsChanganOption, subTotal])
   const totalDiscount = useMemo(
-    () => Number(form.laborDiscount || 0) + Number(form.productDiscount || 0) + Number(form.additionalDiscount || 0),
-    [form.laborDiscount, form.productDiscount, form.additionalDiscount]
+    () => Number(form.laborDiscount || 0) + Number(form.additionalDiscount || 0),
+    [form.laborDiscount, form.additionalDiscount]
   )
   const totalAmount = useMemo(() => subTotal + vat - totalDiscount, [subTotal, vat, totalDiscount])
   const activeServiceCount = useMemo(() => serviceRows.filter(r => r.serviceId || r.serviceName).length, [serviceRows])
@@ -1944,11 +1942,10 @@ export default function ManageJobOrder() {
                   {([
                     { label: 'Sub Total', req: true, value: fmt(subTotal) },
                     ...(showIsChanganOption ? [{ label: 'VAT (12%)', req: true, value: fmt(vat) }] : []),
-                    { label: 'Labor Discount', req: true, field: 'laborDiscount' },
-                    { label: 'Product Discount', req: true, field: 'productDiscount' },
+                    { label: 'Service Discount', req: true, field: 'laborDiscount' },
                     { label: 'Additional Discount', req: true, field: 'additionalDiscount' },
                     { label: 'Total Amount', req: true, value: fmt(totalAmount) }
-                  ] as Array<{ label: string; req: boolean; value?: string; field?: 'laborDiscount' | 'productDiscount' | 'additionalDiscount' }>).map(({ label, req, value, field }) => (
+                  ] as Array<{ label: string; req: boolean; value?: string; field?: 'laborDiscount' | 'additionalDiscount' }>).map(({ label, req, value, field }) => (
                     <div key={label} className="flex items-center gap-4">
                       <span className="text-sm font-medium text-slate-700 w-36 shrink-0">{label} {req && <span className="text-rose-600">*</span>}</span>
                       <div className={`flex-1 flex items-center gap-2 border rounded px-3 py-2 ${label === 'Total Amount' ? 'bg-sky-50 border-sky-100' : 'bg-white'}`}>

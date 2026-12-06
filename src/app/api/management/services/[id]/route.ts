@@ -33,9 +33,13 @@ export async function GET(request: Request, context: ServiceContext) {
     return notFound();
   }
 
-  const service = await getService(serviceId);
-
-  return service ? legacyJson(service) : notFound();
+  try {
+    const service = await getService(serviceId);
+    return service ? legacyJson(service) : notFound();
+  } catch (error) {
+    console.error("[GET /api/management/services/[id]]", error);
+    return managementErrorResponse(error);
+  }
 }
 
 export async function PUT(request: Request, context: ServiceContext) {
