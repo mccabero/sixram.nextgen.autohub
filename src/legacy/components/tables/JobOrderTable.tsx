@@ -78,12 +78,7 @@ export default function JobOrderTable({ items }: { items?: Item[] }){
           jobOrderType: ((typeof it.isPackage !== 'undefined') ? (it.isPackage ? 'PACKAGE' : 'REGULAR') : (typeof it.is_package !== 'undefined') ? (it.is_package ? 'PACKAGE' : 'REGULAR') : (typeof it.IsPackage !== 'undefined') ? (it.IsPackage ? 'PACKAGE' : 'REGULAR') : (it.jobOrderType ?? it.type ?? '')),
           status: ((it.jobStatus && (it.jobStatus.name || it.jobStatus.status || it.jobStatus.Name)) ? (it.jobStatus.name ?? it.jobStatus.status ?? it.jobStatus.Name) : (it.status ?? it.statusName ?? it.status_name ?? ''))
         }))
-        mapped.sort((a: any, b: any) => {
-          const aCreated = a.createdDate ? new Date(a.createdDate).getTime() : 0
-          const bCreated = b.createdDate ? new Date(b.createdDate).getTime() : 0
-          if (bCreated !== aCreated) return bCreated - aCreated
-          return (b.id || 0) - (a.id || 0)
-        })
+        mapped.sort((a: any, b: any) => (b.id || 0) - (a.id || 0))
         setRows(mapped)
       }catch(e){ setRows([]) }finally{ setLoading(false) }
     }

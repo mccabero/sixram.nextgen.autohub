@@ -80,19 +80,7 @@ export default function EstimateTable({ items }: { items?: Item[] }){
 
   useEffect(()=>{
     const mapped = (items ?? []).map(mapItem)
-    try {
-      mapped.sort((a: Item, b: Item) => {
-        const pa = Date.parse(String(a.estimateDate || ''))
-        const pb = Date.parse(String(b.estimateDate || ''))
-        const ta = Number.isFinite(pa) && !isNaN(pa) ? pa : 0
-        const tb = Number.isFinite(pb) && !isNaN(pb) ? pb : 0
-        const byDate = tb - ta
-        if (byDate !== 0) return byDate
-        return (b.id || 0) - (a.id || 0)
-      })
-    } catch (e) {
-      // ignore sort errors and keep original order
-    }
+    mapped.sort((a: Item, b: Item) => (b.id || 0) - (a.id || 0))
     setRows(mapped)
   },[items])
   useEffect(()=>{
@@ -105,19 +93,7 @@ export default function EstimateTable({ items }: { items?: Item[] }){
         if (!res.ok){ setRows([]); return }
         const list = await res.json()
         const mapped = (Array.isArray(list) ? list : []).map(mapItem)
-        try {
-          mapped.sort((a: Item, b: Item) => {
-            const pa = Date.parse(String(a.estimateDate || ''))
-            const pb = Date.parse(String(b.estimateDate || ''))
-            const ta = Number.isFinite(pa) && !isNaN(pa) ? pa : 0
-            const tb = Number.isFinite(pb) && !isNaN(pb) ? pb : 0
-            const byDate = tb - ta
-            if (byDate !== 0) return byDate
-            return (b.id || 0) - (a.id || 0)
-          })
-        } catch (e) {
-          // ignore
-        }
+        mapped.sort((a: Item, b: Item) => (b.id || 0) - (a.id || 0))
         setRows(mapped)
       }catch(e){ setRows([]) }finally{ setLoading(false) }
     }

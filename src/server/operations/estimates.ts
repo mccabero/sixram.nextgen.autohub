@@ -186,7 +186,7 @@ export async function listEstimates() {
 
 export async function listEstimateSummary() {
   const rows = await prisma.estimate.findMany({
-    orderBy: { Id: "asc" },
+    orderBy: { Id: "desc" },
     select: {
       ...estimateListSelect,
       InspectionId: true,

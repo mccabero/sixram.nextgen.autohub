@@ -159,7 +159,7 @@ export async function listInspections() {
 
 export async function listInspectionSummary() {
   const rows = await prisma.inspection.findMany({
-    orderBy: { Id: "asc" },
+    orderBy: { Id: "desc" },
     select: inspectionListSelect,
   });
 

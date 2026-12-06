@@ -164,7 +164,7 @@ export async function listJobOrders() {
 
 export async function listJobOrderSummary() {
   const rows = await prisma.jobOrder.findMany({
-    orderBy: { Id: "asc" },
+    orderBy: { Id: "desc" },
     select: jobOrderListSelect,
   });
   const jobOrderIds = rows.map((row) => row.Id);

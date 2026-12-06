@@ -40,6 +40,7 @@ import PriceEditLockedBadge from '../components/rbac/PriceEditLockedBadge'
 import { useCanEditPricePermission } from '../hooks/useCanEditPricePermission'
 import { useShowIsChanganOption } from '../hooks/useShowIsChanganOption'
 import useDebouncedValue from '../hooks/useDebouncedValue'
+import { useNotifications } from '../contexts/NotificationContext'
 
 function CurrencyInput({ value, onChange, className, readOnly, disabled }: { value: number; onChange?: (v: number) => void; className?: string; readOnly?: boolean; disabled?: boolean }) {
   const [focused, setFocused] = useState(false)
@@ -399,6 +400,7 @@ export default function ManageEstimate() {
   const modalSearchRef = useRef<HTMLInputElement>(null)
   const showIsChanganOption = useShowIsChanganOption()
   const canEditPrice = useCanEditPricePermission()
+  const { refresh: refreshNotifications } = useNotifications()
 
   const [form, setForm] = useState<any>(() => {
     const transactionDate = dateInputValue()
@@ -1306,6 +1308,7 @@ export default function ManageEstimate() {
 
       setShowConvertConfirm(false)
       showToast('Estimate converted to job order', 'success')
+      refreshNotifications()
       navigate(`/operations/job-order/${newJobOrderId}`)
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to convert availment to job order', 'error')
