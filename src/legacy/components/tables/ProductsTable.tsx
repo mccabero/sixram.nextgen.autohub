@@ -13,8 +13,6 @@ export interface Item { id:number; name:string; description?:string }
 
 type StockFilterKey = 'ALL' | 'LOW' | 'MID' | 'HIGH'
 type ProductRow = Item & {
-  displayName?: string
-  partNo?: string
   productGroupName?: string
   productCategoryName?: string
   manufacturerName?: string
@@ -23,10 +21,6 @@ type ProductRow = Item & {
   stockStatus?: string
   purchaseCost?: number
   sellingPrice?: number
-  isQuickSalesProduct?: boolean
-  applicableVehicleCount?: number
-  applicableVehiclePreview?: string[]
-  applicableVehicleSearch?: string
   searchableText?: string
 }
 
@@ -37,37 +31,19 @@ function getStockOnHand(item: Item) {
 function buildSearchableText(row: Partial<ProductRow>) {
   return [
     row.name ?? '',
-    row.displayName ?? '',
-    row.partNo ?? '',
     row.productGroupName ?? '',
     row.productCategoryName ?? '',
     row.manufacturerName ?? '',
     row.description ?? '',
-    row.applicableVehicleSearch ?? '',
-    row.isQuickSalesProduct ? 'quick sales' : '',
   ].join(' ').toLowerCase()
 }
 
 function normalizeProductRow(product: any): ProductRow {
-  const applicableVehiclePreview = Array.isArray(product?.applicableVehiclePreview ?? product?.ApplicableVehiclePreview)
-    ? (product?.applicableVehiclePreview ?? product?.ApplicableVehiclePreview)
-        .map((value: unknown) => String(value ?? '').trim())
-        .filter(Boolean)
-    : []
-
-  const applicableVehicleSearch = String(
-    product?.applicableVehicleSearch
-    ?? product?.ApplicableVehicleSearch
-    ?? applicableVehiclePreview.join(' ')
-  )
-
   const row: ProductRow = {
     ...product,
     id: Number(product?.id ?? product?.Id ?? 0),
     name: String(product?.name ?? product?.Name ?? ''),
     description: product?.description ?? product?.Description ?? '',
-    displayName: product?.displayName ?? product?.DisplayName ?? '',
-    partNo: product?.partNo ?? product?.PartNo ?? '',
     productGroupName: product?.productGroup?.Name ?? product?.productGroup?.name ?? product?.group?.name ?? product?.group ?? product?.groupName ?? '',
     productCategoryName: product?.productCategory?.name ?? product?.productCategory?.Name ?? product?.category?.name ?? product?.category ?? product?.categoryName ?? '',
     manufacturerName: product?.manufacturer?.name ?? product?.manufacturer?.Name ?? product?.manufacturerName ?? '',
@@ -76,10 +52,6 @@ function normalizeProductRow(product: any): ProductRow {
     stockStatus: String(product?.stockStatus ?? product?.StockStatus ?? ''),
     purchaseCost: Number(product?.purchaseCost ?? product?.PurchaseCost ?? product?.purchase_cost ?? product?.cost ?? 0) || 0,
     sellingPrice: Number(product?.sellingPrice ?? product?.SellingPrice ?? product?.selling_price ?? product?.price ?? 0) || 0,
-    isQuickSalesProduct: Boolean(product?.isQuickSalesProduct ?? product?.IsQuickSalesProduct ?? false),
-    applicableVehicleCount: Number(product?.applicableVehicleCount ?? product?.ApplicableVehicleCount ?? applicableVehiclePreview.length) || 0,
-    applicableVehiclePreview,
-    applicableVehicleSearch,
   }
 
   row.searchableText = buildSearchableText(row)
@@ -224,13 +196,6 @@ export default function ProductsTable({ items }: { items?: Item[] }){
     finally{ setIsDeleting(false); setShowDeleteConfirm(false); setDeleteTargetId(null); setSearchTerm(''); setPage(0); setLoading(false) }
   }
 
-  const getApplicableVehicleSummary = (row: ProductRow) => {
-    const preview = Array.isArray(row.applicableVehiclePreview) ? row.applicableVehiclePreview.filter(Boolean) : []
-    if (preview.length === 0) return ''
-    const remaining = Math.max(0, (row.applicableVehicleCount ?? preview.length) - preview.length)
-    return remaining > 0 ? `${preview.join(', ')} +${remaining} more` : preview.join(', ')
-  }
-
   return (
     <div className="w-full">
       <ListPageHeader
@@ -241,7 +206,6 @@ export default function ProductsTable({ items }: { items?: Item[] }){
         onAdd={handleAdd}
         stats={[
           { label: 'Total', value: rows.length },
-          { label: 'Quick Sales', value: rows.filter(row => row.isQuickSalesProduct).length, tone: 'sky' },
           { label: 'Low', value: stockStats.low, tone: 'amber' },
           { label: 'Out', value: stockStats.out, tone: 'rose' },
         ]}
@@ -274,7 +238,6 @@ export default function ProductsTable({ items }: { items?: Item[] }){
                 <th className="px-5 py-3 text-right">On Hand</th>
                 <th className="px-5 py-3 text-right">Reorder</th>
                 <th className="px-5 py-3">Stock</th>
-                <th className="px-5 py-3">Quick Sales</th>
                 <th className="px-5 py-3 text-right">Purchase Cost</th>
                 <th className="px-5 py-3 text-right">Selling Price</th>
                 <th className="px-5 py-3 text-right">
@@ -285,11 +248,11 @@ export default function ProductsTable({ items }: { items?: Item[] }){
             <tbody>
               {loading && rows.length === 0 ? (
                 <tr>
-                  <td colSpan={12} className="px-5 py-10 text-center">
+                  <td colSpan={11} className="px-5 py-10 text-center">
                     <span className="text-sm text-slate-500">Loading products...</span>
                   </td>
                 </tr>
-              ) : paged.length === 0 && <EmptyState icon={Boxes} colSpan={12} />}
+              ) : paged.length === 0 && <EmptyState icon={Boxes} colSpan={11} />}
               {paged.map(row => (
                 <tr key={row.id} className="border-b border-slate-100 dark:border-slate-700/60 last:border-b-0 hover:bg-slate-50/70 dark:hover:bg-slate-700/30 transition-colors">
                   <td className="px-5 py-4 align-middle text-xs text-slate-400 dark:text-slate-500 font-mono">#{row.id}</td>
@@ -303,11 +266,6 @@ export default function ProductsTable({ items }: { items?: Item[] }){
                           <div className="text-[15px] font-semibold text-slate-900 dark:text-slate-100 group-hover:text-sky-600 dark:group-hover:text-sky-400 transition-colors">
                             {row.name}
                           </div>
-                          {!!getApplicableVehicleSummary(row) && (
-                            <div className="mt-1 max-w-[32rem] overflow-hidden text-ellipsis whitespace-nowrap text-xs text-slate-500 dark:text-slate-400">
-                              Vehicles: {getApplicableVehicleSummary(row)}
-                            </div>
-                          )}
                         </div>
                       </div>
                     </button>
@@ -318,11 +276,6 @@ export default function ProductsTable({ items }: { items?: Item[] }){
                   <td className="px-5 py-4 align-middle text-sm text-right text-slate-900 dark:text-slate-100 font-semibold tabular-nums">{formatAmount(row.stockOnHand ?? 0)}</td>
                   <td className="px-5 py-4 align-middle text-sm text-right text-slate-600 dark:text-slate-300 tabular-nums">{formatAmount(row.lowStockThreshold ?? 5)}</td>
                   <td className="px-5 py-4 align-middle whitespace-nowrap"><StockPill status={row.stockStatus} /></td>
-                  <td className="px-5 py-4 align-middle whitespace-nowrap">
-                    <span className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold ring-1 ${row.isQuickSalesProduct ? 'bg-sky-50 text-sky-700 ring-sky-200 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-500/30' : 'bg-slate-50 text-slate-600 ring-slate-200 dark:bg-slate-700/40 dark:text-slate-300 dark:ring-slate-600'}`}>
-                      {row.isQuickSalesProduct ? 'Yes' : 'No'}
-                    </span>
-                  </td>
                   <td className="px-5 py-4 align-middle text-sm text-right text-slate-600 dark:text-slate-300 tabular-nums">{formatAmount(row.purchaseCost ?? 0)}</td>
                   <td className="px-5 py-4 align-middle text-sm text-right text-slate-900 dark:text-slate-100 font-semibold tabular-nums">{formatAmount(row.sellingPrice ?? 0)}</td>
                   <td className="px-5 py-4 align-middle text-right">

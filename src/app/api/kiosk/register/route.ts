@@ -48,6 +48,7 @@ export async function POST(request: Request) {
 
   const vehicleModelId = readInt(body, "vehicleModelId");
   const yearModel = readInt(body, "yearModel", "year");
+  const kioskUserId = Number(process.env.KIOSK_SYSTEM_USER_ID ?? 1)
 
   try {
     const now = new Date();
@@ -89,9 +90,9 @@ export async function POST(request: Request) {
           ProductDiscountRate: 0,
           IsVATExempt: false,
           IsAllowWithholidingTax: false,
-          CreatedById: 1,
+          CreatedById: kioskUserId,
           CreatedDateTime: now,
-          UpdatedById: 1,
+          UpdatedById: kioskUserId,
           UpdatedDateTime: now,
         },
         select: { Id: true },

@@ -764,19 +764,6 @@ async function buildMonthlySalesSummaryReport(range: DateRange) {
 
   const invoiceIds = distinct(paymentDetails.map((detail) => detail.InvoiceId));
   const firstPaymentDateByInvoice = await getFirstPaymentDateByInvoice(invoiceIds);
-  const quickSales = (
-    await prisma.quickSale.findMany({
-      where: { TransactionDate: { gte: range.startDate, lt: endExclusive } },
-      select: {
-        TransactionDate: true,
-        TotalAmount: true,
-        Discount: true,
-        PaymentTypeParameter: { select: { Name: true } },
-        JobStatus: { select: { Name: true, Description: true } },
-      },
-    })
-  ).filter((quickSale) => !isNonPostingStatus(quickSale.JobStatus));
-
   const rowsByDate = new Map<string, MonthlySalesAccumulator>();
 
   for (const detail of paymentDetails) {
@@ -794,19 +781,6 @@ async function buildMonthlySalesSummaryReport(range: DateRange) {
       row.discount += discount;
       row.sales += discount;
     }
-  }
-
-  for (const quickSale of quickSales) {
-    const row = getMonthlyRow(rowsByDate, startOfDay(quickSale.TransactionDate));
-    const totalAmount = toNumber(quickSale.TotalAmount);
-    const discount = toNumber(quickSale.Discount);
-    row.sales += totalAmount + discount;
-    row.discount += discount;
-    addMonthlySalesPaymentAmount(
-      row,
-      quickSale.PaymentTypeParameter?.Name ?? "",
-      totalAmount,
-    );
   }
 
   const rows = Array.from(rowsByDate.values())
@@ -879,60 +853,9 @@ async function buildCreditCardPaymentReport(range: DateRange) {
     invoiceAccumulator.set(key, accumulator);
   }
 
-  const quickSales = (
-    await prisma.quickSale.findMany({
-      where: { TransactionDate: { gte: range.startDate, lt: endExclusive } },
-      select: {
-        Id: true,
-        TransactionDate: true,
-        ReferenceNo: true,
-        TotalAmount: true,
-        PaymentTypeParameter: { select: { Name: true } },
-        JobStatus: { select: { Name: true, Description: true } },
-      },
-    })
-  ).filter((quickSale) => !isNonPostingStatus(quickSale.JobStatus));
-
-  const quickAccumulator = new Map<string, CreditCardAccumulator>();
-  for (const quickSale of quickSales) {
-    const bucket = getCreditCardPaymentBucket(
-      quickSale.PaymentTypeParameter?.Name ?? "",
-    );
-    if (bucket === "none") continue;
-    const date = startOfDay(quickSale.TransactionDate);
-    const ref = quickSale.ReferenceNo?.trim() || `QS-${String(quickSale.Id).padStart(6, "0")}`;
-    const key = `${date.toISOString()}|${quickSale.Id}|${ref}`;
-    const accumulator =
-      quickAccumulator.get(key) ?? newCreditCardAccumulator(date, ref);
-    addCreditCardAmount(accumulator, bucket, toNumber(quickSale.TotalAmount));
-    quickAccumulator.set(key, accumulator);
-  }
-
   const rows = Array.from(invoiceAccumulator.values())
     .sort(compareCreditCardAccumulator)
     .map(toCreditCardRow);
-  const quickRows = Array.from(quickAccumulator.values())
-    .sort(compareCreditCardAccumulator)
-    .map(toCreditCardRow);
-
-  if (quickRows.length > 0) {
-    rows.push({
-      dateLabel: "- QUICK",
-      referenceNo: "SALES -",
-      localCreditTotal: null,
-      localDebitTotal: null,
-      localTotalAmount: null,
-      internationalCreditTotal: null,
-      internationalDebitTotal: null,
-      internationalTotalAmount: null,
-      vatAmount: null,
-      withholdingTax: null,
-      totalDeduction: null,
-      netAmount: null,
-      isSectionHeader: true,
-    });
-    rows.push(...quickRows);
-  }
 
   const numericRows = rows.filter((row) => !row.isSectionHeader);
 

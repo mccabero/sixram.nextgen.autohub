@@ -445,7 +445,6 @@ export async function createEstimate(
     productDiscount,
     additionalDiscount,
   );
-  await validateNonQuickSalesProducts(products);
   await validateEstimateLines(packages, products, services, technicians);
 
   const productPricesById = canEditPrice
@@ -718,10 +717,6 @@ export async function updateEstimate(
     (data.AdditionalDiscount as number | undefined) ??
       numberFromDecimal(existing.AdditionalDiscount),
   );
-
-  if (products) {
-    await validateNonQuickSalesProducts(products);
-  }
 
   await validateEstimateLines(
     packages ?? [],
@@ -1195,37 +1190,6 @@ async function validateTechnicianIds(ids: number[]) {
   if (count !== uniqueIds.length) {
     throw new OperationServiceError("One or more technician user ids are invalid.");
   }
-}
-
-async function validateNonQuickSalesProducts(products: EstimateProductLine[]) {
-  const ids = distinctPositiveIds(products.map((product) => product.productId));
-  if (ids.length === 0) return;
-
-  const mismatchedProducts = await prisma.product.findMany({
-    where: {
-      Id: { in: ids },
-      IsQuickSalesProduct: true,
-    },
-    take: 3,
-    select: {
-      Id: true,
-      Name: true,
-      DisplayName: true,
-    },
-  });
-
-  if (mismatchedProducts.length === 0) return;
-
-  const names = mismatchedProducts
-    .map(
-      (product) =>
-        product.Name?.trim() || product.DisplayName?.trim() || `Product ${product.Id}`,
-    )
-    .join(", ");
-
-  throw new OperationServiceError(
-    `Only non-quick sales products can be used in estimates. Not available here: ${names}.`,
-  );
 }
 
 async function getProductSellingPrices(ids: number[]) {

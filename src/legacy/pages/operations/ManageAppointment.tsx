@@ -1,6 +1,7 @@
 // @ts-nocheck
 import React, { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import SearchableSelect from '../../components/ui/SearchableSelect'
 
 export default function ManageAppointment(){
   const navigate = useNavigate()
@@ -78,15 +79,12 @@ export default function ManageAppointment(){
 
               <div>
                 <label className="block text-sm font-medium text-slate-700">Status</label>
-                <div className="mt-2 bg-white border rounded px-3 py-2">
-                  <select value={item.status} onChange={e=>setItem((s:any)=> ({ ...s, status: e.target.value }))} className="w-full bg-transparent outline-none text-sm">
-                    <option>Scheduled</option>
-                    <option>Confirmed</option>
-                    <option>Cancelled</option>
-                    <option>Completed</option>
-                    <option>Converted</option>
-                  </select>
-                </div>
+                <SearchableSelect
+                  options={['Scheduled','Confirmed','Cancelled','Completed','Converted'].map(s => ({ value: s, label: s }))}
+                  value={item.status ?? ''}
+                  onChange={v => setItem((s:any) => ({ ...s, status: v }))}
+                  placeholder="Select status"
+                />
               </div>
 
               <div>

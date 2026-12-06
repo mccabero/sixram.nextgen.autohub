@@ -4,7 +4,7 @@ import { currency, formatShortDate, formatPHMobile } from '../utils/format'
 import StatCard from '../components/cards/StatCard'
 import DateRangePicker from '../components/ui/DateRangePicker'
 import SalesChart from '../components/charts/SalesChart'
-import { Users, Truck, FileText, Wrench, DollarSign, CreditCard, Percent, Activity, ChevronDown, ChevronUp, Clock3, ArrowRight, CheckCircle2 } from 'lucide-react'
+import { Users, Truck, FileText, Wrench, DollarSign, CreditCard, Percent, Activity, ChevronDown, ChevronUp, Clock3, ArrowRight, CheckCircle2, ClipboardList, ClipboardCheck } from 'lucide-react'
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip as ReTooltip, CartesianGrid } from 'recharts'
 import { useNavigate } from 'react-router-dom'
 import { fetchVehicles } from '../services/vehicleService'
@@ -242,10 +242,9 @@ export default function Dashboard(){
   const [page, setPage] = useState(0)
   const [rowsPerPage, setRowsPerPage] = useState(10)
   const [paymentsLoading, setPaymentsLoading] = useState(false)
-  const [monthlySales, setMonthlySales] = useState<{ month: string, sales: number, expenses?: number, quickSales?: number, discounts?: number }[]>([])
+  const [monthlySales, setMonthlySales] = useState<{ month: string, sales: number, expenses?: number, discounts?: number }[]>([])
   const [chartVisible, setChartVisible] = useState<{ customers: boolean, vehicles: boolean, estimates: boolean, jobOrders: boolean }>({ customers: true, vehicles: true, estimates: true, jobOrders: true })
   const [totalSales, setTotalSales] = useState<number>(0)
-  const [quickSales, setQuickSales] = useState<number>(0)
   const [totalDiscount, setTotalDiscount] = useState<number>(0)
   const [expensesTotal, setExpensesTotal] = useState<number>(0)
   const [selectedYear, setSelectedYear] = useState<number>(currentYear)
@@ -260,6 +259,7 @@ export default function Dashboard(){
   // Raw structural data — loaded once on mount via a single parallel fetch
   const [rawCustomers, setRawCustomers] = useState<any[]>([])
   const [rawVehicles, setRawVehicles] = useState<any[]>([])
+  const [rawInspections, setRawInspections] = useState<any[]>([])
   const [rawEstimates, setRawEstimates] = useState<any[]>([])
   const [rawJobOrders, setRawJobOrders] = useState<any[]>([])
   const [rawUsers, setRawUsers] = useState<any[]>([])
@@ -294,9 +294,10 @@ export default function Dashboard(){
       try {
         const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null
         const authHeaders: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {}
-        const [rCust, rVeh, rEst, rJO, rUsers] = await Promise.allSettled([
+        const [rCust, rVeh, rInsp, rEst, rJO, rUsers] = await Promise.allSettled([
           fetch('/api/customers', { signal: ctl.signal, headers: authHeaders }).then(r => r.ok ? r.json() : null),
           fetchVehicles(ctl.signal),
+          fetch('/api/operations/inspections/summary', { signal: ctl.signal }).then(r => r.ok ? r.json() : null),
           fetch('/api/operations/estimates/summary', { signal: ctl.signal }).then(r => r.ok ? r.json() : null),
           fetch('/api/operations/joborders/summary', { signal: ctl.signal }).then(r => r.ok ? r.json() : null),
           getUsers()
@@ -305,6 +306,7 @@ export default function Dashboard(){
         const vehData = rVeh.status === 'fulfilled' ? rVeh.value : null
         setRawCustomers(toArr(rCust.status === 'fulfilled' ? rCust.value : null, 'customers', 'items', 'data'))
         setRawVehicles(vehData?.vehicles ?? [])
+        setRawInspections(toArr(rInsp.status === 'fulfilled' ? rInsp.value : null, 'inspections', 'items'))
         setRawEstimates(toArr(rEst.status === 'fulfilled' ? rEst.value : null, 'estimates', 'items'))
         setRawJobOrders(toArr(rJO.status === 'fulfilled' ? rJO.value : null, 'jobOrders', 'items'))
         const u = rUsers.status === 'fulfilled' ? rUsers.value : []
@@ -369,6 +371,14 @@ export default function Dashboard(){
     if (rawDataLoading) return null
     return rawVehicles.length
   }, [rawVehicles, rawDataLoading])
+
+  const inspectionsCount = useMemo(() => {
+    if (rawDataLoading) return null
+    if (!dateRangeStart || !dateRangeEnd) return rawInspections.length
+    const hasAnyDates = rawInspections.some(it => parseToLocalDate(it.transactionDate ?? it.createdAt ?? it.created_at ?? null) !== null)
+    if (!hasAnyDates) return rawInspections.length
+    return rawInspections.filter(it => inRange(it.transactionDate ?? it.createdAt ?? it.created_at ?? null)).length
+  }, [rawInspections, dateRangeStart, dateRangeEnd, rawDataLoading])
 
   const estimatesCount = useMemo(() => {
     if (rawDataLoading) return null
@@ -650,7 +660,6 @@ export default function Dashboard(){
     if (!canViewFinancialData) {
       setPaymentsLoading(false)
       setTotalSales(0)
-      setQuickSales(0)
       setTotalDiscount(0)
       setExpensesTotal(0)
       setMonthlySales([])
@@ -661,22 +670,19 @@ export default function Dashboard(){
     setPaymentsLoading(true)
     ;(async () => {
       try {
-        const [rPay, rExp, rQS, rInv] = await Promise.allSettled([
+        const [rPay, rExp, rInv] = await Promise.allSettled([
           fetch('/api/operations/payments', { signal: ctl.signal }).then(r => r.ok ? r.json() : null),
           fetch('/api/operations/expenses', { signal: ctl.signal }).then(r => r.ok ? r.json() : null),
-          fetch('/api/operations/quicksales', { signal: ctl.signal }).then(r => r.ok ? r.json() : null),
           fetch('/api/operations/invoices', { signal: ctl.signal }).then(r => r.ok ? r.json() : null)
         ])
         if (ctl.signal.aborted) return
 
         const payments  = toArr(rPay.status === 'fulfilled' ? rPay.value : null, 'payments', 'items')
         const expenses  = toArr(rExp.status === 'fulfilled' ? rExp.value : null, 'expenses', 'items')
-        const quicksales = toArr(rQS.status === 'fulfilled' ? rQS.value : null, 'quickSales', 'quicksales', 'items')
         const invoices  = toArr(rInv.status === 'fulfilled' ? rInv.value : null, 'invoices', 'items')
 
         const payDate = (it: any) => it.transactionDate ?? it.paymentDate ?? it.transaction_date ?? it.payment_date ?? it.date ?? it.transactionDateTime ?? it.createdAt ?? null
         const expDate = (it: any) => it.expenseDateTime ?? it.expense_date_time ?? it.expenseDate ?? it.expense_date ?? it.transactionDate ?? it.transaction_date ?? it.date ?? it.createdAt ?? null
-        const qsDate  = (it: any) => it.transactionDate ?? it.transaction_date ?? it.transactionDateTime ?? it.transaction_date_time ?? it.date ?? it.createdAt ?? null
         const invDate = (it: any) => it.invoiceDate ?? it.invoice_date ?? it.invoiceDateTime ?? it.invoice_date_time ?? it.date ?? it.createdAt ?? null
 
         const withinFilter = (it: any, getDt: (x: any) => any) => {
@@ -687,14 +693,10 @@ export default function Dashboard(){
         }
 
         // KPI totals (single pass per dataset)
-        let tSales = 0, tQuick = 0, tDiscount = 0, tExpenses = 0
+        let tSales = 0, tDiscount = 0, tExpenses = 0
         for (const it of payments) {
           if (!withinFilter(it, payDate)) continue
           tSales += Number(it.totalPaidAmount ?? it.total_paid_amount ?? it.totalPaid ?? it.total_paid ?? it.totalAmount ?? it.total ?? it.amount ?? it.paid ?? 0) || 0
-        }
-        for (const it of quicksales) {
-          if (!withinFilter(it, qsDate)) continue
-          tQuick += Number(it.totalAmount ?? it.total ?? it.amount ?? it.paid ?? 0) || 0
         }
         for (const it of invoices) {
           if (!withinFilter(it, invDate)) continue
@@ -707,7 +709,6 @@ export default function Dashboard(){
           tExpenses += Number(it.amount ?? it.total ?? it.expenseAmount ?? it.expense_amount ?? 0) || 0
         }
         setTotalSales(tSales)
-        setQuickSales(tQuick)
         setTotalDiscount(tDiscount)
         setExpensesTotal(tExpenses)
 
@@ -716,8 +717,8 @@ export default function Dashboard(){
         const formatter = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric' })
 
         if (!dashboardDateRange?.start || !dashboardDateRange?.end) {
-          const months = new Array(12).fill(0).map((_, i) => ({ label: formatter.format(new Date(year, i, 1)), sales: 0, expenses: 0, quickSales: 0, discounts: 0 }))
-          const addToMonth = (items: any[], getDt: (x: any) => any, field: 'sales' | 'expenses' | 'quickSales' | 'discounts', getAmt: (x: any) => number) => {
+          const months = new Array(12).fill(0).map((_, i) => ({ label: formatter.format(new Date(year, i, 1)), sales: 0, expenses: 0, discounts: 0 }))
+          const addToMonth = (items: any[], getDt: (x: any) => any, field: 'sales' | 'expenses' | 'discounts', getAmt: (x: any) => number) => {
             for (const it of items) {
               const d = parseToLocalDate(getDt(it)) ?? new Date(getDt(it) ?? '')
               if (!d || isNaN(d.getTime()) || d.getFullYear() !== year) continue
@@ -726,15 +727,14 @@ export default function Dashboard(){
           }
           addToMonth(payments, payDate, 'sales', it => Number(it.totalAmount ?? it.total ?? it.amount ?? it.paid ?? it.totalPaidAmount ?? 0) || 0)
           addToMonth(expenses, expDate, 'expenses', it => Number(it.amount ?? 0) || 0)
-          addToMonth(quicksales, qsDate, 'quickSales', it => Number(it.totalAmount ?? it.total ?? it.amount ?? it.paid ?? 0) || 0)
           addToMonth(invoices, invDate, 'discounts', it =>
             (Number(it.laborDiscount ?? it.labor_discount ?? it.laborDiscountAmount ?? it.labor_discount_amount ?? 0) || 0) +
             (Number(it.productDiscount ?? it.product_discount ?? it.productDiscountAmount ?? it.product_discount_amount ?? 0) || 0) +
             (Number(it.additionalDiscount ?? it.additional_discount ?? it.additionalDiscountAmount ?? it.additional_discount_amount ?? 0) || 0)
           )
-          setMonthlySales(months.map(m => ({ month: m.label, sales: m.sales, expenses: m.expenses, quickSales: m.quickSales, discounts: m.discounts })))
+          setMonthlySales(months.map(m => ({ month: m.label, sales: m.sales, expenses: m.expenses, discounts: m.discounts })))
         } else {
-          const salesMap = new Map<string, number>(), expMap = new Map<string, number>(), qsMap = new Map<string, number>(), discMap = new Map<string, number>()
+          const salesMap = new Map<string, number>(), expMap = new Map<string, number>(), discMap = new Map<string, number>()
           const accum = (map: Map<string, number>, items: any[], getDt: (x: any) => any, getAmt: (x: any) => number) => {
             for (const it of items) {
               const d = parseToLocalDate(getDt(it)) ?? new Date(getDt(it) ?? '')
@@ -745,19 +745,18 @@ export default function Dashboard(){
           }
           accum(salesMap, payments, payDate, it => Number(it.totalAmount ?? it.total ?? it.amount ?? it.paid ?? it.totalPaidAmount ?? 0) || 0)
           accum(expMap, expenses, expDate, it => Number(it.amount ?? 0) || 0)
-          accum(qsMap, quicksales, qsDate, it => Number(it.totalAmount ?? it.total ?? it.amount ?? it.paid ?? 0) || 0)
           accum(discMap, invoices, invDate, it =>
             (Number(it.laborDiscount ?? it.labor_discount ?? it.laborDiscountAmount ?? it.labor_discount_amount ?? 0) || 0) +
             (Number(it.productDiscount ?? it.product_discount ?? it.productDiscountAmount ?? it.product_discount_amount ?? 0) || 0) +
             (Number(it.additionalDiscount ?? it.additional_discount ?? it.additionalDiscountAmount ?? it.additional_discount_amount ?? 0) || 0)
           )
           const keys = new Set([...salesMap.keys(), ...expMap.keys()])
-          const result = Array.from(keys).map(month => ({ month, sales: salesMap.get(month) || 0, expenses: expMap.get(month) || 0, quickSales: qsMap.get(month) || 0, discounts: discMap.get(month) || 0 }))
+          const result = Array.from(keys).map(month => ({ month, sales: salesMap.get(month) || 0, expenses: expMap.get(month) || 0, discounts: discMap.get(month) || 0 }))
           result.sort((a, b) => new Date('1 ' + a.month).getTime() - new Date('1 ' + b.month).getTime())
           setMonthlySales(result)
         }
       } catch {
-        setTotalSales(0); setQuickSales(0); setTotalDiscount(0); setExpensesTotal(0); setMonthlySales([])
+        setTotalSales(0); setTotalDiscount(0); setExpensesTotal(0); setMonthlySales([])
       } finally {
         setPaymentsLoading(false)
       }
@@ -765,12 +764,13 @@ export default function Dashboard(){
     return () => ctl.abort()
   }, [canViewFinancialData, dashboardDateRange, dashboardSelectedYear, financialPermissionResolved])
 
-  const customersDisplay = customersCount === null ? '—' : customersCount.toLocaleString()
-  const vehiclesDisplay  = vehiclesCount  === null ? '—' : vehiclesCount.toLocaleString()
-  const estimatesDisplay = estimatesCount === null ? '—' : estimatesCount.toLocaleString()
-  const jobOrdersDisplay = jobOrdersCount === null ? '—' : jobOrdersCount.toLocaleString()
+  const customersDisplay    = customersCount    === null ? '—' : customersCount.toLocaleString()
+  const vehiclesDisplay     = vehiclesCount     === null ? '—' : vehiclesCount.toLocaleString()
+  const inspectionsDisplay  = inspectionsCount  === null ? '—' : inspectionsCount.toLocaleString()
+  const estimatesDisplay    = estimatesCount    === null ? '—' : estimatesCount.toLocaleString()
+  const jobOrdersDisplay    = jobOrdersCount    === null ? '—' : jobOrdersCount.toLocaleString()
 
-  const grossRevenue = totalSales + quickSales
+  const grossRevenue = totalSales
   const netRevenue = grossRevenue - totalDiscount - expensesTotal
   const estimateConversion = estimatesCount && estimatesCount > 0 && jobOrdersCount !== null
     ? (jobOrdersCount / estimatesCount) * 100
@@ -788,7 +788,7 @@ export default function Dashboard(){
     ...(canViewFinancialData ? [{
       label: 'Net Revenue',
       value: paymentsLoading ? '...' : `PHP ${currency(netRevenue)}`,
-      detail: 'sales + quick sales - discounts - expenses',
+      detail: 'sales - discounts - expenses',
       icon: <DollarSign size={16} />,
       tone: netRevenue >= 0
         ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/20 dark:text-emerald-200'
@@ -873,7 +873,7 @@ export default function Dashboard(){
         <div className="mb-3 flex items-center justify-between gap-3 border-b border-slate-100 pb-3 dark:border-slate-700">
           <div>
             <div className="text-sm font-semibold text-slate-700 dark:text-slate-200">{canFilterDashboard ? 'Actions / Filters' : 'Actions'}</div>
-            <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{canFilterDashboard ? 'Choose the reporting period or create a new customer, vehicle, or inspection' : 'Create a new customer, vehicle, or inspection'}</div>
+            <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{canFilterDashboard ? 'Choose the reporting period or create a new customer, vehicle, inspection, or availment' : 'Create a new customer, vehicle, inspection, or availment'}</div>
           </div>
         </div>
 
@@ -914,6 +914,10 @@ export default function Dashboard(){
               <FileText size={16} />
               <span>New Inspection</span>
             </button>
+            <button type="button" onClick={()=>navigate('/operations/availment/add')} className="inline-flex h-[42px] items-center gap-2 rounded-md border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
+              <ClipboardList size={16} />
+              <span>New Availment</span>
+            </button>
           </div>
         </div>
       </div>
@@ -922,13 +926,13 @@ export default function Dashboard(){
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-5">
           <StatCard title="Customers" value={customersDisplay} icon={<Users />} tone="fjord" variant="activity" loading={rawDataLoading} onClick={() => navigate('/customers')} />
           <StatCard title="Vehicles" value={vehiclesDisplay} icon={<Truck />} tone="lagoon" variant="activity" loading={rawDataLoading} onClick={() => navigate('/vehicles')} />
+          <StatCard title="Inspections" value={inspectionsDisplay} icon={<ClipboardCheck />} tone="aqua" variant="activity" loading={rawDataLoading} onClick={() => navigate('/operations/inspection')} />
           <StatCard title="Availments" value={estimatesDisplay} icon={<FileText />} tone="olive" variant="activity" loading={rawDataLoading} onClick={() => navigate('/operations/availment')} />
           <StatCard title="Job Orders" value={jobOrdersDisplay} icon={<Wrench />} tone="copper" variant="activity" loading={rawDataLoading} onClick={() => navigate('/operations/job-order')} />
 
           {canViewFinancialData && (
             <>
               <StatCard title="Total Sales" value={currency(totalSales)} icon={<DollarSign />} tone="pine" variant="financial" loading={paymentsLoading} />
-              <StatCard title="Quick Sales" value={currency(quickSales)} icon={<CreditCard />} tone="aqua" variant="financial" />
               <StatCard title="Total Discount" value={currency(totalDiscount)} icon={<Percent />} tone="gold" variant="financial" />
               <StatCard title="Expenses" value={currency(expensesTotal)} icon={<Activity />} tone="cranberry" variant="financial" loading={paymentsLoading} />
             </>

@@ -1,5 +1,4 @@
-// @ts-nocheck
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useKiosk } from '../../contexts/KioskContext'
 import { KioskHeader, KioskStepBar, KioskFooter, KioskBtn } from '../../components/layout/KioskLayout'
@@ -54,6 +53,7 @@ export default function KioskServices() {
   // Services state
   const [services, setServices] = useState<Service[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const [activeGroup, setActiveGroup] = useState('All')
   const [search, setSearch] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
@@ -63,28 +63,40 @@ export default function KioskServices() {
   const [viewMode, setViewMode] = useState<'services' | 'packages'>('services')
   const [packages, setPackages] = useState<Package[]>([])
   const [pkgLoading, setPkgLoading] = useState(false)
+  const [pkgError, setPkgError] = useState<string | null>(null)
   const [pkgPage, setPkgPage] = useState(0)
+
+  const loadServices = useCallback(() => {
+    setLoading(true)
+    setError(null)
+    const qs = session.vehicleId != null ? `?vehicleId=${session.vehicleId}` : ''
+    fetch(`/api/kiosk/services${qs}`)
+      .then(r => { if (!r.ok) throw new Error(); return r.json() })
+      .then((d: Service[]) => { setServices(d); setLoading(false) })
+      .catch(() => { setError('Could not load services. Please ask staff for assistance.'); setLoading(false) })
+  }, [session.vehicleId])
+
+  const loadPackages = useCallback(() => {
+    setPkgLoading(true)
+    setPkgError(null)
+    const qs = session.vehicleId != null ? `?vehicleId=${session.vehicleId}` : ''
+    fetch(`/api/kiosk/packages${qs}`)
+      .then(r => { if (!r.ok) throw new Error(); return r.json() })
+      .then((d: Package[]) => { setPackages(d); setPkgLoading(false) })
+      .catch(() => { setPkgError('Could not load packages. Please ask staff for assistance.'); setPkgLoading(false) })
+  }, [session.vehicleId])
 
   useEffect(() => {
     if (!session.customerId || !session.vehicleId) { navigate('/kiosk', { replace: true }); return }
-    const qs = session.vehicleId ? `?vehicleId=${session.vehicleId}` : ''
-    fetch(`/api/kiosk/services${qs}`)
-      .then(r => r.json())
-      .then(d => { setServices(d); setLoading(false) })
-      .catch(() => setLoading(false))
-  }, [])
+    loadServices()
+  }, [session.customerId, session.vehicleId, navigate, loadServices])
 
   function switchToPackages() {
     setViewMode('packages')
     setSearchOpen(false)
     setSearch('')
-    if (packages.length === 0 && !pkgLoading) {
-      setPkgLoading(true)
-      const qs = session.vehicleId ? `?vehicleId=${session.vehicleId}` : ''
-      fetch(`/api/kiosk/packages${qs}`)
-        .then(r => r.json())
-        .then(d => { setPackages(d); setPkgLoading(false) })
-        .catch(() => setPkgLoading(false))
+    if (packages.length === 0 && !pkgLoading && !pkgError) {
+      loadPackages()
     }
   }
 
@@ -254,6 +266,14 @@ export default function KioskServices() {
                 <div className="flex-1 min-h-0 px-4 pt-3 pb-2 overflow-hidden">
                   {loading ? (
                     <div className="text-slate-500 text-sm text-center py-12">Loading services…</div>
+                  ) : error ? (
+                    <div className="flex flex-col items-center gap-3 py-12">
+                      <div className="text-red-400 text-sm text-center">{error}</div>
+                      <button onPointerDown={loadServices}
+                        className="px-4 py-2 rounded-lg border border-bosch-blue text-bosch-blue text-sm font-semibold active:scale-95 transition-all">
+                        ↺ Try Again
+                      </button>
+                    </div>
                   ) : paged.length === 0 ? (
                     <div className="text-slate-500 text-sm text-center py-12">
                       {search ? `No results for "${search}"` : 'No services available'}
@@ -289,7 +309,7 @@ export default function KioskServices() {
                   )}
                 </div>
 
-                {!loading && pageCount > 1 && (
+                {!loading && !error && pageCount > 1 && (
                   <div className="px-4 py-3 flex items-center justify-between flex-shrink-0 border-t border-slate-800/50">
                     <button onPointerDown={() => setPage(p => Math.max(0, p - 1))} disabled={safePage === 0}
                       className="px-4 py-2 rounded-lg bg-[#0d1521] border border-slate-800 text-slate-400 text-sm font-semibold disabled:opacity-30 active:scale-95 transition-all">
@@ -311,7 +331,7 @@ export default function KioskServices() {
                   </div>
                 )}
 
-                {!loading && (
+                {!loading && !error && (
                   <div className="px-4 pb-2 flex-shrink-0 text-center">
                     <span className="text-slate-700 text-[10px]">
                       {filtered.length === 0 ? 'No services' : `${filtered.length} service${filtered.length !== 1 ? 's' : ''} · page ${safePage + 1} of ${pageCount}`}
@@ -327,6 +347,14 @@ export default function KioskServices() {
                 <div className="flex-1 min-h-0 px-4 pt-3 pb-2 overflow-hidden">
                   {pkgLoading ? (
                     <div className="text-slate-500 text-sm text-center py-12">Loading packages…</div>
+                  ) : pkgError ? (
+                    <div className="flex flex-col items-center gap-3 py-12">
+                      <div className="text-red-400 text-sm text-center">{pkgError}</div>
+                      <button onPointerDown={loadPackages}
+                        className="px-4 py-2 rounded-lg border border-bosch-blue text-bosch-blue text-sm font-semibold active:scale-95 transition-all">
+                        ↺ Try Again
+                      </button>
+                    </div>
                   ) : pagedPkgs.length === 0 ? (
                     <div className="text-slate-500 text-sm text-center py-12">No packages available</div>
                   ) : (
@@ -356,7 +384,7 @@ export default function KioskServices() {
                   )}
                 </div>
 
-                {!pkgLoading && pkgPageCount > 1 && (
+                {!pkgLoading && !pkgError && pkgPageCount > 1 && (
                   <div className="px-4 py-3 flex items-center justify-between flex-shrink-0 border-t border-slate-800/50">
                     <button onPointerDown={() => setPkgPage(p => Math.max(0, p - 1))} disabled={safePkgPage === 0}
                       className="px-4 py-2 rounded-lg bg-[#0d1521] border border-slate-800 text-slate-400 text-sm font-semibold disabled:opacity-30 active:scale-95 transition-all">
@@ -378,7 +406,7 @@ export default function KioskServices() {
                   </div>
                 )}
 
-                {!pkgLoading && (
+                {!pkgLoading && !pkgError && (
                   <div className="px-4 pb-2 flex-shrink-0 text-center">
                     <span className="text-slate-700 text-[10px]">
                       {packages.length === 0 ? 'No packages' : `${packages.length} package${packages.length !== 1 ? 's' : ''} · page ${safePkgPage + 1} of ${pkgPageCount}`}

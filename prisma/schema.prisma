@@ -99,7 +99,6 @@ model Customer {
   JobOrdersAsCustomer   JobOrder[]   @relation("FK_JobOrder_Customer")
   MembershipsAsCustomer Membership[] @relation("FK_Membership_Customer")
   PaymentsAsCustomer    Payment[]    @relation("FK_Payment_Customer")
-  QuickSalesAsCustomer  QuickSale[]  @relation("FK_QuickSales_Customer")
   VehiclesAsCustomer    Vehicle[]    @relation("FK_Vehicle_Customer")
 
   @@map("Customers")
@@ -541,7 +540,6 @@ model JobStatus {
   JobOrdersAsJobStatus   JobOrder[]   @relation("FK_JobOrder_JobStatus")
   PaymentsAsJobStatus    Payment[]    @relation("FK_Payment_JobStatus")
   PettyCashAsJobStatus   PettyCash[]  @relation("FK_PettyCash_JobStatus")
-  QuickSalesAsJobStatus  QuickSale[]  @relation("FK_QuickSales_JobStatus")
 
   @@map("JobStatuses")
 }
@@ -615,28 +613,9 @@ model Package {
   EstimatePackagesAsPackage EstimatePackage[] @relation("FK_EstimatePackage_Package")
   InvoicePackagesAsPackage  InvoicePackage[]  @relation("FK_InvoicePackage_Package")
   JobOrderPackagesAsPackage JobOrderPackage[] @relation("FK_JobOrderPackage_Package")
-  PackageProductsAsPackage  PackageProduct[]  @relation("FK_PackageProduct_Package")
   PackageServicesAsPackage  PackageService[]  @relation("FK_PackageService_Package")
 
   @@map("Packages")
-}
-
-model PackageProduct {
-  Id              Int      @id @default(autoincrement())
-  PackageId       Int
-  ProductId       Int
-  Price           Decimal  @db.Decimal(18, 2)
-  Qty             Int
-  Amount          Decimal  @db.Decimal(18, 2)
-  CreatedById     Int
-  CreatedDateTime DateTime @db.Timestamp(3)
-  UpdatedById     Int
-  UpdatedDateTime DateTime @db.Timestamp(3)
-
-  Package Package @relation("FK_PackageProduct_Package", fields: [PackageId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_PackageProduct_Package")
-  Product Product @relation("FK_PackageProduct_Product", fields: [ProductId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_PackageProduct_Product")
-
-  @@map("PackageProducts")
 }
 
 model PackageService {
@@ -675,7 +654,6 @@ model Parameter {
   DepositsAsPaymentTypeParameter              Deposit[]       @relation("FK_Deposit_PaymentTypeParameter")
   ExpensesAsPaymentTypeParameter              Expense[]       @relation("FK_Expenses_PaymentTypeParameter")
   PaymentDetailsAsPaymentTypeParameter        PaymentDetail[] @relation("FK_PaymentDetails_PaymentTypeParameter")
-  QuickSalesAsPaymentTypeParameter            QuickSale[]     @relation("FK_QuickSales_PaymentTypeParameter")
   VehicleMakesAsRegionParameter               VehicleMake[]   @relation("FK_VehicleMake_Parameter")
   VehicleModelsAsBodyParameter                VehicleModel[]  @relation("FK_VehicleModel_BodyParameter")
   VehicleModelsAsClassificationParameter      VehicleModel[]  @relation("FK_VehicleModel_ClassificationParameter")
@@ -801,7 +779,6 @@ model Product {
   UnitOfMeasureId     Int
   ManufacturerId      Int
   SupplierId          Int
-  ExpirationDateTime  DateTime? @db.Timestamp(3)
   PurchaseCost        Decimal   @db.Decimal(18, 2)
   MarkupRate          Decimal   @db.Decimal(18, 2)
   SellingPrice        Decimal   @db.Decimal(18, 2)
@@ -809,7 +786,6 @@ model Product {
   IncentiveTech       Decimal   @default(0) @db.Decimal(18, 2)
   StorageLocation     String?   @db.Text
   LowStockThreshold   Decimal   @default(5) @db.Decimal(18, 2)
-  IsQuickSalesProduct Boolean   @default(false)
   CreatedById         Int
   CreatedDateTime     DateTime  @db.Timestamp(3)
   UpdatedById         Int
@@ -822,11 +798,10 @@ model Product {
   UnitOfMeasure                         UnitOfMeasure                 @relation("FK_Product_UnitOfMeasure", fields: [UnitOfMeasureId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Product_UnitOfMeasure")
   EstimateProductsAsProduct             EstimateProduct[]             @relation("FK_EstimateProduct_Product")
   JobOrderProductsAsProduct             JobOrderProduct[]             @relation("FK_JobOrderProduct_Product")
-  PackageProductsAsProduct              PackageProduct[]              @relation("FK_PackageProduct_Product")
+  ServiceProductsAsProduct              ServiceProduct[]              @relation("FK_ServiceProduct_Product")
   ProductInventoryCheckItemsAsProduct   ProductInventoryCheckItem[]   @relation("FK_ProductInventoryCheckItems_Products")
   ProductInventoryTransactionsAsProduct ProductInventoryTransaction[] @relation("FK_ProductInventoryTransactions_Products")
   ProductVehicleModelsAsProduct         ProductVehicleModel[]         @relation("FK_ProductVehicleModels_Products")
-  QuickSalesProductsAsProduct           QuickSalesProduct[]           @relation("FK_QuickSalesProduct_Product")
 
   @@map("Products")
 }
@@ -932,55 +907,6 @@ model ProductVehicleModel {
   @@map("ProductVehicleModels")
 }
 
-model QuickSale {
-  Id                     Int      @id @default(autoincrement())
-  IsChangan              Boolean  @default(false)
-  ReferenceNo            String   @db.VarChar(100)
-  TransactionDate        DateTime @db.Timestamp(3)
-  JobStatusId            Int
-  CustomerId             Int
-  PaymentTypeParameterId Int
-  PaymentReferenceNo     String?  @db.VarChar(255)
-  SalesPersonUserId      Int
-  Summary                String?  @db.Text
-  SubTotal               Decimal  @db.Decimal(18, 2)
-  VAT12                  Decimal  @db.Decimal(18, 2)
-  Discount               Decimal  @db.Decimal(18, 2)
-  TotalAmount            Decimal  @db.Decimal(18, 2)
-  Payment                Decimal  @db.Decimal(18, 2)
-  Change                 Decimal  @db.Decimal(18, 2)
-  CreatedById            Int
-  CreatedDateTime        DateTime @db.Timestamp(3)
-  UpdatedById            Int
-  UpdatedDateTime        DateTime @db.Timestamp(3)
-
-  Customer                       Customer            @relation("FK_QuickSales_Customer", fields: [CustomerId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_QuickSales_Customer")
-  JobStatus                      JobStatus           @relation("FK_QuickSales_JobStatus", fields: [JobStatusId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_QuickSales_JobStatus")
-  PaymentTypeParameter           Parameter           @relation("FK_QuickSales_PaymentTypeParameter", fields: [PaymentTypeParameterId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_QuickSales_PaymentTypeParameter")
-  SalesPersonUser                User                @relation("FK_QuickSales_SalesPersonUser", fields: [SalesPersonUserId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_QuickSales_SalesPersonUser")
-  QuickSalesProductsAsQuickSales QuickSalesProduct[] @relation("FK_QuickSalesProduct_QuickSales")
-
-  @@map("QuickSales")
-}
-
-model QuickSalesProduct {
-  Id              Int      @id @default(autoincrement())
-  QuickSalesId    Int
-  ProductId       Int
-  Price           Decimal  @db.Decimal(18, 2)
-  Qty             Int
-  Amount          Decimal  @db.Decimal(18, 2)
-  CreatedById     Int
-  CreatedDateTime DateTime @db.Timestamp(3)
-  UpdatedById     Int
-  UpdatedDateTime DateTime @db.Timestamp(3)
-
-  Product    Product   @relation("FK_QuickSalesProduct_Product", fields: [ProductId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_QuickSalesProduct_Product")
-  QuickSales QuickSale @relation("FK_QuickSalesProduct_QuickSales", fields: [QuickSalesId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_QuickSalesProduct_QuickSales")
-
-  @@map("QuickSalesProducts")
-}
-
 model Role {
   Id              Int      @id @default(autoincrement())
   Name            String   @db.VarChar(100)
@@ -1033,8 +959,27 @@ model Service {
   EstimateServicesAsService EstimateService[] @relation("FK_EstimateService_EstimateService")
   JobOrderServicesAsService JobOrderService[] @relation("FK_JobOrderService_Service")
   PackageServicesAsService  PackageService[]  @relation("FK_PackageService_Service")
+  ServiceProductsAsService  ServiceProduct[]  @relation("FK_ServiceProduct_Service")
 
   @@map("Services")
+}
+
+model ServiceProduct {
+  Id              Int      @id @default(autoincrement())
+  ServiceId       Int
+  ProductId       Int
+  Price           Decimal  @db.Decimal(18, 2)
+  Qty             Int
+  Amount          Decimal  @db.Decimal(18, 2)
+  CreatedById     Int
+  CreatedDateTime DateTime @db.Timestamp(3)
+  UpdatedById     Int
+  UpdatedDateTime DateTime @db.Timestamp(3)
+
+  Service Service @relation("FK_ServiceProduct_Service", fields: [ServiceId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_ServiceProduct_Service")
+  Product Product @relation("FK_ServiceProduct_Product", fields: [ProductId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_ServiceProduct_Product")
+
+  @@map("ServiceProducts")
 }
 
 model ServiceCategory {
@@ -1132,7 +1077,6 @@ model User {
   JobOrdersAsEstimatorUser              JobOrder[]             @relation("FK_JobOrder_EstimatorUser")
   JobOrderTechniciansAsTechnicianUser   JobOrderTechnician[]   @relation("FK_JobOrderTechnician_User")
   PettyCashAsPaidByUser                 PettyCash[]            @relation("FK_PettyCash_PaidBy_User")
-  QuickSalesAsSalesPersonUser           QuickSale[]            @relation("FK_QuickSales_SalesPersonUser")
   UserRolesAsUser                       UserRole[]             @relation("FK_UserRoles_User")
 
   @@map("Users")

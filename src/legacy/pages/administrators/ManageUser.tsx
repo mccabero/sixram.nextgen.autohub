@@ -5,6 +5,7 @@ import { User, Mail, Phone, Lock, MapPin, Calendar, Shield } from 'lucide-react'
 import { useToast } from '../../contexts/toast'
 import { useAuth } from '../../auth/useAuth'
 import { getUserById, createUser, updateUser, getRoles, checkPinAvailability } from '../../services/adminService'
+import SearchableSelect from '../../components/ui/SearchableSelect'
 
 function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
   return (
@@ -357,15 +358,18 @@ export default function ManageUser(){
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-slate-700">Gender</label>
-                  <div className="mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2">
-                    <User className="text-slate-400 shrink-0" size={16} />
-                    <select value={form.gender ?? ''} onChange={e=>updateField('gender', e.target.value)} className="w-full bg-transparent outline-none text-sm">
-                      <option value="">Select gender</option>
-                      <option value="male">Male</option>
-                      <option value="female">Female</option>
-                      <option value="other">Other</option>
-                    </select>
-                  </div>
+                  <SearchableSelect
+                    options={[
+                      { value: 'male',   label: 'Male' },
+                      { value: 'female', label: 'Female' },
+                      { value: 'other',  label: 'Other' },
+                    ]}
+                    value={form.gender ?? ''}
+                    onChange={v => updateField('gender', v)}
+                    onClear={() => updateField('gender', '')}
+                    placeholder="Select gender"
+                    icon={<User size={16} />}
+                  />
                 </div>
               </div>
 
@@ -444,15 +448,15 @@ export default function ManageUser(){
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-slate-700">Primary User Role</label>
-                  <div className="mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2">
-                    <Shield className="text-slate-400 shrink-0" size={16} />
-                    <select value={form.primaryRole ?? ''} onChange={e=>handlePrimaryRoleChange(e.target.value)} className="w-full bg-transparent outline-none text-sm">
-                      <option value="">Select role</option>
-                      {allRoles.map(r=> (
-                        <option key={r.id} value={r.id}>{r.name}</option>
-                      ))}
-                    </select>
-                  </div>
+                  <SearchableSelect
+                    options={allRoles.map(r => ({ value: String(r.id), label: r.name }))}
+                    value={String(form.primaryRole ?? '')}
+                    onChange={v => handlePrimaryRoleChange(v)}
+                    onClear={() => handlePrimaryRoleChange('')}
+                    placeholder="Select role"
+                    icon={<Shield size={16} />}
+                    noResultsText="No roles found"
+                  />
                 </div>
               </div>
 

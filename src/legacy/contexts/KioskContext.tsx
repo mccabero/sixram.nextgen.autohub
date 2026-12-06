@@ -1,5 +1,4 @@
-// @ts-nocheck
-import React, { createContext, useContext, useState, useCallback } from 'react'
+import React, { createContext, useContext, useState, useCallback, useEffect } from 'react'
 
 type KioskCustomer = {
   id: number
@@ -81,11 +80,41 @@ const defaultBranding: KioskBranding = {
   backgroundImage: '/login-bg.jpg',
 }
 
+const SESSION_STORAGE_KEY = 'kiosk_session'
+const SESSION_TTL_MS = 5 * 60 * 1000
+
+function persistSession(s: KioskSession) {
+  if (!s.plate && !s.customerId) {
+    try { sessionStorage.removeItem(SESSION_STORAGE_KEY) } catch {}
+    return
+  }
+  try {
+    sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ s, t: Date.now() }))
+  } catch {}
+}
+
+function restoreSession(): KioskSession | null {
+  try {
+    const raw = sessionStorage.getItem(SESSION_STORAGE_KEY)
+    if (!raw) return null
+    const { s, t } = JSON.parse(raw) as { s: KioskSession; t: number }
+    if (Date.now() - t > SESSION_TTL_MS) {
+      sessionStorage.removeItem(SESSION_STORAGE_KEY)
+      return null
+    }
+    return s
+  } catch {
+    return null
+  }
+}
+
 const KioskContext = createContext<KioskContextValue | null>(null)
 
 export function KioskProvider({ children }: { children: React.ReactNode }) {
-  const [session, setSession] = useState<KioskSession>(defaultSession)
+  const [session, setSession] = useState<KioskSession>(() => restoreSession() ?? defaultSession)
   const [branding, setBranding] = useState<KioskBranding>(defaultBranding)
+
+  useEffect(() => { persistSession(session) }, [session])
 
   const setPlate = useCallback((plate: string) => {
     setSession(s => ({ ...s, plate }))
@@ -107,7 +136,13 @@ export function KioskProvider({ children }: { children: React.ReactNode }) {
       ...s,
       customerId,
       vehicleId,
-      customer: customer ? { ...s.customer, id: customerId, email: null, ...customer } : s.customer,
+      customer: customer ? {
+        id: customerId,
+        firstName: customer.firstName,
+        lastName: customer.lastName,
+        mobileNumber: customer.mobileNumber,
+        email: s.customer?.email ?? null,
+      } : s.customer,
     }))
   }, [])
 
@@ -117,10 +152,7 @@ export function KioskProvider({ children }: { children: React.ReactNode }) {
       if (exists) {
         return { ...s, selectedServices: s.selectedServices.filter(sv => sv.id !== service.id) }
       }
-      // Replace any other selection in the same group, then add this one
-      const groupId = service.serviceGroup?.id ?? null
-      const withoutSameGroup = s.selectedServices.filter(sv => (sv.serviceGroup?.id ?? null) !== groupId)
-      return { ...s, selectedServices: [...withoutSameGroup, service] }
+      return { ...s, selectedServices: [...s.selectedServices, service] }
     })
   }, [])
 
@@ -132,7 +164,10 @@ export function KioskProvider({ children }: { children: React.ReactNode }) {
     })
   }, [])
 
-  const reset = useCallback(() => setSession(defaultSession), [])
+  const reset = useCallback(() => {
+    try { sessionStorage.removeItem(SESSION_STORAGE_KEY) } catch {}
+    setSession(defaultSession)
+  }, [])
 
   return (
     <KioskContext.Provider value={{ session, branding, setBranding, setPlate, setLookupResult, setRegistered, toggleService, togglePackage, reset }}>

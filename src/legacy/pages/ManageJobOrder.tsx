@@ -111,10 +111,6 @@ function normalizeOptions(items: any[]): any[] {
   })
 }
 
-function isQuickSalesProduct(product: any) {
-  return Boolean(product?.isQuickSalesProduct ?? product?.IsQuickSalesProduct ?? false)
-}
-
 function normalizeUsers(items: any[]): any[] {
   return items.map(u => {
     const id = u.id ?? u.userId ?? u.uuid
@@ -507,7 +503,7 @@ export default function ManageJobOrder() {
     ;(async () => {
       if (masterDataCache) {
         setAllServices(masterDataCache.services ?? [])
-        setAllProducts((masterDataCache.products ?? []).filter(product => !isQuickSalesProduct(product)))
+        setAllProducts(masterDataCache.products ?? [])
         setAllUsers(masterDataCache.users ?? [])
         setAllCustomers(masterDataCache.customers ?? [])
         setAllServiceGroups(masterDataCache.serviceGroups ?? [])
@@ -517,7 +513,7 @@ export default function ManageJobOrder() {
 
       const results = await Promise.allSettled([
         managementService.getServices(),
-        managementService.getProducts({ isQuickSalesProduct: false }),
+        managementService.getProducts(),
         getUsers(),
         apiGet('/api/customers/summary'),
         getServiceGroups().catch(() => []),
@@ -532,7 +528,7 @@ export default function ManageJobOrder() {
       const jobStatuses = results[5].status === 'fulfilled' ? results[5].value : []
 
       const normalizedServices = normalizeOptions(Array.isArray(svcs) ? svcs : [])
-      const normalizedProducts = normalizeOptions(Array.isArray(prods) ? prods : []).filter(product => !isQuickSalesProduct(product))
+      const normalizedProducts = normalizeOptions(Array.isArray(prods) ? prods : [])
       const normalizedUsersList = normalizeUsers(Array.isArray(users) ? users : [])
 
       const rawCustomers: any[] = Array.isArray(customersData)

@@ -1,4 +1,3 @@
-// @ts-nocheck
 import React, { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Search, Delete } from 'lucide-react'
@@ -36,6 +35,11 @@ export default function KioskHome() {
   async function handleSearch() {
     const q = plate.trim()
     if (!q) return
+    const PLATE_RE = /^[A-Z0-9]{2,}(\s[A-Z0-9]+)*$/
+    if (!PLATE_RE.test(q.toUpperCase())) {
+      setError('Please enter a valid plate number (e.g. ABC 1234)')
+      return
+    }
     setLoading(true)
     setError('')
     try {

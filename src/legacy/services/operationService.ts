@@ -107,9 +107,6 @@ export const getNextInvoiceNo = () =>
 export const getNextPaymentReferenceNo = () =>
   sendJson('/api/operations/payments/next-reference', 'GET')
 
-export const getNextQuickSaleReferenceNo = () =>
-  sendJson('/api/operations/quicksales/next-reference', 'GET')
-
 export const getNextExpenseReferenceNo = () =>
   sendJson('/api/operations/expenses/next-reference', 'GET')
 
@@ -360,18 +357,6 @@ export const getExpenseById = (id: string) =>
 
 export const deleteExpense = (id: string | number) =>
   sendJson(`/api/operations/expenses/${id}`, 'DELETE')
-
-export const saveQuickSale = (body: Record<string, unknown>) =>
-  sendJson('/api/operations/quicksales', 'POST', body)
-
-export const updateQuickSale = (id: string, body: Record<string, unknown>) =>
-  sendJson(`/api/operations/quicksales/${id}`, 'PUT', body)
-
-export const getQuickSaleById = (id: string) =>
-  sendJson(`/api/operations/quicksales/${id}`, 'GET')
-
-export const deleteQuickSale = (id: string | number) =>
-  sendJson(`/api/operations/quicksales/${id}`, 'DELETE')
 
 export const saveDeposit = (body: Record<string, unknown>) =>
   sendJson('/api/operations/deposits', 'POST', body)

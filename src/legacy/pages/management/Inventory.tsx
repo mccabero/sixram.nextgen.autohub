@@ -2,6 +2,7 @@
 import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Activity, Boxes, ChevronLeft, ChevronRight, ClipboardCheck, History, Package2, ShieldAlert, Warehouse, X } from 'lucide-react'
+import SearchableSelect from '../../components/ui/SearchableSelect'
 import { useAuth } from '../../auth/useAuth'
 import getCurrentUserId from '../../auth/getCurrentUserId'
 import { useToast } from '../../contexts/toast'
@@ -264,18 +265,22 @@ function MovementModal({
         <div className="px-5 py-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="sm:col-span-2">
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">Product <span className="text-rose-600">*</span></label>
-            <select value={form.productId} onChange={e => setForm(f => ({ ...f, productId: e.target.value }))} className="mt-2 w-full rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm outline-none">
-              <option value="">Select product</option>
-              {rows.map(row => <option key={row.id} value={row.id}>{row.name}{row.partNo ? ` - ${row.partNo}` : ''} ({formatAmount(row.stockOnHand)} on hand)</option>)}
-            </select>
+            <SearchableSelect
+              options={rows.map(row => ({ value: String(row.id), label: `${row.name}${row.partNo ? ` - ${row.partNo}` : ''} (${formatAmount(row.stockOnHand)} on hand)` }))}
+              value={String(form.productId)}
+              onChange={v => setForm(f => ({ ...f, productId: v }))}
+              onClear={() => setForm(f => ({ ...f, productId: '' }))}
+              placeholder="Select product"
+            />
           </div>
           <div>
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">Type</label>
-            <select value={form.transactionType} onChange={e => setForm(f => ({ ...f, transactionType: e.target.value }))} className="mt-2 w-full rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm outline-none">
-              <option>Stock In</option>
-              <option>Stock Out</option>
-              <option>Adjustment</option>
-            </select>
+            <SearchableSelect
+              options={['Stock In','Stock Out','Adjustment'].map(t => ({ value: t, label: t }))}
+              value={form.transactionType}
+              onChange={v => setForm(f => ({ ...f, transactionType: v }))}
+              placeholder="Select type"
+            />
           </div>
           <div>
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">Quantity <span className="text-rose-600">*</span></label>
@@ -417,14 +422,13 @@ function ReconciliationPanel({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 px-5 py-5">
           <div className="md:col-span-2">
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">Product</label>
-            <select value={productId} onChange={e => setProductId(e.target.value)} className="mt-2 w-full rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-sm outline-none">
-              <option value="">Select product</option>
-              {rows.map(row => (
-                <option key={row.id} value={row.id}>
-                  {row.name}{row.partNo ? ` - ${row.partNo}` : ''} ({formatAmount(row.stockOnHand)} {row.unitOfMeasureName || ''} on hand)
-                </option>
-              ))}
-            </select>
+            <SearchableSelect
+              options={rows.map(row => ({ value: String(row.id), label: `${row.name}${row.partNo ? ` - ${row.partNo}` : ''} (${formatAmount(row.stockOnHand)} ${row.unitOfMeasureName || ''} on hand)` }))}
+              value={String(productId)}
+              onChange={v => setProductId(v)}
+              onClear={() => setProductId('')}
+              placeholder="Select product"
+            />
           </div>
           <div>
             <label className="block text-sm font-medium text-slate-700 dark:text-slate-200">System On Hand</label>

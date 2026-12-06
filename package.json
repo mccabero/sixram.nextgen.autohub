@@ -20,7 +20,10 @@
     "db:cleanup": "node scripts/cleanup-data.mjs --confirm",
     "seed:services": "node scripts/seed-services.mjs",
     "seed:packages": "node scripts/seed-packages.mjs",
-    "seed:carwash": "node scripts/seed-services.mjs && node scripts/seed-packages.mjs"
+    "seed:carwash": "node scripts/seed-services.mjs && node scripts/seed-packages.mjs",
+    "seed:products": "node scripts/seed-products.mjs",
+    "seed:product-items": "node scripts/seed-product-items.mjs",
+    "seed:products:all": "node scripts/seed-products.mjs && node scripts/seed-product-items.mjs"
   },
   "dependencies": {
     "@fullcalendar/core": "^6.1.20",

@@ -72,6 +72,9 @@ const inspectionDetailSelect = {
   VehicleId: true,
   AdvisorUserId: true,
   ServiceGroupId: true,
+  ServiceGroup: {
+    select: { Id: true, Name: true },
+  },
   Odometer: true,
   Vin: true,
   VehicleFindings: true,
@@ -231,6 +234,7 @@ export async function getInspection(id: number) {
     vehicleId: row.VehicleId,
     advisorUserId: row.AdvisorUserId,
     serviceGroupId: row.ServiceGroupId,
+    serviceGroup: row.ServiceGroup ? { id: row.ServiceGroup.Id, name: row.ServiceGroup.Name } : null,
     odometer: row.Odometer,
     vin: row.Vin,
     vehicleFindings: row.VehicleFindings,

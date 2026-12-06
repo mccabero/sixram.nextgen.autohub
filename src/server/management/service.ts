@@ -31,7 +31,6 @@ type ProductSelector = {
   DisplayName: string;
   Description: string | null;
   PartNo: string | null;
-  ExpirationDateTime: Date | null;
   PurchaseCost: unknown;
   MarkupRate: unknown;
   SellingPrice: unknown;
@@ -39,7 +38,6 @@ type ProductSelector = {
   IncentiveTech: unknown;
   StorageLocation: string | null;
   LowStockThreshold: unknown;
-  IsQuickSalesProduct: boolean;
   SupplierId: number;
   ManufacturerId: number;
   ProductGroupId: number;
@@ -125,13 +123,30 @@ const serviceSelect = {
   ServiceCategory: { select: relationIdNameSelect },
 };
 
+const serviceProductSelect = {
+  Id: true,
+  ServiceId: true,
+  ProductId: true,
+  Price: true,
+  Qty: true,
+  Amount: true,
+  Product: {
+    select: {
+      Id: true,
+      Name: true,
+      DisplayName: true,
+      PartNo: true,
+      SellingPrice: true,
+    },
+  },
+};
+
 const productSelect = {
   Id: true,
   Name: true,
   DisplayName: true,
   Description: true,
   PartNo: true,
-  ExpirationDateTime: true,
   PurchaseCost: true,
   MarkupRate: true,
   SellingPrice: true,
@@ -139,7 +154,6 @@ const productSelect = {
   IncentiveTech: true,
   StorageLocation: true,
   LowStockThreshold: true,
-  IsQuickSalesProduct: true,
   SupplierId: true,
   ManufacturerId: true,
   ProductGroupId: true,
@@ -352,9 +366,19 @@ export async function listServices() {
 export async function getService(id: number) {
   const row = await prisma.service.findUnique({
     where: { Id: id },
-    select: serviceSelect,
+    select: {
+      ...serviceSelect,
+      ServiceProductsAsService: {
+        orderBy: { Id: "asc" },
+        select: serviceProductSelect,
+      },
+    },
   });
-  return row ? mapService(row) : null;
+  if (!row) return null;
+  return {
+    ...mapService(row),
+    serviceProducts: row.ServiceProductsAsService.map(mapServiceProduct),
+  };
 }
 
 export async function createService(
@@ -386,22 +410,36 @@ export async function createService(
   );
 
   try {
-    const row = await prisma.service.create({
-      data: {
-        Name: readString(body, "name", "Name") ?? "",
-        Code: readString(body, "code", "Code") ?? "",
-        Description: readString(body, "description", "Description") ?? null,
-        ServiceGroupId: serviceGroupId,
-        ServiceCategoryId: serviceCategoryId,
-        StandardRate: canEditPrice
-          ? readDecimal(body, "standardRate", "StandardRate") ?? 0
-          : 0,
-        StandardHours: readDecimal(body, "standardHours", "StandardHours") ?? 0,
-        ...createAudit(body, actorUserId),
-      },
-      select: serviceSelect,
+    const created = await prisma.$transaction(async (tx) => {
+      const row = await tx.service.create({
+        data: {
+          Name: readString(body, "name", "Name") ?? "",
+          Code: readString(body, "code", "Code") ?? "",
+          Description: readString(body, "description", "Description") ?? null,
+          ServiceGroupId: serviceGroupId,
+          ServiceCategoryId: serviceCategoryId,
+          StandardRate: canEditPrice
+            ? readDecimal(body, "standardRate", "StandardRate") ?? 0
+            : 0,
+          StandardHours: readDecimal(body, "standardHours", "StandardHours") ?? 0,
+          ...createAudit(body, actorUserId),
+        },
+        select: serviceSelect,
+      });
+
+      const productRows = await serviceProductCreateRows(
+        body,
+        row.Id,
+        canEditPrice,
+        actorUserId,
+      );
+      if (productRows.length > 0) {
+        await tx.serviceProduct.createMany({ data: productRows });
+      }
+
+      return row;
     });
-    return mapService(row);
+    return mapService(created);
   } catch (error) {
     throw normalizePrismaError(error, "service");
   }
@@ -468,7 +506,22 @@ export async function updateService(
   );
 
   try {
-    await prisma.service.update({ where: { Id: id }, data });
+    await prisma.$transaction(async (tx) => {
+      await tx.service.update({ where: { Id: id }, data });
+
+      if (hasField(body, "serviceProducts", "ServiceProducts")) {
+        await tx.serviceProduct.deleteMany({ where: { ServiceId: id } });
+        const productRows = await serviceProductCreateRows(
+          body,
+          id,
+          canEditPrice,
+          actorUserId,
+        );
+        if (productRows.length > 0) {
+          await tx.serviceProduct.createMany({ data: productRows });
+        }
+      }
+    });
   } catch (error) {
     throw normalizePrismaError(error, "service");
   }
@@ -485,16 +538,9 @@ export async function deleteService(id: number) {
 export async function listProducts(searchParams: URLSearchParams) {
   const includeApplicableVehicleSearch =
     searchParams.get("includeApplicableVehicleSearch")?.toLowerCase() === "true";
-  const quickSalesFilter = readBooleanFromString(
-    searchParams.get("isQuickSalesProduct"),
-  );
   const balances = await getInventoryBalances();
 
   const rows = await prisma.product.findMany({
-    where:
-      quickSalesFilter === null
-        ? undefined
-        : { IsQuickSalesProduct: quickSalesFilter },
     orderBy: { Id: "asc" },
     select: productSelect,
   });
@@ -732,26 +778,6 @@ export async function getPackage(id: number) {
     where: { Id: id },
     select: {
       ...packageSelect,
-      PackageProductsAsPackage: {
-        orderBy: { Id: "asc" },
-        select: {
-          Id: true,
-          PackageId: true,
-          ProductId: true,
-          Price: true,
-          Qty: true,
-          Amount: true,
-          Product: {
-            select: {
-              Id: true,
-              Name: true,
-              DisplayName: true,
-              PartNo: true,
-              SellingPrice: true,
-            },
-          },
-        },
-      },
       PackageServicesAsPackage: {
         orderBy: { Id: "asc" },
         select: {
@@ -779,7 +805,6 @@ export async function getPackage(id: number) {
 
   return {
     ...mapPackage(row),
-    packageProducts: row.PackageProductsAsPackage.map(mapPackageProduct),
     packageServices: row.PackageServicesAsPackage.map(mapPackageService),
   };
 }
@@ -799,16 +824,6 @@ export async function createPackage(
         ) as Prisma.PackageUncheckedCreateInput,
         select: packageSelect,
       });
-
-      const productRows = await packageProductCreateRows(
-        body,
-        row.Id,
-        canEditPrice,
-        actorUserId,
-      );
-      if (productRows.length > 0) {
-        await tx.packageProduct.createMany({ data: productRows });
-      }
 
       const serviceRows = await packageServiceCreateRows(
         body,
@@ -845,19 +860,6 @@ export async function updatePackage(
           false,
         ) as Prisma.PackageUncheckedUpdateInput,
       });
-
-      if (hasField(body, "packageProducts", "PackageProducts")) {
-        await tx.packageProduct.deleteMany({ where: { PackageId: id } });
-        const productRows = await packageProductCreateRows(
-          body,
-          id,
-          canEditPrice,
-          actorUserId,
-        );
-        if (productRows.length > 0) {
-          await tx.packageProduct.createMany({ data: productRows });
-        }
-      }
 
       if (hasField(body, "packageServices", "PackageServices")) {
         await tx.packageService.deleteMany({ where: { PackageId: id } });
@@ -943,22 +945,6 @@ export async function getInventoryProductTransactions(productId: number) {
     },
   });
 
-  const quickSales = await prisma.quickSalesProduct.findMany({
-    where: { ProductId: productId },
-    orderBy: [{ CreatedDateTime: "desc" }, { Id: "desc" }],
-    select: {
-      Id: true,
-      ProductId: true,
-      Qty: true,
-      QuickSales: {
-        select: {
-          ReferenceNo: true,
-          TransactionDate: true,
-        },
-      },
-    },
-  });
-
   return [
     ...manual.map((row) => ({
       id: `manual-${row.Id}`,
@@ -982,18 +968,6 @@ export async function getInventoryProductTransactions(productId: number) {
       transactionDateTime: row.JobOrder.TransactionDate ?? row.CreatedDateTime,
       referenceNo: row.JobOrder.ReferenceNo ?? "",
       notes: "Used in job order",
-      isManual: false,
-    })),
-    ...quickSales.map((row) => ({
-      id: `quicksale-${row.Id}`,
-      manualTransactionId: null,
-      productId: row.ProductId,
-      sourceType: "Quick Sale",
-      transactionType: "Stock Out",
-      quantity: -row.Qty,
-      transactionDateTime: row.QuickSales.TransactionDate,
-      referenceNo: row.QuickSales.ReferenceNo ?? "",
-      notes: "Sold through quick sale",
       isManual: false,
     })),
   ].sort(compareInventoryRows);
@@ -1028,7 +1002,6 @@ export async function getInventoryAudit(searchParams: URLSearchParams) {
     },
   });
   const jobOrders = await inventoryJobOrderRows(offset + finalTake + 1);
-  const quickSales = await inventoryQuickSaleRows(offset + finalTake + 1);
 
   const rows = [
     ...manual.map((row) => {
@@ -1049,7 +1022,6 @@ export async function getInventoryAudit(searchParams: URLSearchParams) {
       };
     }),
     ...jobOrders,
-    ...quickSales,
   ]
     .filter((row) => inventoryRowMatches(row, search))
     .sort(compareInventoryRows);
@@ -1623,7 +1595,6 @@ function mapProduct(
     displayName: row.DisplayName,
     description: row.Description,
     partNo: row.PartNo,
-    expirationDateTime: row.ExpirationDateTime,
     purchaseCost: numberFromDecimal(row.PurchaseCost),
     markupRate: numberFromDecimal(row.MarkupRate),
     sellingPrice: numberFromDecimal(row.SellingPrice),
@@ -1632,7 +1603,6 @@ function mapProduct(
     storageLocation: row.StorageLocation,
     lowStockThreshold,
     reorderLevel: lowStockThreshold,
-    isQuickSalesProduct: row.IsQuickSalesProduct,
     supplierId: row.SupplierId,
     manufacturerId: row.ManufacturerId,
     productGroupId: row.ProductGroupId,
@@ -1695,9 +1665,9 @@ function mapPackage(row: {
   };
 }
 
-function mapPackageProduct(row: {
+function mapServiceProduct(row: {
   Id: number;
-  PackageId: number;
+  ServiceId: number;
   ProductId: number;
   Price: unknown;
   Qty: number;
@@ -1712,7 +1682,7 @@ function mapPackageProduct(row: {
 }) {
   return {
     id: row.Id,
-    packageId: row.PackageId,
+    serviceId: row.ServiceId,
     productId: row.ProductId,
     price: numberFromDecimal(row.Price),
     qty: row.Qty,
@@ -1851,14 +1821,6 @@ async function productMutationData(
   );
   setIfPresent(data, "Description", body, readString, "description", "Description");
   setIfPresent(data, "PartNo", body, readString, "partNo", "PartNo");
-  setIfPresent(
-    data,
-    "ExpirationDateTime",
-    body,
-    readDate,
-    "expirationDateTime",
-    "ExpirationDateTime",
-  );
   if (canEditPrice) {
     setIfPresent(
       data,
@@ -1899,15 +1861,6 @@ async function productMutationData(
     "storageLocation",
     "StorageLocation",
   );
-  setIfPresent(
-    data,
-    "IsQuickSalesProduct",
-    body,
-    readBoolean,
-    "isQuickSalesProduct",
-    "IsQuickSalesProduct",
-  );
-
   const lowStockThreshold = readDecimal(
     body,
     "lowStockThreshold",
@@ -1933,9 +1886,6 @@ async function productMutationData(
     if (!hasField(body, "incentiveTech", "IncentiveTech")) data.IncentiveTech = 0;
     if (!hasField(body, "storageLocation", "StorageLocation")) {
       data.StorageLocation = "";
-    }
-    if (!hasField(body, "isQuickSalesProduct", "IsQuickSalesProduct")) {
-      data.IsQuickSalesProduct = false;
     }
   }
 
@@ -1981,33 +1931,24 @@ function packageHeaderData(
   return data;
 }
 
-async function packageProductCreateRows(
+async function serviceProductCreateRows(
   body: JsonRecord,
-  packageId: number,
+  serviceId: number,
   canEditPrice: boolean,
   actorUserId: number,
 ) {
-  const items = readRecordArray(body, "packageProducts", "PackageProducts");
+  const items = readRecordArray(body, "serviceProducts", "ServiceProducts");
   if (items.length === 0) return [];
 
   const productIds = distinctPositiveIds(items, "productId", "ProductId");
   const products = await prisma.product.findMany({
     where: { Id: { in: productIds } },
-    select: { Id: true, SellingPrice: true, IsQuickSalesProduct: true, Name: true, DisplayName: true },
+    select: { Id: true, SellingPrice: true, Name: true, DisplayName: true },
   });
   const foundIds = new Set(products.map((product) => product.Id));
   const missing = productIds.filter((productId) => !foundIds.has(productId));
   if (missing.length > 0) {
     throw new ManagementServiceError(`Some ProductIds do not exist: ${missing.join(",")}`);
-  }
-  const quickSalesProducts = products.filter((product) => product.IsQuickSalesProduct);
-  if (quickSalesProducts.length > 0) {
-    throw new ManagementServiceError(
-      `Only non-quick sales products can be used in packages. Not available here: ${quickSalesProducts
-        .slice(0, 3)
-        .map((product) => product.Name || product.DisplayName || `Product ${product.Id}`)
-        .join(", ")}.`,
-    );
   }
 
   const priceByProductId = new Map(
@@ -2026,7 +1967,7 @@ async function packageProductCreateRows(
     const updatedById =
       readPositiveInteger(item, "updatedById", "UpdatedById") ?? createdById;
     return {
-      PackageId: packageId,
+      ServiceId: serviceId,
       ProductId: productId,
       Price: price,
       Qty: qty,
@@ -2112,21 +2053,6 @@ async function getInventoryBalances() {
   });
   for (const row of jobOrderUsage) {
     if (!isCanceledStatus(row.JobOrder.JobStatus)) {
-      addToMap(balances, row.ProductId, -row.Qty);
-    }
-  }
-
-  const quickSaleUsage = await prisma.quickSalesProduct.findMany({
-    select: {
-      ProductId: true,
-      Qty: true,
-      QuickSales: {
-        select: { JobStatus: { select: { Name: true, Description: true } } },
-      },
-    },
-  });
-  for (const row of quickSaleUsage) {
-    if (!isCanceledStatus(row.QuickSales.JobStatus)) {
       addToMap(balances, row.ProductId, -row.Qty);
     }
   }
@@ -2244,48 +2170,6 @@ async function inventoryJobOrderRows(take: number) {
       transactionDateTime: row.JobOrder.TransactionDate ?? row.CreatedDateTime,
       referenceNo: row.JobOrder.ReferenceNo ?? "",
       notes: "Used in job order",
-      isManual: false,
-    }));
-}
-
-async function inventoryQuickSaleRows(take: number) {
-  const rows = await prisma.quickSalesProduct.findMany({
-    orderBy: [{ CreatedDateTime: "desc" }, { Id: "desc" }],
-    take,
-    select: {
-      Id: true,
-      ProductId: true,
-      Qty: true,
-      Product: {
-        select: {
-          Name: true,
-          DisplayName: true,
-          UnitOfMeasure: { select: { Name: true } },
-        },
-      },
-      QuickSales: {
-        select: {
-          ReferenceNo: true,
-          TransactionDate: true,
-          JobStatus: { select: { Name: true, Description: true } },
-        },
-      },
-    },
-  });
-  return rows
-    .filter((row) => !isCanceledStatus(row.QuickSales.JobStatus))
-    .map((row) => ({
-      id: `quicksale-${row.Id}`,
-      manualTransactionId: null,
-      productId: row.ProductId,
-      productName: row.Product.DisplayName || row.Product.Name,
-      unitOfMeasure: row.Product.UnitOfMeasure.Name,
-      sourceType: "Quick Sale",
-      transactionType: "Stock Out",
-      quantity: -row.Qty,
-      transactionDateTime: row.QuickSales.TransactionDate,
-      referenceNo: row.QuickSales.ReferenceNo ?? "",
-      notes: "Sold through quick sale",
       isManual: false,
     }));
 }

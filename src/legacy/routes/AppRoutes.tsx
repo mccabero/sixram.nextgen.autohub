@@ -42,10 +42,8 @@ const Deposit = lazy(() => import('../pages/operations/Deposit'))
 const Payment = lazy(() => import('../pages/operations/Payment'))
 const AccountsReceivable = lazy(() => import('../pages/operations/AccountsReceivable'))
 const ManagePayment = lazy(() => import('../pages/operations/ManagePayment'))
-const QuickSales = lazy(() => import('../pages/operations/QuickSales'))
 const Expenses = lazy(() => import('../pages/operations/Expenses'))
 const ManageExpenses = lazy(() => import('../pages/operations/ManageExpenses'))
-const ManageQuickSales = lazy(() => import('../pages/operations/ManageQuickSales'))
 const ManageDeposit = lazy(() => import('../pages/operations/ManageDeposit'))
 const PettyCash = lazy(() => import('../pages/operations/PettyCash'))
 const PettyCashVoucher = lazy(() => import('../pages/operations/PettyCashVoucher'))
@@ -204,9 +202,6 @@ export default function AppRoutes() {
           <Route path="/operations/accounts-receivable" element={<AccountsReceivable />} />
           <Route path="/operations/payment-reminder" element={<AccountsReceivable />} />
           <Route path="/operations/payment-reminders" element={<AccountsReceivable />} />
-          <Route path="/operations/quick-sales" element={<QuickSales />} />
-          <Route path="/operations/quick-sales/add" element={<ManageQuickSales />} />
-          <Route path="/operations/quick-sales/:id" element={<ManageQuickSales />} />
           <Route path="/operations/expenses" element={<Expenses />} />
           <Route path="/operations/petty-cash" element={<PettyCash />} />
           <Route path="/operations/petty-cash/add" element={<PettyCashVoucher />} />

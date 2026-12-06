@@ -186,20 +186,20 @@ export default function ManageVehicleModels(){
 
                     <div>
                       <label className="block text-sm font-medium text-slate-700">Size Category</label>
-                      <div className="mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2">
-                        <select
-                          value={form.sizeCategory}
-                          onChange={e => updateField('sizeCategory', e.target.value)}
-                          className="w-full bg-transparent outline-none text-sm text-slate-700"
-                        >
-                          <option value="">— None —</option>
-                          <option value="S">S — Small (Hatchback)</option>
-                          <option value="M">M — Medium (Sedan / Crossover)</option>
-                          <option value="L">L — Large (MPV / SUV)</option>
-                          <option value="XL">XL — Extra Large (Pickup)</option>
-                          <option value="XXL">XXL — Extra Extra Large (Van)</option>
-                        </select>
-                      </div>
+                      <SearchableSelect
+                        options={[
+                          { value: 'S',   label: 'S — Small (Hatchback)' },
+                          { value: 'M',   label: 'M — Medium (Sedan / Crossover)' },
+                          { value: 'L',   label: 'L — Large (MPV / SUV)' },
+                          { value: 'XL',  label: 'XL — Extra Large (Pickup)' },
+                          { value: 'XXL', label: 'XXL — Extra Extra Large (Van)' },
+                        ]}
+                        value={form.sizeCategory}
+                        onChange={v => updateField('sizeCategory', v)}
+                        onClear={() => updateField('sizeCategory', '')}
+                        placeholder="Select size category"
+                        icon={<Grid3x3 size={16} />}
+                      />
                       {form.sizeCategory && (
                         <p className="text-xs text-slate-400 mt-1">Auto-detected from body type. You can override this.</p>
                       )}

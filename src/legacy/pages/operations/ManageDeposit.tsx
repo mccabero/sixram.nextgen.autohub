@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate, useLocation, useParams } from 'react-router-dom'
 import { Hash, Calendar, File, User, DollarSign, Tag, CreditCard, Briefcase, FileText } from 'lucide-react'
+import SearchableSelect from '../../components/ui/SearchableSelect'
 import { saveDeposit, updateDeposit } from '../../services/operationService'
 import { getJobStatuses } from '../../services/configService'
 import { useToast } from '../../contexts/toast'
@@ -164,15 +165,14 @@ export default function ManageDeposit(){
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-slate-700">Status</label>
-                  <div className="mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2">
-                    <Tag className="text-slate-400 shrink-0" size={16} />
-                    <select value={String(form.jobStatusId ?? '')} onChange={e=>updateField('jobStatusId', e.target.value)} className="w-full bg-transparent outline-none text-sm">
-                      <option value="">Select status</option>
-                      {jobStatuses.map(s => (
-                        <option key={s.id} value={s.id}>{s.name}</option>
-                      ))}
-                    </select>
-                  </div>
+                  <SearchableSelect
+                    options={jobStatuses.map(s => ({ value: String(s.id), label: s.name }))}
+                    value={String(form.jobStatusId ?? '')}
+                    onChange={v => updateField('jobStatusId', v)}
+                    onClear={() => updateField('jobStatusId', '')}
+                    placeholder="Select status"
+                    icon={<Tag size={16} />}
+                  />
                 </div>
 
                 <div>

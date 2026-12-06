@@ -524,7 +524,6 @@ export async function createJobOrder(body: JsonRecord, actorUserId: number) {
     productDiscount,
     additionalDiscount,
   );
-  await validateNonQuickSalesProducts(products);
   await validateJobOrderLines(packages, products, services, technicians);
   await validateInventoryUsageIfNeeded(jobStatusId, products);
 
@@ -685,10 +684,6 @@ export async function updateJobOrder(
   if (requestedJobStatusId !== null) {
     await rejectReopenTransition(existing.JobStatusId, requestedJobStatusId);
     data.JobStatusId = requestedJobStatusId;
-  }
-
-  if (products) {
-    await validateNonQuickSalesProducts(products);
   }
 
   if (products || requestedJobStatusId !== null) {
@@ -1816,30 +1811,6 @@ async function validateTechnicianIds(ids: number[]) {
   }
 }
 
-async function validateNonQuickSalesProducts(products: JobOrderProductLine[]) {
-  const ids = distinctPositiveIds(products.map((line) => line.productId));
-  if (ids.length === 0) return;
-
-  const mismatchedProducts = await prisma.product.findMany({
-    where: { Id: { in: ids }, IsQuickSalesProduct: true },
-    take: 3,
-    select: { Id: true, Name: true, DisplayName: true },
-  });
-
-  if (mismatchedProducts.length === 0) return;
-
-  const names = mismatchedProducts
-    .map(
-      (product) =>
-        product.Name?.trim() || product.DisplayName?.trim() || `Product ${product.Id}`,
-    )
-    .join(", ");
-
-  throw new OperationServiceError(
-    `Only non-quick sales products can be used in job orders. Not available here: ${names}.`,
-  );
-}
-
 async function validateInventoryUsageIfNeeded(
   jobStatusId: number,
   products: JobOrderProductLine[] | Map<number, number>,
@@ -1917,7 +1888,7 @@ async function validateProductUsage(
 
 async function getInventoryBalances(excludeJobOrderId?: number) {
   const balances = new Map<number, number>();
-  const [manual, jobOrderUsage, quickSaleUsage] = await Promise.all([
+  const [manual, jobOrderUsage] = await Promise.all([
     prisma.productInventoryTransaction.findMany({
       select: { ProductId: true, TransactionType: true, Quantity: true },
     }),
@@ -1927,17 +1898,6 @@ async function getInventoryBalances(excludeJobOrderId?: number) {
         ProductId: true,
         Qty: true,
         JobOrder: {
-          select: {
-            JobStatus: { select: { Name: true, Description: true } },
-          },
-        },
-      },
-    }),
-    prisma.quickSalesProduct.findMany({
-      select: {
-        ProductId: true,
-        Qty: true,
-        QuickSales: {
           select: {
             JobStatus: { select: { Name: true, Description: true } },
           },
@@ -1956,12 +1916,6 @@ async function getInventoryBalances(excludeJobOrderId?: number) {
 
   for (const row of jobOrderUsage) {
     if (!isCanceledStatus(row.JobOrder.JobStatus)) {
-      addToMap(balances, row.ProductId, -row.Qty);
-    }
-  }
-
-  for (const row of quickSaleUsage) {
-    if (!isCanceledStatus(row.QuickSales.JobStatus)) {
       addToMap(balances, row.ProductId, -row.Qty);
     }
   }

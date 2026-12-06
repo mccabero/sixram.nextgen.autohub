@@ -5,7 +5,6 @@ export const kpis = {
   estimates: 320,
   jobOrders: 410,
   totalSales: 128420,
-  quickSales: 48200,
   totalDiscount: 3240,
   expenses: 18420,
 }

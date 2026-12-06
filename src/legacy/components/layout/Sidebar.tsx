@@ -5,6 +5,7 @@ import { useAuth } from '../../auth/useAuth'
 import { ChevronDown, FileText } from 'lucide-react'
 import { getEffectivePermissions, getLoginSettings } from '../../services/adminService'
 import { childIconMap, filterNavigationByPermissions, navigationItems } from '../../navigation/menu'
+import { useNotifications } from '../../contexts/NotificationContext'
 
 /* ── Colour tokens
    The sidebar is always dark (gradient in light mode, deep card in dark mode).
@@ -37,6 +38,7 @@ function parseBooleanSetting(value: unknown, fallback = true) {
 
 export default function Sidebar({ mobileOpen, onClose }: { mobileOpen?: boolean, onClose?: ()=>void }) {
   const { isAuthenticated } = useAuth()
+  const { kioskCount } = useNotifications()
   const location = useLocation()
   const helpCenterActive = location.pathname === '/help-center'
   const [expandedMap, setExpandedMap] = useState<Record<string, boolean>>({})
@@ -235,9 +237,14 @@ export default function Sidebar({ mobileOpen, onClose }: { mobileOpen?: boolean,
                           <div className={`w-5 h-5 flex items-center justify-center flex-shrink-0 ${childActive ? C.activeTx : C.icon}`}>
                             <CI size={13} />
                           </div>
-                          <span className={`text-sm truncate ${childActive ? C.activeTx : C.label}`}>
+                          <span className={`flex-1 text-sm truncate ${childActive ? C.activeTx : C.label}`}>
                             {c.label}
                           </span>
+                          {c.to === '/operations/availment' && kioskCount > 0 && (
+                            <span className="ml-1 min-w-[18px] h-[18px] rounded-full bg-rose-500 text-white text-[10px] font-bold leading-[18px] text-center px-1 flex-shrink-0">
+                              {kioskCount > 99 ? '99+' : kioskCount}
+                            </span>
+                          )}
                         </Link>
                       )
                     })}

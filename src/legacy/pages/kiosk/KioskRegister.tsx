@@ -1,4 +1,3 @@
-// @ts-nocheck
 import React, { useState, useEffect, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Search } from 'lucide-react'
@@ -14,6 +13,7 @@ type FoundCustomer = {
 }
 
 type VehicleMake = { id: number; name: string; models: { id: number; name: string }[] }
+type FormState = { firstName: string; lastName: string; mobileNumber: string; email: string; address: string }
 
 function inputCls(error?: string) {
   return `w-full px-3.5 py-2.5 rounded-lg text-sm bg-[#0f1623] border ${error ? 'border-red-600' : 'border-slate-700'} text-white placeholder-slate-600 focus:outline-none focus:border-bosch-blue focus:ring-2 focus:ring-bosch-blue/15 transition-all`
@@ -45,7 +45,7 @@ export default function KioskRegister() {
   const [modelId, setModelId] = useState('')
 
   /* ── New customer form ── */
-  const [form, setForm] = useState({ firstName: '', lastName: '', mobileNumber: '', email: '', address: '' })
+  const [form, setForm] = useState<FormState>({ firstName: '', lastName: '', mobileNumber: '', email: '', address: '' })
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   const [loading, setLoading] = useState(false)
@@ -82,13 +82,14 @@ export default function KioskRegister() {
     setView('found')
   }
 
-  function setField(k: string, v: string) {
-    setForm(f => ({ ...f, [k]: v }))
+  function setField(k: keyof FormState, v: string) {
+    setForm(f => ({ ...f, [k]: v } as FormState))
     setErrors(e => ({ ...e, [k]: '' }))
   }
 
   async function handleContinueFound() {
     if (!selected) return
+    if (makeId && !modelId) { setErrors({ model: 'Please select a model' }); return }
     setLoading(true); setApiError('')
     try {
       const res = await fetch('/api/kiosk/add-vehicle', {
@@ -117,6 +118,7 @@ export default function KioskRegister() {
     if (!form.firstName.trim()) e.firstName = 'Required'
     if (!form.lastName.trim())  e.lastName  = 'Required'
     if (!form.mobileNumber.trim()) e.mobileNumber = 'Required'
+    if (makeId && !modelId) e.model = 'Please select a model'
     if (Object.keys(e).length) { setErrors(e); return }
 
     setLoading(true); setApiError('')
@@ -259,13 +261,13 @@ export default function KioskRegister() {
                 <SectionLabel>Vehicle Details <span className="text-slate-600 font-normal normal-case">(optional)</span></SectionLabel>
                 <div className="grid grid-cols-2 gap-3">
                   <Field label="Make">
-                    <select value={makeId} onChange={e => { setMakeId(e.target.value); setModelId('') }} className={inputCls()}>
+                    <select value={makeId} onChange={e => { setMakeId(e.target.value); setModelId(''); setErrors(prev => ({ ...prev, model: '' })) }} className={inputCls()}>
                       <option value="">Select Make…</option>
                       {makes.map(m => <option key={m.id} value={String(m.id)}>{m.name}</option>)}
                     </select>
                   </Field>
-                  <Field label="Model">
-                    <select value={modelId} onChange={e => setModelId(e.target.value)} className={inputCls()} disabled={!makeId}>
+                  <Field label="Model" error={errors.model}>
+                    <select value={modelId} onChange={e => { setModelId(e.target.value); if (e.target.value) setErrors(prev => ({ ...prev, model: '' })) }} className={inputCls(errors.model)} disabled={!makeId}>
                       <option value="">Select Model…</option>
                       {models.map(m => <option key={m.id} value={String(m.id)}>{m.name}</option>)}
                     </select>
@@ -323,13 +325,13 @@ export default function KioskRegister() {
                 <SectionLabel>Vehicle Information</SectionLabel>
                 <div className="grid grid-cols-2 gap-3">
                   <Field label="Make">
-                    <select value={makeId} onChange={e => { setMakeId(e.target.value); setModelId('') }} className={inputCls()}>
+                    <select value={makeId} onChange={e => { setMakeId(e.target.value); setModelId(''); setErrors(prev => ({ ...prev, model: '' })) }} className={inputCls()}>
                       <option value="">Select Make…</option>
                       {makes.map(m => <option key={m.id} value={String(m.id)}>{m.name}</option>)}
                     </select>
                   </Field>
-                  <Field label="Model">
-                    <select value={modelId} onChange={e => setModelId(e.target.value)} className={inputCls()} disabled={!makeId}>
+                  <Field label="Model" error={errors.model}>
+                    <select value={modelId} onChange={e => { setModelId(e.target.value); if (e.target.value) setErrors(prev => ({ ...prev, model: '' })) }} className={inputCls(errors.model)} disabled={!makeId}>
                       <option value="">Select Model…</option>
                       {models.map(m => <option key={m.id} value={String(m.id)}>{m.name}</option>)}
                     </select>

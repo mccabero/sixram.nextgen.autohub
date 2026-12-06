@@ -62,10 +62,6 @@ function normalizeOptions(items: any[]): any[] {
   })
 }
 
-function isQuickSalesProduct(product: any) {
-  return Boolean(product?.isQuickSalesProduct ?? product?.IsQuickSalesProduct ?? false)
-}
-
 function normalizeUsers(items: any[]): any[] {
   return items.map(u => {
     const id = u.id ?? u.userId ?? u.uuid
@@ -1171,11 +1167,57 @@ export default function ManageEstimate() {
     if (!id || attachingInspection) return
     setAttachingInspection(true)
     try {
-      await updateEstimate(id, { inspectionId })
-      setForm((f: any) => ({ ...f, inspectionId }))
+      // Fetch full inspection to pull service group, advisor and technicians
+      const inspection = await getInspectionById(String(inspectionId))
+      const techs = inspection?.technicians ?? []
+
+      function techToRow(t: any): TechRow {
+        const uid = t.technicianUserId ?? t.TechnicianUserId ?? ''
+        const user = t.technicianUser ?? t.TechnicianUser
+        const name = user ? `${user.firstName ?? user.FirstName ?? ''} ${user.lastName ?? user.LastName ?? ''}`.trim() : ''
+        return { key: String(++_rowKey), userId: String(uid), userName: name, search: name, suggestions: [], showDrop: false }
+      }
+
+      const detailers = techs.filter((t: any) => !t.role || t.role === 'DETAILER')
+      const carWashers = techs.filter((t: any) => t.role === 'CAR_WASHER')
+      const newTechRows = detailers.length > 0 ? detailers.map(techToRow) : [newTechRow()]
+      const newCarWashRows = carWashers.length > 0 ? carWashers.map(techToRow) : [newTechRow()]
+
+      const newServiceGroupId = inspection?.serviceGroupId ? String(inspection.serviceGroupId) : form.serviceGroupId
+      const newServiceGroupName = inspection?.serviceGroup?.name ?? form.serviceGroup ?? ''
+      const newAdvisorId = inspection?.advisorUserId ? String(inspection.advisorUserId) : form.serviceAdvisorId
+
+      // isCarWasherGroup based on the inspection's service group (not stale state)
+      const newIsCarWasher = newServiceGroupName.toLowerCase().includes('car washer')
+        || newServiceGroupName.toLowerCase().includes('carwasher')
+        || newServiceGroupName.toLowerCase() === 'car wash'
+
+      // Build technician payload using fetched data (state is async, can't rely on it yet)
+      const techsForSave = (newIsCarWasher ? newCarWashRows : newTechRows)
+        .filter((r: any) => r.userId)
+        .map((r: any) => ({ userId: r.userId, name: r.userName }))
+
+      await updateEstimate(id, {
+        inspectionId,
+        serviceGroupId: newServiceGroupId ? Number(newServiceGroupId) : undefined,
+        advisorUserId: newAdvisorId ? Number(newAdvisorId) : undefined,
+        updatedById: newAdvisorId ? Number(newAdvisorId) : undefined,
+        technicians: techsForSave,
+      })
+
+      // Update UI state after save
+      setTechRows(newTechRows)
+      setCarWashRows(newCarWashRows)
+      setForm((f: any) => ({
+        ...f,
+        inspectionId,
+        serviceGroupId: newServiceGroupId,
+        serviceGroup: newServiceGroupName,
+        serviceAdvisorId: newAdvisorId,
+      }))
       setLinkedInspectionRef(inspectionRef)
       setShowAttachInspectionModal(false)
-      showToast('Inspection linked to this availment.', 'success')
+      showToast('Inspection linked — service group, marketer and technicians loaded.', 'success')
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to attach inspection.', 'error')
     } finally {

@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { Activity, Box, Calendar, ClipboardList, Cpu, CreditCard, DollarSign, Edit3, FileCheck, FileMinus, FilePlus, FileText, Grid, Hash, Search, Settings, ShieldCheck, ShoppingCart, Users } from 'lucide-react'
+import { Activity, Box, Calendar, ClipboardList, Cpu, CreditCard, DollarSign, Edit3, FileCheck, FileMinus, FilePlus, FileText, Grid, Hash, Search, Settings, ShieldCheck, Users } from 'lucide-react'
 
 export type NavChild = { to: string; label: string; permissionKey: string }
 export type NavItem = { to: string; label: string; icon: any; roles: string[]; permissionKey: string; children?: NavChild[] }
@@ -17,7 +17,6 @@ export const navigationItems: NavItem[] = [
     { to: '/operations/payment', label: 'Payment', permissionKey: 'page.operations.payment.view' },
     { to: '/operations/accounts-receivable', label: 'Accounts Receivable', permissionKey: 'page.operations.accounts_receivable.view' },
     { to: '/operations/deposit', label: 'Deposit', permissionKey: 'page.operations.deposit.view' },
-    { to: '/operations/quick-sales', label: 'Quick Sales', permissionKey: 'page.operations.quick_sales.view' },
     { to: '/operations/expenses', label: 'Expenses', permissionKey: 'page.operations.expenses.view' },
     { to: '/operations/petty-cash', label: 'Petty Cash Voucher', permissionKey: 'page.operations.petty_cash.view' },
   ] },
@@ -65,7 +64,6 @@ export const childIconMap: Record<string, any> = {
   '/operations/deposit': DollarSign,
   '/operations/payment': CreditCard,
   '/operations/accounts-receivable': DollarSign,
-  '/operations/quick-sales': ShoppingCart,
   '/operations/expenses': FileText,
   '/operations/petty-cash': FileMinus,
   '/administrators/camera-events': Activity,

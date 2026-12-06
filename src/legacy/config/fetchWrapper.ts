@@ -89,6 +89,10 @@ async function wrappedFetch(input: RequestInfo, init?: RequestInit): Promise<Res
     }
   } catch {}
 
+  // Allow callers to suppress the global loading overlay by passing X-No-Loading: true
+  const noLoading = headers.get('X-No-Loading') === 'true'
+  if (noLoading) headers.delete('X-No-Loading')
+
   try {
     // rewrite legacy operations queries like `/api/operations?type=inspection`
     let resolvedInput: RequestInfo = input
@@ -159,14 +163,14 @@ async function wrappedFetch(input: RequestInfo, init?: RequestInit): Promise<Res
       throw ae
     }
 
-    try{ _loadingIncrement() }catch{}
+    if (!noLoading) { try{ _loadingIncrement() }catch{} }
 
     const res = await _origFetch(resolvedInput, newInit)
 
     // Clear session only for true authentication failures.
     // A 403 means the user is signed in but not allowed to perform that action.
     if (res.status === 401) {
-      try{ _loadingDecrement() }catch{}
+      if (!noLoading) { try{ _loadingDecrement() }catch{} }
       if (isLoginRequest || isOverrideAuthRequest) return res
       console.warn('[fetchWrapper] auth failure, clearing session', { url: input, status: res.status })
       clearSessionAndRedirect()
@@ -174,20 +178,20 @@ async function wrappedFetch(input: RequestInfo, init?: RequestInit): Promise<Res
     }
 
     if (res.status === 403) {
-      try{ _loadingDecrement() }catch{}
+      if (!noLoading) { try{ _loadingDecrement() }catch{} }
       return res
     }
 
     // Server errors are not authentication failures; keep the session intact so
     // the page can show the actual failing action to the user.
     if (res.status >= 500 && res.status < 600) {
-      try{ _loadingDecrement() }catch{}
+      if (!noLoading) { try{ _loadingDecrement() }catch{} }
       if (isLoginRequest || isOverrideAuthRequest) return res
       console.warn('[fetchWrapper] server error (5xx), keeping session', { url: input, status: res.status })
       return res
     }
 
-    try{ _loadingDecrement() }catch{}
+    if (!noLoading) { try{ _loadingDecrement() }catch{} }
     return res
   } catch (e: any) {
     // Ignore AbortError cancellations from AbortController to avoid noisy logs.
@@ -196,7 +200,7 @@ async function wrappedFetch(input: RequestInfo, init?: RequestInit): Promise<Res
       (typeof DOMException !== 'undefined' && e instanceof DOMException && e.name === 'AbortError')
     if (isAbort) {
       // Let callers handle AbortError; rethrow without logging.
-      try{ _loadingDecrement() }catch{}
+      if (!noLoading) { try{ _loadingDecrement() }catch{} }
       throw e
     }
     // network error / endpoint unreachable
@@ -204,18 +208,18 @@ async function wrappedFetch(input: RequestInfo, init?: RequestInit): Promise<Res
     const isConnRefused = msg.includes('ERR_CONNECTION_REFUSED') || msg.includes('ECONNREFUSED') || msg.toLowerCase().includes('connection refused') || msg.toLowerCase().includes('failed to fetch')
     if (isConnRefused) {
       if (isLoginRequest || isOverrideAuthRequest) {
-        try{ _loadingDecrement() }catch{}
+        if (!noLoading) { try{ _loadingDecrement() }catch{} }
         throw e
       }
       try{ localStorage.setItem('logout_reason', JSON.stringify({ status: 'network', message: SERVER_UNAVAILABLE_MESSAGE })) }catch{}
-      try{ _loadingDecrement() }catch{}
+      if (!noLoading) { try{ _loadingDecrement() }catch{} }
       console.warn('[fetchWrapper] network error (connection refused), clearing session', { url: input, error: e })
       clearSessionAndRedirect()
       throw e
     }
     console.warn('[fetchWrapper] network error, not auto-logging out', { url: input, error: e })
     // Do not clear session on other transient network errors to avoid logging out user during navigation.
-    try{ _loadingDecrement() }catch{}
+    if (!noLoading) { try{ _loadingDecrement() }catch{} }
     throw e
   }
 }

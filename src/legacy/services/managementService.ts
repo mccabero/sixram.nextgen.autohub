@@ -108,10 +108,9 @@ async function openPdfInNewTab(path: string, loadingTitle: string, loadingMessag
 
 export const getPackages = () => fetchJson('/api/management/packages')
 export const getServices = () => fetchJson('/api/management/services')
-export const getProducts = (query?: { includeApplicableVehicleSearch?: boolean; isQuickSalesProduct?: boolean }) => {
+export const getProducts = (query?: { includeApplicableVehicleSearch?: boolean }) => {
   const params = new URLSearchParams()
   if (query?.includeApplicableVehicleSearch) params.set('includeApplicableVehicleSearch', 'true')
-  if (typeof query?.isQuickSalesProduct === 'boolean') params.set('isQuickSalesProduct', String(query.isQuickSalesProduct))
   const suffix = params.toString()
   return fetchJson(`/api/management/products${suffix ? `?${suffix}` : ''}`)
 }

@@ -79,6 +79,8 @@ export async function POST(request: Request) {
   if (services.length === 0 && packageLines.length === 0)
     return badRequest("At least one service or package is required.");
 
+  const kioskUserId = Number(process.env.KIOSK_SYSTEM_USER_ID ?? 1)
+
   // Expand packages into their service lines
   type ExpandedPkgService = {
     packageId: number;
@@ -145,9 +147,9 @@ export async function POST(request: Request) {
           ProductDiscount: 0,
           AdditionalDiscount: 0,
           TotalAmount: subTotal,
-          CreatedById: 1,
+          CreatedById: kioskUserId,
           CreatedDateTime: now,
-          UpdatedById: 1,
+          UpdatedById: kioskUserId,
           UpdatedDateTime: now,
         },
         select: { Id: true, ReferenceNo: true },
@@ -166,9 +168,9 @@ export async function POST(request: Request) {
             Rate: s.rate,
             Hours: 1,
             Amount: s.rate,
-            CreatedById: 1,
+            CreatedById: kioskUserId,
             CreatedDateTime: now,
-            UpdatedById: 1,
+            UpdatedById: kioskUserId,
             UpdatedDateTime: now,
           })),
         });
@@ -187,9 +189,9 @@ export async function POST(request: Request) {
             Rate: ps.rate,
             Hours: ps.hours,
             Amount: ps.amount,
-            CreatedById: 1,
+            CreatedById: kioskUserId,
             CreatedDateTime: now,
-            UpdatedById: 1,
+            UpdatedById: kioskUserId,
             UpdatedDateTime: now,
           })),
         });

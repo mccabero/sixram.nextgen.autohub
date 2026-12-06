@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { User, Users, Tag, Phone, Mail, Calendar as CalendarIcon, Clock } from 'lucide-react'
+import SearchableSelect from '../../components/ui/SearchableSelect'
 
 export default function AddAppointment(){
   const navigate = useNavigate()
@@ -93,22 +94,24 @@ export default function AddAppointment(){
 
               <div>
                 <label className="block text-sm font-medium text-slate-700">Status <span className="text-rose-600">*</span></label>
-                <div className="mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2">
-                  <Users className="text-slate-400" />
-                  <select required value={status} onChange={e=>setStatus(e.target.value)} className="w-full bg-transparent outline-none text-sm">
-                    {statusOptions.map(s=> <option key={s} value={s}>{s}</option>)}
-                  </select>
-                </div>
+                <SearchableSelect
+                  options={statusOptions.map(s => ({ value: s, label: s }))}
+                  value={status}
+                  onChange={v => setStatus(v)}
+                  placeholder="Select status"
+                  icon={<Users size={16} />}
+                />
               </div>
 
               <div>
                 <label className="block text-sm font-medium text-slate-700">Appointment Type <span className="text-rose-600">*</span></label>
-                <div className="mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2">
-                  <Tag className="text-slate-400" />
-                  <select required value={appointmentType} onChange={e=>setAppointmentType(e.target.value)} className="w-full bg-transparent outline-none text-sm">
-                    {typeOptions.map(t=> <option key={t} value={t}>{t}</option>)}
-                  </select>
-                </div>
+                <SearchableSelect
+                  options={typeOptions.map(t => ({ value: t, label: t }))}
+                  value={appointmentType}
+                  onChange={v => setAppointmentType(v)}
+                  placeholder="Select type"
+                  icon={<Tag size={16} />}
+                />
               </div>
 
               <div>

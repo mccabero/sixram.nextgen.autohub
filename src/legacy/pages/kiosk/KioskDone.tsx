@@ -1,4 +1,3 @@
-// @ts-nocheck
 import React, { useEffect, useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useKiosk } from '../../contexts/KioskContext'
@@ -29,7 +28,7 @@ export default function KioskDone() {
       })
     }, 1000)
     return () => clearInterval(id)
-  }, [])
+  }, [reset, navigate])
 
   function handleStartOver() {
     reset()

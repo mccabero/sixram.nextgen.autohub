@@ -3,20 +3,19 @@ import React, { useMemo, useState } from 'react'
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts'
 import { currency } from '../../utils/format'
 
-export default function SalesChart({ data }: { data: { month: string, sales: number, expenses?: number, quickSales?: number, discounts?: number }[] }){
-  const [visible, setVisible] = useState<{ sales: boolean, expenses: boolean, quickSales: boolean, discounts: boolean }>({ sales: true, expenses: true, quickSales: true, discounts: true })
+export default function SalesChart({ data }: { data: { month: string, sales: number, expenses?: number, discounts?: number }[] }){
+  const [visible, setVisible] = useState<{ sales: boolean, expenses: boolean, discounts: boolean }>({ sales: true, expenses: true, discounts: true })
 
   const legendPayload = useMemo(() => [
     { value: 'All', type: 'square', id: 'all', color: '#94a3b8' },
     { value: 'Sales', type: 'square', id: 'sales', color: '#10b981' },
-    { value: 'Quick Sales', type: 'square', id: 'quickSales', color: '#0ea5e9' },
     { value: 'Discounts', type: 'square', id: 'discounts', color: '#f59e0b' },
     { value: 'Expenses', type: 'square', id: 'expenses', color: '#ef4444' }
   ], [])
 
   const handleLegendClick = (id: string) => {
     if (id === 'all') {
-      setVisible({ sales: true, expenses: true, quickSales: true, discounts: true })
+      setVisible({ sales: true, expenses: true, discounts: true })
       return
     }
     setVisible(v => ({ ...v, [id]: !v[id as keyof typeof v] }))
@@ -37,7 +36,6 @@ export default function SalesChart({ data }: { data: { month: string, sales: num
         <div className="flex flex-wrap gap-x-1 gap-y-1">
           {legendPayload.map((p) => {
             const opacity = p.id === 'sales' ? (visible.sales ? 1 : 0.35)
-              : p.id === 'quickSales' ? (visible.quickSales ? 1 : 0.35)
               : p.id === 'discounts' ? (visible.discounts ? 1 : 0.35)
               : p.id === 'expenses' ? (visible.expenses ? 1 : 0.35)
               : 1
@@ -53,18 +51,11 @@ export default function SalesChart({ data }: { data: { month: string, sales: num
       <div style={{ height: 220 }}>
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={data} margin={{ top: 4, right: 8, left: 10, bottom: 0 }} barGap={2} barCategoryGap="15%">
-            <defs>
-              <linearGradient id="salesGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#06b6d4" stopOpacity={0.95} />
-                <stop offset="100%" stopColor="#0ea5e9" stopOpacity={0.8} />
-              </linearGradient>
-            </defs>
             <CartesianGrid strokeDasharray="3 3" stroke="var(--muted)" />
             <XAxis dataKey="month" tick={{ fill: 'var(--muted)', fontSize: 10 }} />
             <YAxis tickFormatter={compactYAxis} tick={{ fill: 'var(--muted)', fontSize: 10 }} tickLine={false} width={45} />
             <Tooltip formatter={(value: any) => currency(Number(value))} contentStyle={{ borderRadius: 8, fontSize: 12 }} />
             {visible.sales && <Bar dataKey="sales" fill="#10b981" radius={[4,4,0,0]} barSize={18} name="Sales" />}
-            {visible.quickSales && <Bar dataKey="quickSales" fill="#0ea5e9" radius={[4,4,0,0]} barSize={18} name="Quick Sales" />}
             {visible.discounts && <Bar dataKey="discounts" fill="#f59e0b" radius={[4,4,0,0]} barSize={18} name="Discounts" />}
             {visible.expenses && <Bar dataKey="expenses" fill="#ef4444" radius={[4,4,0,0]} barSize={18} name="Expenses" />}
           </BarChart>
