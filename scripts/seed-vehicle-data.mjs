@@ -653,7 +653,13 @@ async function upsertVehicleMake(client, name, regionParamId, now) {
   return { id: ins.rows[0].Id, created: true, patched: false };
 }
 
-async function upsertVehicleModel(client, makeId, makeName, name, bodyParamId, classParamId, now) {
+const BODY_SIZE_MAP = {
+  HATCH: 'S', SEDAN: 'M', COUPE: 'M', CONV: 'M', CROSS: 'M', WAGON: 'M',
+  MPV: 'L', SUV: 'L', PICKUP: 'XL', VAN: 'XXL',
+}
+
+async function upsertVehicleModel(client, makeId, makeName, name, bodyParamId, classParamId, bodyCode, now) {
+  const sizeCategory = BODY_SIZE_MAP[bodyCode] ?? null
   const existing = await client.query(
     `SELECT "Id", "Description" FROM "VehicleModels"
      WHERE "VehicleMakeId" = $1 AND LOWER("Name") = LOWER($2) LIMIT 1`,
@@ -663,8 +669,8 @@ async function upsertVehicleModel(client, makeId, makeName, name, bodyParamId, c
     const { Id, Description } = existing.rows[0];
     if (!Description) {
       await client.query(
-        `UPDATE "VehicleModels" SET "Description"=$1,"UpdatedDateTime"=$2 WHERE "Id"=$3`,
-        [`${makeName} ${name}`, now, Id]
+        `UPDATE "VehicleModels" SET "Description"=$1,"SizeCategory"=$2,"UpdatedDateTime"=$3 WHERE "Id"=$4`,
+        [`${makeName} ${name}`, sizeCategory, now, Id]
       );
       return 'patched';
     }
@@ -673,9 +679,9 @@ async function upsertVehicleModel(client, makeId, makeName, name, bodyParamId, c
   await client.query(
     `INSERT INTO "VehicleModels"
        ("VehicleMakeId","Name","Description","BodyParameterId","ClassificationParameterId",
-        "CreatedById","CreatedDateTime","UpdatedById","UpdatedDateTime")
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
-    [makeId, name, `${makeName} ${name}`, bodyParamId, classParamId, 1, now, 1, now]
+        "SizeCategory","CreatedById","CreatedDateTime","UpdatedById","UpdatedDateTime")
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+    [makeId, name, `${makeName} ${name}`, bodyParamId, classParamId, sizeCategory, 1, now, 1, now]
   );
   return 'created';
 }
@@ -741,7 +747,7 @@ async function main() {
           continue;
         }
 
-        const result = await upsertVehicleModel(client, makeId, entry.make, model.name, bodyParamId, classParamId, now);
+        const result = await upsertVehicleModel(client, makeId, entry.make, model.name, bodyParamId, classParamId, model.body, now);
         if (result === 'created') modelsCreated++;
         else if (result === 'patched') modelsPatched++;
         else modelsSkipped++;

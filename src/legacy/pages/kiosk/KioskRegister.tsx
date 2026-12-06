@@ -43,10 +43,9 @@ export default function KioskRegister() {
   const [makes, setMakes] = useState<VehicleMake[]>([])
   const [makeId, setMakeId] = useState('')
   const [modelId, setModelId] = useState('')
-  const [year, setYear] = useState('')
 
   /* ── New customer form ── */
-  const [form, setForm] = useState({ firstName: '', lastName: '', mobileNumber: '', email: '' })
+  const [form, setForm] = useState({ firstName: '', lastName: '', mobileNumber: '', email: '', address: '' })
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   const [loading, setLoading] = useState(false)
@@ -74,7 +73,7 @@ export default function KioskRegister() {
     }, 400)
   }, [query])
 
-  function resetVehicle() { setMakeId(''); setModelId(''); setYear('') }
+  function resetVehicle() { setMakeId(''); setModelId('') }
 
   function handleSelect(c: FoundCustomer) {
     setSelected(c)
@@ -99,7 +98,6 @@ export default function KioskRegister() {
           customerId: selected.id,
           plateNo: session.plate.trim(),
           vehicleModelId: modelId ? Number(modelId) : 0,
-          yearModel: year ? Number(year) : 0,
         }),
       })
       if (!res.ok) {
@@ -131,9 +129,9 @@ export default function KioskRegister() {
           lastName:  form.lastName.trim(),
           mobileNumber: form.mobileNumber.trim(),
           email: form.email.trim() || undefined,
+          address: form.address.trim() || undefined,
           plateNo: session.plate.trim(),
           vehicleModelId: modelId ? Number(modelId) : 0,
-          yearModel: year ? Number(year) : 0,
         }),
       })
       if (!res.ok) { setApiError('Registration failed. Please ask staff for assistance.'); return }
@@ -272,9 +270,6 @@ export default function KioskRegister() {
                       {models.map(m => <option key={m.id} value={String(m.id)}>{m.name}</option>)}
                     </select>
                   </Field>
-                  <Field label="Year">
-                    <input value={year} onChange={e => setYear(e.target.value)} placeholder={String(new Date().getFullYear())} inputMode="numeric" className={inputCls()} />
-                  </Field>
                 </div>
               </div>
 
@@ -318,6 +313,11 @@ export default function KioskRegister() {
                   <Field label="Email (optional)">
                     <input value={form.email} onChange={e => setField('email', e.target.value)} placeholder="juan@email.com" inputMode="email" className={inputCls()} />
                   </Field>
+                  <div className="col-span-2">
+                    <Field label="Address (optional)">
+                      <input value={form.address} onChange={e => setField('address', e.target.value)} placeholder="House No., Street, Barangay, City" className={inputCls()} />
+                    </Field>
+                  </div>
                 </div>
 
                 <SectionLabel>Vehicle Information</SectionLabel>
@@ -333,9 +333,6 @@ export default function KioskRegister() {
                       <option value="">Select Model…</option>
                       {models.map(m => <option key={m.id} value={String(m.id)}>{m.name}</option>)}
                     </select>
-                  </Field>
-                  <Field label="Year">
-                    <input value={year} onChange={e => setYear(e.target.value)} placeholder={String(new Date().getFullYear())} inputMode="numeric" className={inputCls()} />
                   </Field>
                 </div>
 

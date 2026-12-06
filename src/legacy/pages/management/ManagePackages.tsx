@@ -1,7 +1,7 @@
 // @ts-nocheck
 import React, { useState, useEffect, useMemo, useLayoutEffect, useRef } from 'react'
 import { useParams, useNavigate, useLocation } from 'react-router-dom'
-import { Tag, Hash, Calendar, DollarSign, Trash2, Plus, Search, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'
+import { Tag, Hash, DollarSign, Trash2, Plus, Search, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { useToast } from '../../contexts/toast'
 import managementService from '../../services/managementService'
@@ -177,7 +177,7 @@ export default function ManagePackages() {
   const canEditPrice = useCanEditPricePermission()
   const showIsChanganOption = useShowIsChanganOption()
 
-  const [form, setForm] = useState<any>({ name: '', code: '', incentiveSA: 0, incentiveTech: 0, nextServiceReminderDays: 0, isHideAmount: false, isHideService: false, isHidePartsAndMaterials: false, isDisplayCode: false, summary: '' })
+  const [form, setForm] = useState<any>({ name: '', code: '', incentiveSA: 0, incentiveTech: 0, summary: '' })
   const [errors, setErrors] = useState<any>({})
   const [serviceRows, setServiceRows] = useState<ServiceRow[]>([newSvcRow()])
   const [productRows, setProductRows] = useState<ProductRow[]>([newProdRow()])
@@ -207,11 +207,6 @@ export default function ManagePackages() {
       code: duplicate && data.code ? `${data.code}-COPY` : data.code ?? '',
       incentiveSA: data.incentiveSA ?? 0,
       incentiveTech: data.incentiveTech ?? 0,
-      nextServiceReminderDays: data.nextServiceReminderDays ?? 0,
-      isHideAmount: !!data.isHideAmount,
-      isHideService: !!data.isHideService,
-      isHidePartsAndMaterials: !!data.isHidePartsAndMaterials,
-      isDisplayCode: !!data.isDisplayCode,
       summary: data.summary ?? '',
     })
     const pkgServices = Array.isArray(data.packageServices) && data.packageServices.length ? data.packageServices : (Array.isArray(data.services) ? data.services : [])
@@ -358,7 +353,7 @@ export default function ManagePackages() {
     if (productStockAdvisory) showToast(`Stock advisory only: ${productStockAdvisory} Package setup was not deducted.`, 'info')
     setIsSaving(true)
     try {
-      const body: any = { name: form.name, code: form.code, incentiveSA: Number(form.incentiveSA) || 0, incentiveTech: Number(form.incentiveTech) || 0, nextServiceReminderDays: Number(form.nextServiceReminderDays) || 0, isHideAmount: !!form.isHideAmount, isHideService: !!form.isHideService, isHidePartsAndMaterials: !!form.isHidePartsAndMaterials, isDisplayCode: !!form.isDisplayCode, summary: form.summary, subTotal, vat12: vat, totalAmount, packageServices: serviceRows.filter(r => r.serviceId).map(r => ({ serviceId: r.serviceId, rate: r.rate, hours: r.hours, amount: r.amount })), packageProducts: productRows.filter(r => r.productId).map(r => ({ productId: r.productId, price: r.price, qty: r.qty, amount: r.amount })) }
+      const body: any = { name: form.name, code: form.code, incentiveSA: Number(form.incentiveSA) || 0, incentiveTech: Number(form.incentiveTech) || 0, summary: form.summary, subTotal, vat12: vat, totalAmount, packageServices: serviceRows.filter(r => r.serviceId).map(r => ({ serviceId: r.serviceId, rate: r.rate, hours: r.hours, amount: r.amount })), packageProducts: productRows.filter(r => r.productId).map(r => ({ productId: r.productId, price: r.price, qty: r.qty, amount: r.amount })) }
       if (isAdd && typeof currentUserId === 'number') body.createdById = currentUserId
       if (!isAdd && typeof currentUserId === 'number') body.updatedById = currentUserId
       if (isAdd) await managementService.createPackage(body)
@@ -432,7 +427,7 @@ export default function ManagePackages() {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                    <div className="grid grid-cols-2 sm:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-sm font-medium text-slate-700">Incentive (SA) <span className="text-rose-600">*</span></label>
                         <div className="mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2">
@@ -447,43 +442,6 @@ export default function ManagePackages() {
                           <CurrencyInput value={Number(form.incentiveTech)} onChange={v => updateField('incentiveTech', v)} className="w-full bg-transparent outline-none text-sm" />
                         </div>
                       </div>
-                      <div className="sm:col-start-3 sm:col-span-2">
-                        <label className="block text-sm font-medium text-slate-700">Next Service Reminder (Days) <span className="text-rose-600">*</span></label>
-                        <div className="mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2">
-                          <Calendar className="text-slate-400 shrink-0" size={16} />
-                          <input type="number" value={form.nextServiceReminderDays} onChange={e => updateField('nextServiceReminderDays', e.target.value)} className="w-full bg-transparent outline-none text-sm" />
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* Line Items Printout Options */}
-              <div className="bg-white rounded shadow-sm">
-                <div className="rounded border overflow-hidden">
-                  <div className="bg-gray-100 px-4 py-2 flex items-center">
-                    <div className="text-sm font-medium text-slate-700">Line Items Printout Options</div>
-                  </div>
-                  <div className="p-4">
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-6">
-                      {([
-                        { key: 'isHideAmount',           label: 'Show amounts on printout', inverted: true },
-                        { key: 'isHideService',           label: 'Show services on printout', inverted: true },
-                        { key: 'isHidePartsAndMaterials', label: 'Show products on printout', inverted: true },
-                        { key: 'isDisplayCode',           label: 'Display package code', inverted: false },
-                      ] as const).map(({ key, label, inverted }) => {
-                        const checked = inverted ? !form[key] : !!form[key]
-                        return (
-                          <div key={key}>
-                            <div className="text-sm font-medium text-slate-700 mb-2">{label}</div>
-                            <div className="flex items-center gap-2">
-                              <Toggle checked={checked} onChange={v => updateField(key, inverted ? !v : v)} />
-                              <span className="text-sm text-slate-500">{checked ? 'Yes' : 'No'}</span>
-                            </div>
-                          </div>
-                        )
-                      })}
                     </div>
                   </div>
                 </div>

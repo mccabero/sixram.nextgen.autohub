@@ -16,17 +16,21 @@ export default function KioskConfirm() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  const { customer, vehicle, selectedServices, customerId, vehicleId, plate } = session
+  const { customer, vehicle, selectedServices, selectedPackages, customerId, vehicleId, plate } = session
+
+  const hasSelection = selectedServices.length > 0 || selectedPackages.length > 0
 
   useEffect(() => {
-    if (!customerId || !vehicleId || selectedServices.length === 0) {
+    if (!customerId || !vehicleId || !hasSelection) {
       navigate('/kiosk', { replace: true })
     }
-  }, [customerId, vehicleId, selectedServices.length, navigate])
+  }, [customerId, vehicleId, hasSelection, navigate])
 
-  if (!customerId || !vehicleId || selectedServices.length === 0) return null
+  if (!customerId || !vehicleId || !hasSelection) return null
 
-  const total = selectedServices.reduce((sum, s) => sum + Number(s.standardRate ?? 0), 0)
+  const servicesTotal = selectedServices.reduce((sum, s) => sum + Number(s.standardRate ?? 0), 0)
+  const packagesTotal = selectedPackages.reduce((sum, p) => sum + Number(p.totalAmount ?? 0), 0)
+  const total = servicesTotal + packagesTotal
 
   async function handleConfirm() {
     setLoading(true); setError('')
@@ -38,11 +42,12 @@ export default function KioskConfirm() {
           customerId,
           vehicleId,
           services: selectedServices.map(s => ({ serviceId: s.id, name: s.name, rate: Number(s.standardRate ?? 0) })),
+          packages: selectedPackages.map(p => ({ packageId: p.id, name: p.name, amount: Number(p.totalAmount ?? 0) })),
         }),
       })
       const data = await res.json()
       if (!res.ok) { setError(`Submission failed: ${data?.error ?? res.status}`); return }
-      navigate('/kiosk/done', { state: { referenceNo: data.referenceNo, services: selectedServices } })
+      navigate('/kiosk/done', { state: { referenceNo: data.referenceNo, services: selectedServices, packages: selectedPackages } })
     } catch {
       setError('Could not connect. Please try again.')
     } finally {
@@ -78,27 +83,51 @@ export default function KioskConfirm() {
           </div>
 
           {/* Services */}
-          <div className="bg-[#1a2028]/95 backdrop-blur-sm border border-slate-700 rounded-xl overflow-hidden">
-            <div className="px-5 pt-4 pb-2">
-              <PanelTitle>Selected Services</PanelTitle>
+          {selectedServices.length > 0 && (
+            <div className="bg-[#1a2028]/95 backdrop-blur-sm border border-slate-700 rounded-xl overflow-hidden">
+              <div className="px-5 pt-4 pb-2">
+                <PanelTitle>Selected Services</PanelTitle>
+              </div>
+              <div className="px-5 pb-4">
+                {selectedServices.map(svc => (
+                  <div key={svc.id} className="flex justify-between items-center py-2 border-b border-slate-800 last:border-0 text-sm">
+                    <span className="text-slate-300">{svc.name}</span>
+                    <span className="text-bosch-yellow font-semibold">{formatRate(svc.standardRate)}</span>
+                  </div>
+                ))}
+              </div>
             </div>
-            <div className="px-5 pb-4">
-              {selectedServices.map(svc => (
-                <div key={svc.id} className="flex justify-between items-center py-2 border-b border-slate-800 last:border-0 text-sm">
-                  <span className="text-slate-300">{svc.name}</span>
-                  <span className="text-bosch-yellow font-semibold">{formatRate(svc.standardRate)}</span>
-                </div>
-              ))}
-              {total > 0 && (
-                <div className="flex justify-between items-center pt-3 mt-1 border-t border-slate-700">
-                  <span className="text-slate-500 text-xs uppercase tracking-widest">Est. Total</span>
-                  <span className="text-bosch-yellow font-black text-xl">
-                    ₱{total.toLocaleString('en-PH', { maximumFractionDigits: 0 })}
-                  </span>
-                </div>
-              )}
+          )}
+
+          {/* Packages */}
+          {selectedPackages.length > 0 && (
+            <div className="bg-[#1a1500]/95 backdrop-blur-sm border border-bosch-yellow/30 rounded-xl overflow-hidden">
+              <div className="px-5 pt-4 pb-2">
+                <PanelTitle>Selected Packages</PanelTitle>
+              </div>
+              <div className="px-5 pb-4">
+                {selectedPackages.map(pkg => (
+                  <div key={pkg.id} className="flex justify-between items-center py-2 border-b border-yellow-900/40 last:border-0 text-sm">
+                    <div className="min-w-0">
+                      <span className="text-slate-300">{pkg.name}</span>
+                      <div className="text-[10px] text-slate-600 font-mono">{pkg.code}</div>
+                    </div>
+                    <span className="text-bosch-yellow font-semibold ml-3 shrink-0">{formatRate(pkg.totalAmount)}</span>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
+
+          {/* Total */}
+          {total > 0 && (
+            <div className="bg-[#1a2028]/95 backdrop-blur-sm border border-slate-700 rounded-xl px-5 py-4 flex justify-between items-center">
+              <span className="text-slate-500 text-xs uppercase tracking-widest">Est. Total</span>
+              <span className="text-bosch-yellow font-black text-xl">
+                ₱{total.toLocaleString('en-PH', { maximumFractionDigits: 0 })}
+              </span>
+            </div>
+          )}
 
           {/* Walk-in info */}
           <div className="bg-[#1a2028]/95 backdrop-blur-sm border border-bosch-blue/30 rounded-xl overflow-hidden">

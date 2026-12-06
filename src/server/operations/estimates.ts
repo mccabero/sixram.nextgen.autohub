@@ -46,7 +46,7 @@ const estimateDetailSelect = {
   InspectionId: true,
   ReferenceNo: true,
   TransactionDate: true,
-  ExpirationDate: true,
+  AvailmentTime: true,
   EstimatedDays: true,
   JobStatusId: true,
   CustomerId: true,
@@ -258,7 +258,7 @@ export async function getEstimate(id: number) {
     inspectionId: row.InspectionId,
     referenceNo: row.ReferenceNo,
     transactionDate: row.TransactionDate,
-    expirationDate: row.ExpirationDate,
+    availmentTime: row.AvailmentTime,
     estimatedDays: row.EstimatedDays,
     jobStatusId: row.JobStatusId,
     customerId: row.CustomerId,
@@ -420,6 +420,9 @@ export async function createEstimate(
     }
   }
 
+  const convertedStatusId =
+    inspectionId > 0 ? await resolveJobStatusIdOrDefault(0, "CONVERTED") : null;
+
   const packages = readPackageLines(body);
   const products = readProductLines(body);
   const services = readServiceLines(body);
@@ -469,7 +472,7 @@ export async function createEstimate(
           InspectionId: inspectionId,
           ReferenceNo: referenceNo,
           TransactionDate: readDate(body, "transactionDate", "TransactionDate"),
-          ExpirationDate: readDate(body, "expirationDate", "ExpirationDate"),
+          AvailmentTime: readString(body, "availmentTime", "AvailmentTime") ?? null,
           EstimatedDays:
             readInteger(body, "estimatedDays", "EstimatedDays") ?? 0,
           JobStatusId: jobStatusId,
@@ -522,6 +525,13 @@ export async function createEstimate(
         updatedById,
         now,
       });
+
+      if (inspectionId > 0 && convertedStatusId) {
+        await tx.inspection.update({
+          where: { Id: inspectionId },
+          data: { JobStatusId: convertedStatusId },
+        });
+      }
 
       return row;
     });
@@ -605,6 +615,9 @@ export async function updateEstimate(
     "isCustomerApproved",
     "IsCustomerApproved",
   );
+  const newInspectionId = hasField(body, "inspectionId", "InspectionId")
+    ? (readInteger(body, "inspectionId", "InspectionId") ?? 0)
+    : null;
   setIfProvided(data, "InspectionId", body, readInteger, "inspectionId", "InspectionId");
   setIfProvided(data, "ReferenceNo", body, readString, "referenceNo", "ReferenceNo");
   setIfProvided(
@@ -617,11 +630,11 @@ export async function updateEstimate(
   );
   setIfProvided(
     data,
-    "ExpirationDate",
+    "AvailmentTime",
     body,
-    readDate,
-    "expirationDate",
-    "ExpirationDate",
+    readString,
+    "availmentTime",
+    "AvailmentTime",
   );
   setIfProvided(data, "EstimatedDays", body, readInteger, "estimatedDays", "EstimatedDays");
   setIfProvided(data, "CustomerId", body, readInteger, "customerId", "CustomerId");
@@ -756,12 +769,24 @@ export async function updateEstimate(
     existing.UpdatedById ??
     (actorUserId > 0 ? actorUserId : 0);
 
+  const updateConvertedStatusId =
+    newInspectionId !== null && newInspectionId > 0
+      ? await resolveJobStatusIdOrDefault(0, "CONVERTED")
+      : null;
+
   try {
     await prisma.$transaction(async (tx) => {
       await tx.estimate.update({
         where: { Id: id },
         data,
       });
+
+      if (newInspectionId !== null && newInspectionId > 0 && updateConvertedStatusId) {
+        await tx.inspection.update({
+          where: { Id: newInspectionId },
+          data: { JobStatusId: updateConvertedStatusId },
+        });
+      }
 
       if (packages) {
         await tx.estimatePackage.deleteMany({ where: { EstimateId: id } });

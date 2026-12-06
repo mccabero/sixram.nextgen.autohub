@@ -26,6 +26,13 @@ type KioskService = {
   serviceGroup: { id: number; name: string } | null
 }
 
+type KioskPackage = {
+  id: number
+  name: string
+  code: string
+  totalAmount: number
+}
+
 type KioskBranding = {
   companyName: string
   companyTag: string
@@ -41,6 +48,7 @@ type KioskSession = {
   customerId: number | null
   vehicleId: number | null
   selectedServices: KioskService[]
+  selectedPackages: KioskPackage[]
 }
 
 type KioskContextValue = {
@@ -51,6 +59,7 @@ type KioskContextValue = {
   setLookupResult: (result: { found: boolean; customer?: KioskCustomer; vehicle?: KioskVehicle }) => void
   setRegistered: (customerId: number, vehicleId: number, customer?: Pick<KioskCustomer, 'firstName' | 'lastName' | 'mobileNumber'> | null) => void
   toggleService: (service: KioskService) => void
+  togglePackage: (pkg: KioskPackage) => void
   reset: () => void
 }
 
@@ -62,6 +71,7 @@ const defaultSession: KioskSession = {
   customerId: null,
   vehicleId: null,
   selectedServices: [],
+  selectedPackages: [],
 }
 
 const defaultBranding: KioskBranding = {
@@ -114,10 +124,18 @@ export function KioskProvider({ children }: { children: React.ReactNode }) {
     })
   }, [])
 
+  const togglePackage = useCallback((pkg: KioskPackage) => {
+    setSession(s => {
+      const exists = s.selectedPackages.some(p => p.id === pkg.id)
+      if (exists) return { ...s, selectedPackages: s.selectedPackages.filter(p => p.id !== pkg.id) }
+      return { ...s, selectedPackages: [...s.selectedPackages, pkg] }
+    })
+  }, [])
+
   const reset = useCallback(() => setSession(defaultSession), [])
 
   return (
-    <KioskContext.Provider value={{ session, branding, setBranding, setPlate, setLookupResult, setRegistered, toggleService, reset }}>
+    <KioskContext.Provider value={{ session, branding, setBranding, setPlate, setLookupResult, setRegistered, toggleService, togglePackage, reset }}>
       {children}
     </KioskContext.Provider>
   )

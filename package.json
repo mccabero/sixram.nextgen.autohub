@@ -15,7 +15,12 @@
     "db:migrate:deploy": "prisma migrate deploy",
     "db:studio": "prisma studio",
     "etl:dry-run": "node scripts/etl-mssql-to-postgres.mjs",
-    "etl:reconcile": "node scripts/etl-mssql-to-postgres.mjs --reconcile-only"
+    "etl:reconcile": "node scripts/etl-mssql-to-postgres.mjs --reconcile-only",
+    "db:cleanup:dry": "node scripts/cleanup-data.mjs",
+    "db:cleanup": "node scripts/cleanup-data.mjs --confirm",
+    "seed:services": "node scripts/seed-services.mjs",
+    "seed:packages": "node scripts/seed-packages.mjs",
+    "seed:carwash": "node scripts/seed-services.mjs && node scripts/seed-packages.mjs"
   },
   "dependencies": {
     "@fullcalendar/core": "^6.1.20",

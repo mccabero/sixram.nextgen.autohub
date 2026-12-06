@@ -71,30 +71,37 @@ export async function POST(request: Request) {
       select: { Id: true },
     });
 
-    const customerId = existingCustomer
-      ? existingCustomer.Id
-      : (
-          await prisma.customer.create({
-            data: {
-              FirstName: firstName,
-              LastName: lastName,
-              MobileNumber: mobileNumber,
-              Email: readStr(body, "email") ?? null,
-              IsChangan: false,
-              IsActive: true,
-              Gender: 0,
-              LaborDiscountRate: 0,
-              ProductDiscountRate: 0,
-              IsVATExempt: false,
-              IsAllowWithholidingTax: false,
-              CreatedById: 1,
-              CreatedDateTime: now,
-              UpdatedById: 1,
-              UpdatedDateTime: now,
-            },
-            select: { Id: true },
-          })
-        ).Id;
+    let customerId: number;
+    if (existingCustomer) {
+      customerId = existingCustomer.Id;
+    } else {
+      const created = await prisma.customer.create({
+        data: {
+          FirstName: firstName,
+          LastName: lastName,
+          MobileNumber: mobileNumber,
+          Email: readStr(body, "email") ?? null,
+          HomeAddress: readStr(body, "address", "homeAddress") ?? null,
+          IsChangan: false,
+          IsActive: true,
+          Gender: 0,
+          LaborDiscountRate: 0,
+          ProductDiscountRate: 0,
+          IsVATExempt: false,
+          IsAllowWithholidingTax: false,
+          CreatedById: 1,
+          CreatedDateTime: now,
+          UpdatedById: 1,
+          UpdatedDateTime: now,
+        },
+        select: { Id: true },
+      });
+      customerId = created.Id;
+      await prisma.customer.update({
+        where: { Id: customerId },
+        data: { CustomerCode: `CUST-${String(customerId).padStart(3, "0")}` },
+      });
+    }
 
     const defaultParamId = await getDefaultParameterId();
     const resolvedModelId =
@@ -114,9 +121,7 @@ export async function POST(request: Request) {
         VehicleModelId: resolvedModelId,
         YearModel: yearModel,
         IsChangan: false,
-        TransmissionParameterId: defaultParamId,
         OdometerParameterId: defaultParamId,
-        CustomerRegistrationTypeParameterId: defaultParamId,
         EngineSizeParameterId: defaultParamId,
         EngineTypeParameterId: defaultParamId,
         CreatedById: 1,

@@ -1,14 +1,10 @@
 /**
  * Run with: node scripts/seed-packages.mjs
- * Populates GW Special Promo Packages (Arapex Armour Package) as proper Package records,
- * each linked to their 4 constituent services via PackageService.
+ * Populates the 8 GW Signature Car Wash packages (5 sizes each = 40 records)
+ * and links their constituent services via PackageService.
  *
  * Prerequisites: run seed-services.mjs first so all constituent services exist.
- *
  * Safe to re-run — existing packages are skipped by code.
- *
- * NOTE: Undercoating (WUC), Ceramic Coating (ACC), and Window Tint (ANT) only have
- * sizes up to XL. The XXL package links to XL variants for those three services.
  */
 
 import { createRequire } from "node:module";
@@ -45,51 +41,70 @@ if (!DATABASE_URL) {
 }
 
 // ---------------------------------------------------------------------------
-// Package data — prices are VAT-inclusive (SubTotal = price / 1.12)
-// serviceCodes: [PPF, Undercoating, Tint, Ceramic Coating]
+// GW Signature Package data — 8 types × 5 sizes = 40 packages
+// Service base codes get a size suffix appended (e.g. SGW → SGW-SM).
+// ATBR is the exception — it has no size variant and is always ₱0.
 // ---------------------------------------------------------------------------
 
-const PACKAGES = [
+const SIZE_SUFFIXES = ["SM", "MD", "LG", "XL", "XXL"];
+const SIZE_LABELS   = ["Small", "Medium", "Large", "XL", "XXL"];
+
+const GW_PACKAGES = [
   {
-    name:    "Arapex Armour Package - Small",
-    code:    "AAP-SM",
-    price:   125000,
-    save:    57050,
-    summary: "GW Special Promo Package (Small Vehicle). 4-layer protection system: PPF 8.5mil + Würth Undercoating + Nano Ceramic Tint + Graphene Ceramic Coating (Body, Glass & Rims). Save ₱57,050 vs. individual pricing.",
-    serviceCodes: ["PPF-SM", "WUC-SM", "ANT-SM", "ACC-SM"],
+    code:     "GWE",
+    name:     "GW Essential",
+    summary:  "Signature Wash + Hand Wax bundle for a clean, protected finish.",
+    services: ["SGW", "HWX"],
+    prices:   [470, 510, 530, 570, 650],
   },
   {
-    name:    "Arapex Armour Package - Medium",
-    code:    "AAP-MD",
-    price:   135000,
-    save:    63550,
-    summary: "GW Special Promo Package (Medium Vehicle). 4-layer protection system: PPF 8.5mil + Würth Undercoating + Nano Ceramic Tint + Graphene Ceramic Coating (Body, Glass & Rims). Save ₱63,550 vs. individual pricing.",
-    serviceCodes: ["PPF-MD", "WUC-MD", "ANT-MD", "ACC-MD"],
+    code:     "GWPC",
+    name:     "GW Power Clean",
+    summary:  "Signature Wash + Engine Wash for a thorough engine bay and exterior clean.",
+    services: ["SGW", "ENW"],
+    prices:   [450, 520, 580, 650, 750],
   },
   {
-    name:    "Arapex Armour Package - Large",
-    code:    "AAP-LG",
-    price:   145000,
-    save:    70050,
-    summary: "GW Special Promo Package (Large Vehicle). 4-layer protection system: PPF 8.5mil + Würth Undercoating + Nano Ceramic Tint + Graphene Ceramic Coating (Body, Glass & Rims). Save ₱70,050 vs. individual pricing.",
-    serviceCodes: ["PPF-LG", "WUC-LG", "ANT-LG", "ACC-LG"],
+    code:     "GWG",
+    name:     "GW Gloss",
+    summary:  "Signature Wash + Machine Wax for deep gloss and long-lasting shine. Includes complimentary Asphalt, Tree Sap & Bird Droppings Removal.",
+    services: ["SGW", "MWX", "ATBR"],
+    prices:   [650, 720, 780, 850, 950],
   },
   {
-    name:    "Arapex Armour Package - XL",
-    code:    "AAP-XL",
-    price:   155000,
-    save:    75550,
-    summary: "GW Special Promo Package (Extra Large Vehicle). 4-layer protection system: PPF 8.5mil + Würth Undercoating + Nano Ceramic Tint + Graphene Ceramic Coating (Body, Glass & Rims). Save ₱75,550 vs. individual pricing.",
-    serviceCodes: ["PPF-XL", "WUC-XL", "ANT-XL", "ACC-XL"],
+    code:     "GWUC",
+    name:     "GW Undercare",
+    summary:  "Signature Wash + Undercarriage Wash for complete top-to-bottom exterior care.",
+    services: ["SGW", "UDW"],
+    prices:   [820, 890, 930, 1000, 1100],
   },
   {
-    name:    "Arapex Armour Package - XXL",
-    code:    "AAP-XXL",
-    price:   165000,
-    save:    76050,
-    summary: "GW Special Promo Package (XXtra Large Vehicle). 4-layer protection system: PPF 8.5mil + Würth Undercoating + Nano Ceramic Tint + Graphene Ceramic Coating (Body, Glass & Rims). Save ₱76,050 vs. individual pricing.",
-    // WUC/ANT/ACC only go up to XL — using XL services for those three
-    serviceCodes: ["PPF-XXL", "WUC-XL", "ANT-XL", "ACC-XL"],
+    code:     "GWFR",
+    name:     "GW Fresh Reset",
+    summary:  "Signature Wash + Air Cabin Reset for a fresh-smelling, sanitized interior.",
+    services: ["SGW", "ACR"],
+    prices:   [450, 500, 530, 600, 630],
+  },
+  {
+    code:     "GWCO",
+    name:     "GW Complete",
+    summary:  "Signature Wash + Engine Wash + Undercarriage Wash for a comprehensive full-vehicle clean.",
+    services: ["SGW", "ENW", "UDW"],
+    prices:   [1050, 1150, 1250, 1350, 1450],
+  },
+  {
+    code:     "GWSP",
+    name:     "GW Shine & Power",
+    summary:  "Signature Wash + Engine Wash + Machine Wax + complimentary ATBR for a powerful clean with lasting shine.",
+    services: ["SGW", "ENW", "MWX", "ATBR"],
+    prices:   [900, 1000, 1100, 1200, 1300],
+  },
+  {
+    code:     "GWUL",
+    name:     "GW Ultimate",
+    summary:  "The complete GW package: Signature Wash, Engine Wash, Undercarriage Wash, Machine Wax, Air Cabin Reset, and complimentary ATBR removal.",
+    services: ["SGW", "ENW", "UDW", "MWX", "ACR", "ATBR"],
+    prices:   [1900, 2100, 2250, 2400, 2600],
   },
 ];
 
@@ -97,11 +112,24 @@ const PACKAGES = [
 // Helpers
 // ---------------------------------------------------------------------------
 
-function calcPricing(totalVatInclusive) {
-  const subTotal    = Math.round((totalVatInclusive / 1.12) * 100) / 100;
-  const vat12       = Math.round((totalVatInclusive - subTotal) * 100) / 100;
-  const totalAmount = totalVatInclusive;
-  return { subTotal, vat12, totalAmount };
+function resolveServiceCode(base, sizeSuffix) {
+  return base === "ATBR" ? base : `${base}-${sizeSuffix}`;
+}
+
+// Absorbs the bundle discount into the last paid service(s), working backwards.
+// ATBR and any ₱0 service are always kept at ₱0.
+function allocateRates(services, packagePrice) {
+  const paidSvcs = services.filter(s => s.standardRate > 0);
+  const sumPaid  = paidSvcs.reduce((acc, s) => acc + s.standardRate, 0);
+  let discount   = sumPaid - packagePrice;
+  const allocated = new Map(services.map(s => [s.code, s.standardRate]));
+  for (let i = paidSvcs.length - 1; i >= 0 && discount > 0; i--) {
+    const svc       = paidSvcs[i];
+    const reduction = Math.min(allocated.get(svc.code), discount);
+    allocated.set(svc.code, allocated.get(svc.code) - reduction);
+    discount -= reduction;
+  }
+  return services.map(s => ({ ...s, allocatedRate: allocated.get(s.code) }));
 }
 
 async function getServiceIdByCode(client, code) {
@@ -119,20 +147,16 @@ async function upsertPackage(client, pkg, now) {
   );
   if (existing.rows.length > 0) return { id: existing.rows[0].Id, created: false };
 
-  const { subTotal, vat12, totalAmount } = calcPricing(pkg.price);
-
   const res = await client.query(
     `INSERT INTO "Packages"
-       ("Name","Code","NextServiceReminderDays","IncentiveSA","IncentiveTech",
-        "IsHideAmount","IsHideService","IsHidePartsAndMaterials","IsDisplayCode",
+       ("Name","Code","IncentiveSA","IncentiveTech",
         "Summary","SubTotal","VAT12","TotalAmount",
         "CreatedById","CreatedDateTime","UpdatedById","UpdatedDateTime")
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
      RETURNING "Id"`,
     [
-      pkg.name, pkg.code, 0, 0, 0,
-      false, false, false, true,
-      pkg.summary, subTotal, vat12, totalAmount,
+      pkg.name, pkg.code, 0, 0,
+      pkg.summary, pkg.price, 0, pkg.price,
       1, now, 1, now,
     ]
   );
@@ -162,39 +186,55 @@ async function main() {
     const now = new Date();
     let created = 0, skipped = 0, warnings = 0;
 
-    console.log("\n[1/1] Creating packages...\n");
+    console.log("\n[1/1] Creating GW car wash packages...\n");
 
-    for (const pkg of PACKAGES) {
-      const { id: packageId, created: wasCreated } = await upsertPackage(client, pkg, now);
+    for (const def of GW_PACKAGES) {
+      for (let si = 0; si < SIZE_SUFFIXES.length; si++) {
+        const suffix    = SIZE_SUFFIXES[si];
+        const sizeLabel = SIZE_LABELS[si];
+        const price     = def.prices[si];
+        const pkgCode   = `${def.code}-${suffix}`;
+        const pkgName   = `${def.name} - ${sizeLabel}`;
 
-      if (!wasCreated) {
-        console.log(`  ~ [${pkg.code}] ${pkg.name} — already exists, skipped`);
-        skipped++;
-        continue;
-      }
+        // Resolve per-size service codes and fetch from DB
+        const svcRecords = [];
+        let missingAny = false;
+        for (const base of def.services) {
+          const code = resolveServiceCode(base, suffix);
+          const svc  = await getServiceIdByCode(client, code);
+          if (!svc) {
+            console.warn(`    WARN: Service '${code}' not found — skipping ${pkgCode}`);
+            warnings++;
+            missingAny = true;
+            break;
+          }
+          svcRecords.push({ code, id: svc.Id, standardRate: Number(svc.StandardRate) });
+        }
+        if (missingAny) continue;
 
-      const { subTotal, vat12, totalAmount } = calcPricing(pkg.price);
-      console.log(`  + [${pkg.code}] ${pkg.name}`);
-      console.log(`      Total: ₱${totalAmount.toLocaleString()}  |  SubTotal: ₱${subTotal.toLocaleString()}  |  VAT: ₱${vat12.toLocaleString()}  |  Save: ₱${pkg.save.toLocaleString()}`);
+        const { id: packageId, created: wasCreated } = await upsertPackage(
+          client, { name: pkgName, code: pkgCode, price, summary: def.summary }, now
+        );
 
-      // Link constituent services
-      for (const code of pkg.serviceCodes) {
-        const svc = await getServiceIdByCode(client, code);
-        if (!svc) {
-          console.warn(`    WARN: Service '${code}' not found — run seed-services.mjs first`);
-          warnings++;
+        if (!wasCreated) {
+          console.log(`  ~ [${pkgCode}] ${pkgName} — already exists, skipped`);
+          skipped++;
           continue;
         }
-        await insertPackageService(client, packageId, svc.Id, svc.StandardRate, now);
-        console.log(`      → linked ${code} @ ₱${Number(svc.StandardRate).toLocaleString()}`);
-      }
 
-      created++;
+        const allocated = allocateRates(svcRecords, price);
+        console.log(`  + [${pkgCode}] ${pkgName} — ₱${price.toLocaleString()}`);
+        for (const svc of allocated) {
+          await insertPackageService(client, packageId, svc.id, svc.allocatedRate, now);
+          console.log(`      → linked ${svc.code} @ ₱${svc.allocatedRate.toLocaleString()}`);
+        }
+        created++;
+      }
     }
 
     console.log("\nDone!\n");
-    console.log("  Packages — created:", created, "| skipped:", skipped);
-    if (warnings > 0) console.log("  Warnings:", warnings, "(missing constituent services — run seed-services.mjs first)");
+    console.log("  GW Packages — created:", created, "| skipped:", skipped);
+    if (warnings > 0) console.log("  Warnings:", warnings, "(missing services — run seed-services.mjs first)");
     console.log("");
   } finally {
     await client.end();

@@ -369,6 +369,7 @@ const vehicleModelSelect = {
   Description: true,
   BodyParameterId: true,
   ClassificationParameterId: true,
+  SizeCategory: true,
   VehicleMake: { select: { Id: true, Name: true } },
   BodyParameter: { select: { Id: true, Name: true, Code: true } },
   ClassificationParameter: { select: { Id: true, Name: true, Code: true } },
@@ -490,6 +491,7 @@ function mapVehicleModel(row: {
   Description: string | null;
   BodyParameterId: number;
   ClassificationParameterId: number;
+  SizeCategory: string | null;
   VehicleMake: null | { Id: number; Name: string };
   BodyParameter: null | { Id: number; Name: string; Code: string };
   ClassificationParameter: null | { Id: number; Name: string; Code: string };
@@ -505,6 +507,7 @@ function mapVehicleModel(row: {
     description: row.Description,
     bodyParameterId: row.BodyParameterId,
     classificationParameterId: row.ClassificationParameterId,
+    sizeCategory: row.SizeCategory,
     vehicleMake: mapIdName(row.VehicleMake),
     bodyParameter: mapIdName(row.BodyParameter),
     classificationParameter: mapIdName(row.ClassificationParameter),
@@ -706,6 +709,7 @@ async function createVehicleModel(body: JsonRecord, actorUserId: number) {
       Description: readString(body, "description", "Description"),
       BodyParameterId: bodyParameterId,
       ClassificationParameterId: classificationParameterId,
+      SizeCategory: readString(body, "sizeCategory", "SizeCategory") ?? null,
       ...createAudit(body, actorUserId),
     },
     select: vehicleModelSelect,
@@ -761,6 +765,9 @@ async function updateVehicleModel(
   if (hasField(body, "name", "Name")) data.Name = readString(body, "name", "Name") ?? "";
   if (hasField(body, "description", "Description")) {
     data.Description = readString(body, "description", "Description");
+  }
+  if (hasField(body, "sizeCategory", "SizeCategory")) {
+    data.SizeCategory = readString(body, "sizeCategory", "SizeCategory") ?? null;
   }
 
   await prisma.vehicleModel.update({

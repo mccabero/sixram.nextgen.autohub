@@ -142,7 +142,7 @@ model Estimate {
   InspectionId         Int?
   ReferenceNo          String    @db.VarChar(255)
   TransactionDate      DateTime? @db.Timestamp(3)
-  ExpirationDate       DateTime? @db.Timestamp(3)
+  AvailmentTime        String?   @db.VarChar(10)
   EstimatedDays        Int
   JobStatusId          Int
   CustomerId           Int
@@ -332,6 +332,7 @@ model InspectionTechnician {
   Id               Int      @id @default(autoincrement())
   InspectionId     Int
   TechnicianUserId Int
+  Role             String   @default("DETAILER") @db.VarChar(50)
   CreatedById      Int
   CreatedDateTime  DateTime @db.Timestamp(3)
   UpdatedById      Int
@@ -600,13 +601,8 @@ model Package {
   Id                      Int      @id @default(autoincrement())
   Name                    String   @db.VarChar(100)
   Code                    String   @db.VarChar(50)
-  NextServiceReminderDays Int      @default(0)
   IncentiveSA             Decimal  @default(0) @db.Decimal(18, 2)
   IncentiveTech           Decimal  @default(0) @db.Decimal(18, 2)
-  IsHideAmount            Boolean
-  IsHideService           Boolean
-  IsHidePartsAndMaterials Boolean
-  IsDisplayCode           Boolean
   Summary                 String?  @db.Text
   SubTotal                Decimal  @db.Decimal(18, 2)
   VAT12                   Decimal  @db.Decimal(18, 2)
@@ -1022,16 +1018,11 @@ model Service {
   Id                   Int      @id @default(autoincrement())
   Name                 String   @db.VarChar(100)
   Code                 String   @db.VarChar(100)
+  Description          String?  @db.Text
   ServiceGroupId       Int
   ServiceCategoryId    Int
   StandardRate         Decimal  @db.Decimal(18, 2)
   StandardHours        Decimal  @db.Decimal(18, 2)
-  IsReplacement        Boolean
-  IsAllowRateOverride  Boolean
-  IsMechanicRequired   Boolean
-  DisplayStandardHours Boolean
-  DisplayStandardRate  Boolean
-  DisplayNotes         Boolean
   CreatedById          Int
   CreatedDateTime      DateTime @db.Timestamp(3)
   UpdatedById          Int
@@ -1215,6 +1206,7 @@ model VehicleModel {
   Description               String?  @db.Text
   BodyParameterId           Int
   ClassificationParameterId Int
+  SizeCategory              String?  @db.VarChar(5)
   CreatedById               Int
   CreatedDateTime           DateTime @db.Timestamp(3)
   UpdatedById               Int

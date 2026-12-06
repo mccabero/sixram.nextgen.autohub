@@ -22,7 +22,7 @@ export default function ManageVehicleModels(){
   const currentUserId = getCurrentUserId(user)
   const visibleTabs = isAdd ? [TABS[0]] : TABS
 
-  const [form, setForm] = useState({ name: '', vehicleMake: '', description: '', bodyType: '', classification: '' })
+  const [form, setForm] = useState({ name: '', vehicleMake: '', description: '', bodyType: '', classification: '', sizeCategory: '' })
   const [activeTab, setActiveTab] = useState(0)
   const [errors, setErrors] = useState<{ name?: string; description?: string }>({})
   const [vehicleMakes, setVehicleMakes] = useState<any[]>([])
@@ -39,7 +39,8 @@ export default function ManageVehicleModels(){
           vehicleMake: String(data.vehicleMakeId ?? data.vehicleMake?.id ?? data.vehicleMake ?? ''),
           description: data.description ?? '',
           bodyType: String(data.bodyParameterId ?? data.bodyParameter?.id ?? data.bodyTypeParameterId ?? data.bodyTypeParameter?.id ?? data.bodyType ?? ''),
-          classification: String(data.classificationParameterId ?? data.classificationParameter?.id ?? data.classification ?? '')
+          classification: String(data.classificationParameterId ?? data.classificationParameter?.id ?? data.classification ?? ''),
+          sizeCategory: data.sizeCategory ?? '',
         })
       }catch(e){ showToast('Error loading Vehicle Model', 'error') }
     })()
@@ -72,6 +73,19 @@ export default function ManageVehicleModels(){
 
   function updateField(key: string, value: any){ setForm(f=> ({ ...f, [key]: value})); setErrors(e=> ({ ...e, [key]: '' })) }
 
+  const BODY_SIZE_MAP: Record<string, string> = {
+    HATCH: 'S', SEDAN: 'M', COUPE: 'M', CONV: 'M', CROSS: 'M', WAGON: 'M',
+    MPV: 'L', SUV: 'L', PICKUP: 'XL', VAN: 'XXL',
+  }
+
+  function handleBodyTypeChange(v: string) {
+    const bt = bodyTypes.find((b: any) => String(b.id) === v)
+    const code = (bt?.code ?? bt?.Code ?? '').toUpperCase()
+    const size = BODY_SIZE_MAP[code] ?? ''
+    setForm(f => ({ ...f, bodyType: v, sizeCategory: size || f.sizeCategory }))
+    setErrors(e => ({ ...e, bodyType: '' }))
+  }
+
   useEffect(() => {
     if (activeTab > visibleTabs.length - 1) setActiveTab(0)
   }, [activeTab, visibleTabs.length])
@@ -96,6 +110,7 @@ export default function ManageVehicleModels(){
         body.classificationParameterId = Number(form.classification)
         body.ClassificationParameterId = Number(form.classification)
       }
+      body.sizeCategory = form.sizeCategory || null
       if (isAdd && typeof currentUserId === 'number') body.createdById = currentUserId
       if (!isAdd && typeof currentUserId === 'number') body.updatedById = currentUserId
       if (isAdd) await configService.createVehicleModel(body)
@@ -162,11 +177,32 @@ export default function ManageVehicleModels(){
                       <SearchableSelect
                         options={bodyTypes.map(b => ({ value: String(b.id), label: b.name ?? '' }))}
                         value={form.bodyType}
-                        onChange={v => updateField('bodyType', v)}
+                        onChange={handleBodyTypeChange}
                         placeholder="Select body type"
                         icon={<Car size={16} />}
                         noResultsText="No body types"
                       />
+                    </div>
+
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700">Size Category</label>
+                      <div className="mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2">
+                        <select
+                          value={form.sizeCategory}
+                          onChange={e => updateField('sizeCategory', e.target.value)}
+                          className="w-full bg-transparent outline-none text-sm text-slate-700"
+                        >
+                          <option value="">— None —</option>
+                          <option value="S">S — Small (Hatchback)</option>
+                          <option value="M">M — Medium (Sedan / Crossover)</option>
+                          <option value="L">L — Large (MPV / SUV)</option>
+                          <option value="XL">XL — Extra Large (Pickup)</option>
+                          <option value="XXL">XXL — Extra Extra Large (Van)</option>
+                        </select>
+                      </div>
+                      {form.sizeCategory && (
+                        <p className="text-xs text-slate-400 mt-1">Auto-detected from body type. You can override this.</p>
+                      )}
                     </div>
 
                     <div>

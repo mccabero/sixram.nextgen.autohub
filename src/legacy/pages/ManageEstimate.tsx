@@ -412,7 +412,7 @@ export default function ManageEstimate() {
       status: 'OPEN',
       referenceNo: '',
       transactionDate,
-      expirationDate: addDaysToDateInput(transactionDate, 30),
+      availmentTime: `${String(new Date().getHours()).padStart(2, '0')}:${String(new Date().getMinutes()).padStart(2, '0')}`,
       customer: '',
       customerId: '',
       vehicle: '',
@@ -435,6 +435,7 @@ export default function ManageEstimate() {
 
   const [serviceRows, setServiceRows] = useState<ServiceRow[]>([newSvcRow()])
   const [techRows, setTechRows] = useState<TechRow[]>([newTechRow()])
+  const [carWashRows, setCarWashRows] = useState<TechRow[]>([newTechRow()])
   const [allServices, setAllServices] = useState<any[]>([])
   const [allUsers, setAllUsers] = useState<any[]>([])
   const [allCustomers, setAllCustomers] = useState<any[]>([])
@@ -450,7 +451,10 @@ export default function ManageEstimate() {
   const [browseSingleSel, setBrowseSingleSel] = useState<Set<string | number>>(new Set())
   const [browsePkgSel, setBrowsePkgSel] = useState<any>(null)
   const [browseSearch, setBrowseSearch] = useState('')
+  const [browsePage, setBrowsePage] = useState(0)
+  const BROWSE_RPP = 12
 
+  const [vehicleSizeCategory, setVehicleSizeCategory] = useState<string>('')
   const [showPackageModal, setShowPackageModal] = useState(false)
   const [packagesList, setPackagesList] = useState<any[]>([])
   const [packagesLoading, setPackagesLoading] = useState(false)
@@ -556,11 +560,17 @@ export default function ManageEstimate() {
         const modelName = v.vehicleModel?.name ?? v.vehicleModel?.Name ?? v.model ?? ''
         const makeModel = [makeName, modelName].filter(Boolean).join(' ')
         const label = plateNo ? (makeModel ? `${makeModel} (${plateNo})` : plateNo) : makeModel
-        return { id: vid, name: label, label, plateNo }
+        const sizeCategory = v.vehicleModel?.sizeCategory ?? v.vehicleModel?.SizeCategory ?? null
+        return { id: vid, name: label, label, plateNo, sizeCategory }
       }))
     }).catch(() => setAllVehicles([]))
     return () => { mounted = false }
   }, [form.customerId])
+
+  useEffect(() => {
+    const v = allVehicles.find((v: any) => String(v.id) === String(form.vehicleId))
+    setVehicleSizeCategory((v as any)?.sizeCategory ?? '')
+  }, [form.vehicleId, allVehicles])
 
   // Auto-populate reference number for new estimates
   useEffect(() => {
@@ -630,7 +640,7 @@ export default function ManageEstimate() {
 
         setForm((f: any) => {
           const transactionDate = String(data.TransactionDate ?? data.transactionDate ?? f.transactionDate ?? dateInputValue()).slice(0, 10)
-          const existingExpirationDate = String(data.ExpirationDate ?? data.expirationDate ?? '').slice(0, 10)
+          const existingAvailmentTime = String(data.AvailmentTime ?? data.availmentTime ?? '').slice(0, 5)
           return {
             ...f,
             status: (resolvedCode ? String(resolvedCode).toUpperCase() : validStatus),
@@ -639,7 +649,7 @@ export default function ManageEstimate() {
             isCustomerApproved: data.IsCustomerApproved ?? data.isCustomerApproved ?? f.isCustomerApproved,
             referenceNo: String(data.ReferenceNo ?? data.referenceNo ?? f.referenceNo ?? ''),
             transactionDate,
-            expirationDate: existingExpirationDate || addDaysToDateInput(transactionDate, 30),
+            availmentTime: existingAvailmentTime || '',
             estimatedDays: data.EstimatedDays ?? data.estimatedDays ?? f.estimatedDays,
             serviceGroup: sgName || f.serviceGroup,
             serviceGroupId: String(data.ServiceGroupId ?? data.serviceGroupId ?? f.serviceGroupId ?? ''),
@@ -689,12 +699,19 @@ export default function ManageEstimate() {
         }
 
         if (Array.isArray(techsSource) && techsSource.length) {
-          setTechRows(() => techsSource.map((t: any) => {
+          const techRowsMapped = techsSource.map((t: any) => {
             const uid = t.userId ?? t.UserId ?? t.technicianUserId ?? t.TechnicianUserId ?? t.technicianUser?.id ?? t.TechnicianUser?.id ?? t.id ?? ''
             const techUser = t.technicianUser ?? t.TechnicianUser ?? null
             const uname = t.userName || t.name || (techUser ? `${techUser.firstName ?? techUser.FirstName ?? ''} ${techUser.lastName ?? techUser.LastName ?? ''}`.trim() : '') || ''
             return { key: String(++_rowKey), userId: uid, userName: uname, search: uname, suggestions: [], showDrop: false }
-          }))
+          })
+          const loadedSgName = String(sgName ?? '').trim().toLowerCase()
+          const loadedIsCarWasher = loadedSgName.includes('car washer') || loadedSgName.includes('carwasher') || loadedSgName === 'car wash'
+          if (loadedIsCarWasher) {
+            setCarWashRows(() => techRowsMapped)
+          } else {
+            setTechRows(() => techRowsMapped)
+          }
         }
 
         const pkgs = parsedDetails?.packages ?? parsedDetails?.Packages ?? data.packages ?? data.Packages ?? []
@@ -770,7 +787,7 @@ export default function ManageEstimate() {
   function updateField(key: string, value: any) {
     setForm((f: any) => {
       if (key === 'transactionDate') {
-        return { ...f, transactionDate: value, expirationDate: addDaysToDateInput(String(value || ''), 30) }
+        return { ...f, transactionDate: value }
       }
       return { ...f, [key]: value }
     })
@@ -782,7 +799,7 @@ export default function ManageEstimate() {
     setServiceRows(rows => rows.map(r => { if (r.key !== key) return r; const u = { ...r, ...patch }; u.amount = Number(u.rate) * Number(u.hours); return u }))
   }
   function searchSvc(key: string, q: string) {
-    const suggestions = q.trim() ? allServices.filter(s => (s.name ?? '').toLowerCase().includes(q.toLowerCase())).slice(0, 10) : allServices.slice(0, 10)
+    const suggestions = q.trim() ? filteredServices.filter(s => (s.name ?? '').toLowerCase().includes(q.toLowerCase())).slice(0, 10) : filteredServices.slice(0, 10)
     updateSvcRow(key, { search: q, serviceName: q, suggestions, showDrop: true })
   }
   function selectSvc(key: string, svc: any) {
@@ -822,6 +839,34 @@ export default function ManageEstimate() {
     setTechRows(rows => [...rows, newTechRow()])
   }
 
+  // Car washer row handlers
+  function updateCarWashRow(key: string, patch: Partial<TechRow>) {
+    setErrors((e: any) => ({ ...e, technicians: '' }))
+    setCarWashRows(rows => rows.map(r => r.key === key ? { ...r, ...patch } : r))
+  }
+  function searchCarWash(key: string, q: string) {
+    const selectedIds = new Set(carWashRows.filter(r => r.key !== key && r.userId).map(r => String(r.userId)))
+    const pool = carWasherUsers.filter(u => !selectedIds.has(String(u.id)))
+    const query = q.toLowerCase()
+    const suggestions = q.trim()
+      ? pool.filter(u => {
+          const name = String(u.name || `${u.firstName ?? ''} ${u.lastName ?? ''}`.trim()).toLowerCase()
+          const badge = userBadge(u).toLowerCase()
+          return name.includes(query) || badge.includes(query)
+        }).slice(0, 10)
+      : pool.slice(0, 10)
+    updateCarWashRow(key, { search: q, userName: q, suggestions, showDrop: true })
+  }
+  function selectCarWash(key: string, u: any) {
+    const name = `${(u.firstName ?? u.name ?? '').trim()}${u.lastName ? ' ' + u.lastName : ''}`.trim()
+    updateCarWashRow(key, { userId: u.id, userName: name, search: name, suggestions: [], showDrop: false })
+  }
+  function addCarWashRow() {
+    if (carWashRows.length >= MAX_TECHNICIANS) return
+    setErrors((e: any) => ({ ...e, technicians: '' }))
+    setCarWashRows(rows => [...rows, newTechRow()])
+  }
+
   // Derived totals
   const subTotal = useMemo(
     () => serviceRows.reduce((s, r) => s + (r.amount || 0), 0),
@@ -844,9 +889,36 @@ export default function ManageEstimate() {
     [allUsers]
   )
   const technicianUsers = useMemo(
-    () => filterUsersByRole(allUsers, ['TECH', 'TECHNICIAN']),
+    () => filterUsersByRole(allUsers, ['TECH', 'TECHNICIAN', 'DETAILER']),
     [allUsers]
   )
+  const carWasherUsers = useMemo(
+    () => filterUsersByRole(allUsers, ['DETAILER', 'CAR_WASHER', 'CARWASHER', 'CAR WASHER']),
+    [allUsers]
+  )
+  const isCarWasherGroup = useMemo(() => {
+    const name = String(form.serviceGroup ?? '').trim().toLowerCase()
+    return name.includes('car washer') || name.includes('carwasher') || name === 'car wash'
+  }, [form.serviceGroup])
+
+  const SIZE_SUFFIX: Record<string, string> = { S: 'SM', M: 'MD', L: 'LG', XL: 'XL', XXL: 'XXL' }
+  const ALL_SIZE_SUFFIXES = ['-SM', '-MD', '-LG', '-XL', '-XXL']
+  function matchesVehicleSize(code: string): boolean {
+    if (!vehicleSizeCategory) return true
+    const suffix = SIZE_SUFFIX[vehicleSizeCategory]
+    if (!suffix) return true
+    const upper = (code ?? '').toUpperCase()
+    if (upper.includes('-MO')) return false
+    if (!ALL_SIZE_SUFFIXES.some(s => upper.endsWith(s))) return true
+    return upper.endsWith(`-${suffix}`)
+  }
+
+  const filteredServices = useMemo(() => {
+    let result = allServices
+    if (form.serviceGroupId) result = result.filter(s => String(s.ServiceGroupId ?? s.serviceGroupId ?? '') === String(form.serviceGroupId))
+    if (vehicleSizeCategory) result = result.filter(s => matchesVehicleSize(s.code ?? s.Code ?? ''))
+    return result
+  }, [allServices, form.serviceGroupId, vehicleSizeCategory])
 
   const svcPageCount = Math.max(1, Math.ceil(serviceRows.length / svcRpp))
   const pagedSvcRows = serviceRows.slice(svcPage * svcRpp, (svcPage + 1) * svcRpp)
@@ -871,7 +943,7 @@ export default function ManageEstimate() {
 
   function handleApplyBrowseSelections() {
     if (browseTab === 'singles') {
-      const toAdd = allServices.filter(s => browseSingleSel.has(s.id))
+      const toAdd = filteredServices.filter(s => browseSingleSel.has(s.id))
       if (toAdd.length === 0) return
       const existingIds = new Set(serviceRows.map(r => r.serviceId).filter(Boolean))
       const newRows = toAdd
@@ -902,7 +974,11 @@ export default function ManageEstimate() {
     return () => document.removeEventListener('keydown', onKeyDown)
   }, [showPackageModal])
 
-  const filteredPackages = packagesList.filter(p => !debouncedPackageSearch || String(p.name || p.title || p.code || p.id).toLowerCase().includes(debouncedPackageSearch.toLowerCase()))
+  const filteredPackages = packagesList.filter(p => {
+    if (debouncedPackageSearch && !String(p.name || p.title || p.code || p.id).toLowerCase().includes(debouncedPackageSearch.toLowerCase())) return false
+    if (vehicleSizeCategory && !matchesVehicleSize(p.code ?? p.Code ?? '')) return false
+    return true
+  })
   const totalPackages = filteredPackages.length
   const pkgPageCount = Math.max(1, Math.ceil(totalPackages / pkgPageSize))
   useEffect(() => { if (pkgPage > pkgPageCount) setPkgPage(pkgPageCount) }, [pkgPageCount])
@@ -998,12 +1074,15 @@ export default function ManageEstimate() {
     if (!form.status || !String(form.status).trim()) e.status = 'Required'
     if (!form.referenceNo || !String(form.referenceNo).trim()) e.referenceNo = 'Required'
     if (!form.transactionDate || !String(form.transactionDate).trim()) e.transactionDate = 'Required'
-    if (!form.expirationDate || !String(form.expirationDate).trim()) e.expirationDate = 'Required'
     if (!form.customerId && (!form.customer || !String(form.customer).trim())) e.customer = 'Required'
     if (!form.vehicleId && (!form.vehicle || !String(form.vehicle).trim())) e.vehicleId = 'Required'
     if (!form.serviceGroupId && (!form.serviceGroup || !String(form.serviceGroup).trim())) e.serviceGroupId = 'Required'
-    if (!form.serviceAdvisorId || !String(form.serviceAdvisorId).trim()) e.serviceAdvisorId = 'Required'
-    if (!techRows.some(r => r.userId && String(r.userId).trim())) e.technicians = 'Required'
+    if (form.serviceGroupId && (!form.serviceAdvisorId || !String(form.serviceAdvisorId).trim())) e.serviceAdvisorId = 'Required'
+    if (form.serviceGroupId && isCarWasherGroup) {
+      if (!carWashRows.some(r => r.userId && String(r.userId).trim())) e.technicians = 'Required'
+    } else if (form.serviceGroupId) {
+      if (!techRows.some(r => r.userId && String(r.userId).trim())) e.technicians = 'Required'
+    }
     if (totalDiscount > 0 && !String(form.summary ?? '').trim()) e.summary = 'Remarks are required when any discount is greater than 0'
     setErrors(e)
     return Object.keys(e).length === 0
@@ -1029,7 +1108,7 @@ export default function ManageEstimate() {
         totalAmount,
         services: serviceRows.filter(r => r.serviceId || r.serviceName).map(r => ({ serviceId: r.serviceId, name: r.serviceName, rate: r.rate, hours: r.hours, amount: r.amount, isPackage: r.isPackage, isRequired: r.isRequired, isAdditional: r.isAdditional, packageId: r.packageKey ? Number(r.packageKey) : undefined })),
         products: [],
-        technicians: techRows.filter(r => r.userId).map(r => ({ userId: r.userId, name: r.userName })),
+        technicians: (isCarWasherGroup ? carWashRows : techRows).filter(r => r.userId).map(r => ({ userId: r.userId, name: r.userName })),
         packages: selectedPackages.map(p => ({ id: p.id ?? p.code, packageId: p.id ?? p.code, name: p.name ?? p.title, isAdditional: !!(p.isAdditional ?? p.IsAdditional) }))
       }
       if (isAdd) await saveEstimate(payload)
@@ -1052,6 +1131,7 @@ export default function ManageEstimate() {
   const canConvertToJobOrder = !isAdd && canConvertFromStatus(currentStatus) && !linkedJobOrderId
   const canAttachInspection = !isAdd && !form.inspectionId && !linkedJobOrderId
   const filteredInspections = allInspections.filter(ins => {
+    if (form.vehicleId && String(ins.vehicleId ?? ins.VehicleId ?? '') !== String(form.vehicleId)) return false
     if (!inspectionSearch.trim()) return true
     const q = inspectionSearch.toLowerCase()
     return (
@@ -1146,7 +1226,7 @@ export default function ManageEstimate() {
         estimateId: Number(id),
         referenceNo: nextReferenceNo,
         transactionDate: form.transactionDate || new Date().toISOString().slice(0, 10),
-        expirationDate: form.expirationDate || undefined,
+        availmentTime: form.availmentTime || undefined,
         jobStatusId: openStatus?.id ? Number(openStatus.id) : undefined,
         customerId: form.customerId ? Number(form.customerId) : undefined,
         vehicleId: form.vehicleId ? Number(form.vehicleId) : undefined,
@@ -1166,7 +1246,7 @@ export default function ManageEstimate() {
         updatedById: form.serviceAdvisorId ? Number(form.serviceAdvisorId) : 0,
         services: serviceRows.filter(r => r.serviceId || r.serviceName).map(r => ({ serviceId: r.serviceId, name: r.serviceName, rate: r.rate, hours: r.hours, amount: r.amount, isPackage: r.isPackage, isRequired: r.isRequired, isAdditional: r.isAdditional, packageId: r.packageKey ? Number(r.packageKey) : undefined })),
         products: [],
-        technicians: techRows.filter(r => r.userId).map(r => ({ userId: r.userId, name: r.userName })),
+        technicians: (isCarWasherGroup ? carWashRows : techRows).filter(r => r.userId).map(r => ({ userId: r.userId, name: r.userName })),
         packages: selectedPackages.map(p => ({ id: p.id ?? p.code, packageId: p.id ?? p.code, name: p.name ?? p.title, isAdditional: !!(p.isAdditional ?? p.IsAdditional) })),
       }
 
@@ -1245,7 +1325,24 @@ export default function ManageEstimate() {
                 )
               })}
             </div>
-            <div className="px-5 py-3 border-t flex justify-end">
+            <div className="px-5 py-3 border-t flex items-center justify-between">
+              <button
+                onClick={() => {
+                  setShowAttachInspectionModal(false)
+                  const params = new URLSearchParams()
+                  if (form.vehicleId) params.set('vehicleId', String(form.vehicleId))
+                  if (form.vehicle) params.set('vehicle', String(form.vehicle))
+                  if (form.customerId) params.set('customerId', String(form.customerId))
+                  if (form.customer) params.set('customer', String(form.customer))
+                  if (form.serviceGroupId) params.set('serviceGroupId', String(form.serviceGroupId))
+                  if (form.serviceGroup) params.set('serviceGroup', String(form.serviceGroup))
+                  if (form.odometer) params.set('odometer', String(form.odometer))
+                  navigate(`/operations/inspection/add?${params.toString()}`)
+                }}
+                className="px-4 py-2 rounded text-sm bg-indigo-600 text-white hover:bg-indigo-700"
+              >
+                Add Inspection
+              </button>
               <button onClick={() => setShowAttachInspectionModal(false)} className="px-4 py-2 rounded text-sm bg-slate-100 text-slate-600 hover:bg-slate-200">Cancel</button>
             </div>
           </div>
@@ -1431,12 +1528,11 @@ export default function ManageEstimate() {
                   {errors.transactionDate && <div className="text-rose-600 text-sm mt-1">{errors.transactionDate}</div>}
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700">Expiration Date <span className="text-rose-600">*</span></label>
-                  <div className={`mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2 ${errors.expirationDate ? 'border-rose-500' : ''}`}>
+                  <label className="block text-sm font-medium text-slate-700">Availment Time</label>
+                  <div className="mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2">
                     <Calendar className="text-slate-400 shrink-0" size={16} />
-                    <input type="date" value={form.expirationDate} onChange={e => updateField('expirationDate', e.target.value)} className="w-full bg-transparent outline-none text-sm" />
+                    <input type="time" value={form.availmentTime} onChange={e => updateField('availmentTime', e.target.value)} className="w-full bg-transparent outline-none text-sm" />
                   </div>
-                  {errors.expirationDate && <div className="text-rose-600 text-sm mt-1">{errors.expirationDate}</div>}
                 </div>
               </div>
 
@@ -1579,7 +1675,7 @@ export default function ManageEstimate() {
           <div className="rounded border">
             <div className="bg-gray-100 px-4 py-2 flex items-center justify-between rounded-t">
               <div className="text-sm font-medium text-slate-700">Services / Labor</div>
-              {isEditable && (
+              {isEditable && form.serviceGroupId && (
                 <button
                   onClick={() => { setShowBrowseModal(true); loadPackages() }}
                   className="inline-flex items-center gap-2 px-3 py-1.5 bg-sky-600 text-white rounded text-xs font-medium hover:bg-sky-700"
@@ -1663,68 +1759,53 @@ export default function ManageEstimate() {
         </div>
 
         {/* Service Personnel */}
-        <div className="bg-white rounded shadow-sm">
+        {form.serviceGroupId && <div className="bg-white rounded shadow-sm">
           <div className="rounded border">
             <div className="bg-gray-100 px-4 py-2 flex items-center rounded-t border-b">
               <div className="text-sm font-medium text-slate-700">Service Personnel</div>
             </div>
             <div className="p-4 grid grid-cols-1 gap-4">
 
-              {/* Involved Personnel label removed */}
-              <div>
-                <div>
-                  <label className="block text-sm font-medium text-slate-700">Marketer <span className="text-rose-600">*</span></label>
-                  <div className={`mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2 ${errors.serviceAdvisorId ? 'border-rose-500' : ''}`}>
-                    <User className="text-slate-400 shrink-0" size={16} />
-                    <PersonnelSelect
-                      options={serviceAdvisorOptions}
-                      value={String(form.serviceAdvisorId ?? '')}
-                      onChange={id => {
-                        const sel = allUsers.find(u => String(u.id) === id)
-                        updateField('serviceAdvisorId', sel ? sel.id : id)
-                      }}
-                      placeholder="Search marketer..."
-                    />
+              <div className="flex flex-col gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700">Marketer <span className="text-rose-600">*</span></label>
+                    <div className={`mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2 ${errors.serviceAdvisorId ? 'border-rose-500' : ''}`}>
+                      <User className="text-slate-400 shrink-0" size={16} />
+                      <PersonnelSelect
+                        options={serviceAdvisorOptions}
+                        value={String(form.serviceAdvisorId ?? '')}
+                        onChange={id => {
+                          const sel = allUsers.find(u => String(u.id) === id)
+                          updateField('serviceAdvisorId', sel ? sel.id : id)
+                        }}
+                        placeholder="Search marketer..."
+                      />
+                    </div>
+                    {errors.serviceAdvisorId && <div className="text-rose-600 text-sm mt-1">{errors.serviceAdvisorId}</div>}
                   </div>
-                  {errors.serviceAdvisorId && <div className="text-rose-600 text-sm mt-1">{errors.serviceAdvisorId}</div>}
-                </div>
-              </div>
 
-              {/* Detailer */}
-              <div>
-                <div className="flex items-center justify-between mb-2">
-                  <div className="text-sm font-medium text-slate-700">Detailer <span className="text-rose-600">*</span> <span className="text-xs text-slate-500 font-normal">(Max {MAX_TECHNICIANS})</span></div>
-                  <div className="text-xs text-slate-500">{selectedTechnicianCount} / {MAX_TECHNICIANS} selected</div>
-                </div>
-                <div className={`rounded ${errors.technicians ? 'border border-rose-500 px-3 py-2' : ''}`}>
-                  <table className="w-full text-sm">
-                    <thead>
-                      <tr className="border-b text-slate-600 text-left">
-                        <th className="pb-2 font-medium pr-3"></th>
-                        <th className="pb-2 w-8"></th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {techRows.map(row => (
-                        <tr key={row.key} className="border-b last:border-b-0">
-                          <td className="py-2 pr-3">
-                            <div className="relative">
-                              <div className="flex items-center gap-2 border rounded px-3 py-2 bg-white">
-                                <Wrench className="text-slate-400 shrink-0" size={14} />
-                                <input
-                                  value={row.search}
-                                  onChange={e => searchTech(row.key, e.target.value)}
-                                  onFocus={() => {
-                                    const selectedIds = new Set(techRows.filter(r => r.key !== row.key && r.userId).map(r => String(r.userId)))
-                                    const pool = technicianUsers.filter(u => !selectedIds.has(String(u.id)))
-                                    const s = row.search.trim() ? pool.filter(x => (x.name ?? '').toLowerCase().includes(row.search.toLowerCase())).slice(0, 10) : pool.slice(0, 10)
-                                    updateTechRow(row.key, { suggestions: s, showDrop: true })
-                                  }}
-                                  onBlur={() => setTimeout(() => updateTechRow(row.key, { showDrop: false }), 150)}
-                                  placeholder="Search detailer..."
-                                  className="w-full bg-transparent outline-none text-sm"
-                                />
-                              </div>
+                  {/* Detailer — hidden when service group is Car Washer */}
+                  {!isCarWasherGroup && (
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700">Detailer <span className="text-rose-600">*</span></label>
+                      <div className="mt-2 flex flex-col gap-2">
+                        {techRows.map(row => (
+                          <div key={row.key} className="relative flex items-center gap-2 border rounded px-3 py-2 bg-white">
+                            <Wrench className="text-slate-400 shrink-0" size={14} />
+                            <div className="flex-1 relative">
+                              <input
+                                value={row.search}
+                                onChange={e => searchTech(row.key, e.target.value)}
+                                onFocus={() => {
+                                  const selectedIds = new Set(techRows.filter(r => r.key !== row.key && r.userId).map(r => String(r.userId)))
+                                  const pool = technicianUsers.filter(u => !selectedIds.has(String(u.id)))
+                                  const s = row.search.trim() ? pool.filter(x => (x.name ?? '').toLowerCase().includes(row.search.toLowerCase())).slice(0, 10) : pool.slice(0, 10)
+                                  updateTechRow(row.key, { suggestions: s, showDrop: true })
+                                }}
+                                onBlur={() => setTimeout(() => updateTechRow(row.key, { showDrop: false }), 150)}
+                                placeholder="Select detailer..."
+                                className="w-full bg-transparent outline-none text-sm"
+                              />
                               {row.showDrop && row.suggestions.length > 0 && (
                                 <div className="absolute z-50 left-0 right-0 top-full mt-0.5 bg-white border rounded shadow-lg max-h-48 overflow-y-auto" onMouseDown={e => e.preventDefault()}>
                                   {row.suggestions.map((u: any) => (
@@ -1736,32 +1817,80 @@ export default function ManageEstimate() {
                                 </div>
                               )}
                             </div>
-                          </td>
-                          <td className="py-2">
                             <button onClick={() => setTechRows(r => r.filter(x => x.key !== row.key))} className="p-1.5 rounded bg-rose-500 text-white hover:bg-rose-600">
                               <Trash2 size={14} />
                             </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="flex justify-end mt-2">
+                        <button
+                          onClick={addTechRow}
+                          disabled={techRows.length >= MAX_TECHNICIANS}
+                          className={`inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded hover:bg-emerald-700 text-sm font-medium ${techRows.length >= MAX_TECHNICIANS ? 'opacity-50 cursor-not-allowed hover:bg-emerald-600' : ''}`}
+                        >
+                          <Plus size={14} /> Add Detailer
+                        </button>
+                      </div>
+                      {errors.technicians && <div className="text-rose-600 text-sm mt-1">{errors.technicians}</div>}
+                    </div>
+                  )}
 
-                <div className="flex justify-end mt-3">
-                  <button
-                    onClick={addTechRow}
-                    disabled={techRows.length >= MAX_TECHNICIANS}
-                    className={`inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded hover:bg-emerald-700 text-sm font-medium ${techRows.length >= MAX_TECHNICIANS ? 'opacity-50 cursor-not-allowed hover:bg-emerald-600' : ''}`}
-                  >
-                    <Plus size={14} /> Add Detailer
-                  </button>
-                </div>
-                {errors.technicians && <div className="text-rose-600 text-sm mt-1">{errors.technicians}</div>}
+                  {/* Car Washer — hidden when service group is NOT Car Washer */}
+                  {isCarWasherGroup && (
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700">Car Washer <span className="text-rose-600">*</span></label>
+                      <div className="mt-2 flex flex-col gap-2">
+                        {carWashRows.map(row => (
+                          <div key={row.key} className="relative flex items-center gap-2 border rounded px-3 py-2 bg-white">
+                            <Wrench className="text-slate-400 shrink-0" size={14} />
+                            <div className="flex-1 relative">
+                              <input
+                                value={row.search}
+                                onChange={e => searchCarWash(row.key, e.target.value)}
+                                onFocus={() => {
+                                  const selectedIds = new Set(carWashRows.filter(r => r.key !== row.key && r.userId).map(r => String(r.userId)))
+                                  const pool = carWasherUsers.filter(u => !selectedIds.has(String(u.id)))
+                                  const s = row.search.trim() ? pool.filter(x => (x.name ?? '').toLowerCase().includes(row.search.toLowerCase())).slice(0, 10) : pool.slice(0, 10)
+                                  updateCarWashRow(row.key, { suggestions: s, showDrop: true })
+                                }}
+                                onBlur={() => setTimeout(() => updateCarWashRow(row.key, { showDrop: false }), 150)}
+                                placeholder="Select car washer..."
+                                className="w-full bg-transparent outline-none text-sm"
+                              />
+                              {row.showDrop && row.suggestions.length > 0 && (
+                                <div className="absolute z-50 left-0 right-0 top-full mt-0.5 bg-white border rounded shadow-lg max-h-48 overflow-y-auto" onMouseDown={e => e.preventDefault()}>
+                                  {row.suggestions.map((u: any) => (
+                                    <div key={u.id} onClick={() => selectCarWash(row.key, u)} className="px-3 py-2 hover:bg-slate-50 cursor-pointer">
+                                      <div className="text-sm text-slate-800">{userDisplayName(u)}</div>
+                                      {userBadge(u) && <div className="text-xs text-slate-400 mt-0.5">{userBadge(u)}</div>}
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                            <button onClick={() => setCarWashRows(r => r.filter(x => x.key !== row.key))} className="p-1.5 rounded bg-rose-500 text-white hover:bg-rose-600">
+                              <Trash2 size={14} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="flex justify-end mt-2">
+                        <button
+                          onClick={addCarWashRow}
+                          disabled={carWashRows.length >= MAX_TECHNICIANS}
+                          className={`inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded hover:bg-emerald-700 text-sm font-medium ${carWashRows.length >= MAX_TECHNICIANS ? 'opacity-50 cursor-not-allowed hover:bg-emerald-600' : ''}`}
+                        >
+                          <Plus size={14} /> Add Car Washer
+                        </button>
+                      </div>
+                      {errors.technicians && <div className="text-rose-600 text-sm mt-1">{errors.technicians}</div>}
+                    </div>
+                  )}
               </div>
             </div>
           </div>
-        </div>
+        </div>}
 
         {/* Summary */}
         <div className="bg-white rounded shadow-sm">
@@ -1820,7 +1949,7 @@ export default function ManageEstimate() {
       {showBrowseModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="browse-modal-title">
           <div className="absolute inset-0 bg-black/40" onClick={() => setShowBrowseModal(false)} />
-          <div className="relative z-10 w-full max-w-4xl bg-white rounded shadow-lg overflow-hidden flex flex-col max-h-[85vh]">
+          <div className="relative z-10 w-full max-w-4xl bg-white rounded shadow-lg overflow-hidden flex flex-col">
             {/* Header */}
             <div className="bg-gray-100 px-4 py-3 flex items-center justify-between gap-3 border-b shrink-0">
               <div className="flex items-center gap-2 shrink-0">
@@ -1832,7 +1961,7 @@ export default function ManageEstimate() {
                   <Search className="text-slate-400 shrink-0" size={14} />
                   <input
                     value={browseSearch}
-                    onChange={e => setBrowseSearch(e.target.value)}
+                    onChange={e => { setBrowseSearch(e.target.value); setBrowsePage(0) }}
                     placeholder="Search..."
                     className="w-full bg-transparent outline-none text-sm"
                   />
@@ -1847,13 +1976,13 @@ export default function ManageEstimate() {
             {/* Tabs */}
             <div className="flex border-b bg-white shrink-0">
               <button
-                onClick={() => { setBrowseTab('singles'); setBrowsePkgSel(null) }}
+                onClick={() => { setBrowseTab('singles'); setBrowsePkgSel(null); setBrowsePage(0) }}
                 className={`px-5 py-2.5 text-sm font-medium border-b-2 transition-colors ${browseTab === 'singles' ? 'border-sky-600 text-sky-700' : 'border-transparent text-slate-500 hover:text-slate-700'}`}
               >
                 Individual Services
               </button>
               <button
-                onClick={() => { setBrowseTab('packages'); setBrowseSingleSel(new Set()) }}
+                onClick={() => { setBrowseTab('packages'); setBrowseSingleSel(new Set()); setBrowsePage(0) }}
                 className={`px-5 py-2.5 text-sm font-medium border-b-2 transition-colors ${browseTab === 'packages' ? 'border-sky-600 text-sky-700' : 'border-transparent text-slate-500 hover:text-slate-700'}`}
               >
                 Packages
@@ -1861,17 +1990,18 @@ export default function ManageEstimate() {
             </div>
 
             {/* Body */}
-            <div className="overflow-y-auto flex-1 p-4">
-              {browseTab === 'singles' && (
-                <>
-                  {(() => {
-                    const q = browseSearch.toLowerCase()
-                    const filtered = q ? allServices.filter((s: any) => String(s.name ?? '').toLowerCase().includes(q)) : allServices
-                    return filtered.length === 0 ? (
-                      <div className="text-center py-10 text-sm text-slate-400">{browseSearch ? 'No services match your search.' : 'No services available.'}</div>
-                    ) : (
+            <div className="p-4">
+              {browseTab === 'singles' && (() => {
+                const q = browseSearch.toLowerCase()
+                const filtered = q ? filteredServices.filter((s: any) => String(s.name ?? '').toLowerCase().includes(q)) : filteredServices
+                const pageCount = Math.ceil(filtered.length / BROWSE_RPP)
+                const paged = filtered.slice(browsePage * BROWSE_RPP, (browsePage + 1) * BROWSE_RPP)
+                return filtered.length === 0 ? (
+                  <div className="text-center py-10 text-sm text-slate-400">{browseSearch ? 'No services match your search.' : 'No services available.'}</div>
+                ) : (
+                  <>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                      {filtered.map((s: any) => {
+                      {paged.map((s: any) => {
                         const selected = browseSingleSel.has(s.id)
                         const alreadyAdded = serviceRows.some(r => r.serviceId === s.id)
                         return (
@@ -1890,6 +2020,7 @@ export default function ManageEstimate() {
                             <div className="flex items-start justify-between gap-2">
                               <div className="min-w-0">
                                 <div className="text-sm font-medium text-slate-800 truncate">{s.name}</div>
+                                {s.description && <div className="mt-0.5 text-[11px] text-slate-400 leading-tight line-clamp-2">{s.description}</div>}
                                 <div className="mt-1 text-xs text-slate-500 tabular-nums">{fmt(Number(s.standardRate ?? s.rate ?? 0))} / {Number(s.standardHours ?? 1)} hr{Number(s.standardHours ?? 1) !== 1 ? 's' : ''}</div>
                               </div>
                               <div className={`shrink-0 mt-0.5 w-4 h-4 rounded border flex items-center justify-center ${selected ? 'bg-sky-600 border-sky-600' : 'border-slate-300 bg-white'}`}>
@@ -1901,23 +2032,31 @@ export default function ManageEstimate() {
                         )
                       })}
                     </div>
-                    )
-                  })()}
-                </>
-              )}
+                    {pageCount > 1 && (
+                      <div className="flex items-center justify-center gap-1 mt-4">
+                        <button onClick={() => setBrowsePage(0)} disabled={browsePage === 0} className="p-1 rounded hover:bg-slate-100 disabled:opacity-40"><ChevronsLeft size={14} /></button>
+                        <button onClick={() => setBrowsePage(p => Math.max(0, p - 1))} disabled={browsePage === 0} className="p-1 rounded hover:bg-slate-100 disabled:opacity-40"><ChevronLeft size={14} /></button>
+                        <span className="text-xs text-slate-500 px-2">Page {browsePage + 1} of {pageCount}</span>
+                        <button onClick={() => setBrowsePage(p => Math.min(pageCount - 1, p + 1))} disabled={browsePage >= pageCount - 1} className="p-1 rounded hover:bg-slate-100 disabled:opacity-40"><ChevronRight size={14} /></button>
+                        <button onClick={() => setBrowsePage(pageCount - 1)} disabled={browsePage >= pageCount - 1} className="p-1 rounded hover:bg-slate-100 disabled:opacity-40"><ChevronsRight size={14} /></button>
+                      </div>
+                    )}
+                  </>
+                )
+              })()}
 
-              {browseTab === 'packages' && (
-                <>
-                  {packagesLoading ? (
-                    <div className="text-center py-10 text-sm text-slate-400">Loading packages...</div>
-                  ) : (() => {
-                    const q = browseSearch.toLowerCase()
-                    const filtered = q ? packagesList.filter((p: any) => String(p.name ?? p.title ?? p.code ?? '').toLowerCase().includes(q)) : packagesList
-                    return filtered.length === 0 ? (
-                      <div className="text-center py-10 text-sm text-slate-400">{browseSearch ? 'No packages match your search.' : 'No packages available.'}</div>
-                    ) : (
+              {browseTab === 'packages' && (() => {
+                if (packagesLoading) return <div className="text-center py-10 text-sm text-slate-400">Loading packages...</div>
+                const q = browseSearch.toLowerCase()
+                const filtered = q ? filteredPackages.filter((p: any) => String(p.name ?? p.title ?? p.code ?? '').toLowerCase().includes(q)) : filteredPackages
+                const pageCount = Math.ceil(filtered.length / BROWSE_RPP)
+                const paged = filtered.slice(browsePage * BROWSE_RPP, (browsePage + 1) * BROWSE_RPP)
+                return filtered.length === 0 ? (
+                  <div className="text-center py-10 text-sm text-slate-400">{browseSearch ? 'No packages match your search.' : 'No packages available.'}</div>
+                ) : (
+                  <>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {filtered.map((p: any, i: number) => {
+                      {paged.map((p: any, i: number) => {
                         const pKey = getPkgKey(p)
                         const isApplied = selectedPackages.some(sp => getPkgKey(sp) === pKey)
                         const selected = browsePkgSel && getPkgKey(browsePkgSel) === pKey
@@ -1942,10 +2081,18 @@ export default function ManageEstimate() {
                         )
                       })}
                     </div>
-                    )
-                  })()}
-                </>
-              )}
+                    {pageCount > 1 && (
+                      <div className="flex items-center justify-center gap-1 mt-4">
+                        <button onClick={() => setBrowsePage(0)} disabled={browsePage === 0} className="p-1 rounded hover:bg-slate-100 disabled:opacity-40"><ChevronsLeft size={14} /></button>
+                        <button onClick={() => setBrowsePage(p => Math.max(0, p - 1))} disabled={browsePage === 0} className="p-1 rounded hover:bg-slate-100 disabled:opacity-40"><ChevronLeft size={14} /></button>
+                        <span className="text-xs text-slate-500 px-2">Page {browsePage + 1} of {pageCount}</span>
+                        <button onClick={() => setBrowsePage(p => Math.min(pageCount - 1, p + 1))} disabled={browsePage >= pageCount - 1} className="p-1 rounded hover:bg-slate-100 disabled:opacity-40"><ChevronRight size={14} /></button>
+                        <button onClick={() => setBrowsePage(pageCount - 1)} disabled={browsePage >= pageCount - 1} className="p-1 rounded hover:bg-slate-100 disabled:opacity-40"><ChevronsRight size={14} /></button>
+                      </div>
+                    )}
+                  </>
+                )
+              })()}
             </div>
 
             {/* Footer */}

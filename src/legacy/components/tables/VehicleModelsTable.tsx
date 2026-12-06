@@ -132,13 +132,14 @@ export default function VehicleModelsTable({ items = [] }: { items?: Model[] }){
                 <th className="px-5 py-3">Name</th>
                 <th className="px-5 py-3">Vehicle Make</th>
                 <th className="px-5 py-3">Description</th>
+                <th className="px-5 py-3">Size</th>
                 <th className="px-5 py-3 text-right">
                   <span className="inline-flex items-center gap-2 justify-end">Actions</span>
                 </th>
               </tr>
             </thead>
             <tbody>
-              {paged.length === 0 && <EmptyState icon={Car} colSpan={5} />}
+              {paged.length === 0 && <EmptyState icon={Car} colSpan={6} />}
               {paged.map(r=> (
                 <tr key={r.id} className="border-b border-slate-100 dark:border-slate-700/60 last:border-b-0 hover:bg-slate-50/70 dark:hover:bg-slate-700/30 transition-colors">
                   <td className="px-5 py-4 align-middle text-xs text-slate-400 dark:text-slate-500 font-mono">#{r.id}</td>
@@ -157,6 +158,15 @@ export default function VehicleModelsTable({ items = [] }: { items?: Model[] }){
                   </td>
                   <td className="px-5 py-4 align-middle text-sm text-slate-600 dark:text-slate-300">{getMakeName(r)}</td>
                   <td className="px-5 py-4 align-middle text-sm text-slate-600 dark:text-slate-300">{r.description}</td>
+                  <td className="px-5 py-4 align-middle">
+                    {(r as any).sizeCategory ? (
+                      <span className="inline-flex items-center rounded-md bg-sky-50 px-2 py-0.5 text-xs font-semibold text-sky-700 ring-1 ring-sky-200 dark:bg-sky-500/10 dark:text-sky-300 dark:ring-sky-500/30">
+                        {(r as any).sizeCategory}
+                      </span>
+                    ) : (
+                      <span className="text-slate-400 text-xs">—</span>
+                    )}
+                  </td>
                   <td className="px-5 py-4 align-middle text-right">
                     <RowActions actions={[
                       { kind: 'edit', onClick: ()=>handleEdit(r.id), label: `edit-${r.id}` },

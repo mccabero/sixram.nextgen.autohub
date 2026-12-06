@@ -1,0 +1,2 @@
+-- AlterTable
+ALTER TABLE "InspectionTechnicians" ADD COLUMN "Role" VARCHAR(50) NOT NULL DEFAULT 'DETAILER';

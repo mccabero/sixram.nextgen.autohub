@@ -123,6 +123,7 @@ const inspectionDetailSelect = {
     select: {
       Id: true,
       TechnicianUserId: true,
+      Role: true,
       TechnicianUser: {
         select: {
           Id: true,
@@ -280,6 +281,7 @@ export async function getInspection(id: number) {
     technicians: row.InspectionTechniciansAsInspection.map((technician) => ({
       id: technician.Id,
       technicianUserId: technician.TechnicianUserId,
+      role: technician.Role ?? "DETAILER",
       technicianUser: technician.TechnicianUser
         ? {
             id: technician.TechnicianUser.Id,
@@ -299,9 +301,16 @@ export async function createInspection(body: JsonRecord, actorUserId: number) {
     (actorUserId > 0 ? actorUserId : 0);
   const updatedById =
     readPositiveInteger(body, "updatedById", "UpdatedById") ?? createdById;
-  const technicianUserIds = distinctPositiveIds(
-    readIntegerArray(body, "technicianUserIds", "TechnicianUserIds"),
+  const detailerUserIds = distinctPositiveIds(
+    readIntegerArray(body, "detailerUserIds", "DetailerUserIds"),
   );
+  const carWasherUserIds = distinctPositiveIds(
+    readIntegerArray(body, "carWasherUserIds", "CarWasherUserIds"),
+  );
+  const legacyTechnicianUserIds =
+    detailerUserIds.length === 0 && carWasherUserIds.length === 0
+      ? distinctPositiveIds(readIntegerArray(body, "technicianUserIds", "TechnicianUserIds"))
+      : [];
 
   const created = await prisma.$transaction(async (tx) => {
     const row = await tx.inspection.create({
@@ -372,17 +381,13 @@ export async function createInspection(body: JsonRecord, actorUserId: number) {
       },
     });
 
-    if (technicianUserIds.length > 0) {
-      await tx.inspectionTechnician.createMany({
-        data: technicianUserIds.map((technicianUserId) => ({
-          InspectionId: row.Id,
-          TechnicianUserId: technicianUserId,
-          CreatedById: createdById,
-          CreatedDateTime: now,
-          UpdatedById: updatedById,
-          UpdatedDateTime: now,
-        })),
-      });
+    const techRecords = [
+      ...detailerUserIds.map((technicianUserId) => ({ InspectionId: row.Id, TechnicianUserId: technicianUserId, Role: "DETAILER", CreatedById: createdById, CreatedDateTime: now, UpdatedById: updatedById, UpdatedDateTime: now })),
+      ...carWasherUserIds.map((technicianUserId) => ({ InspectionId: row.Id, TechnicianUserId: technicianUserId, Role: "CAR_WASHER", CreatedById: createdById, CreatedDateTime: now, UpdatedById: updatedById, UpdatedDateTime: now })),
+      ...legacyTechnicianUserIds.map((technicianUserId) => ({ InspectionId: row.Id, TechnicianUserId: technicianUserId, Role: "DETAILER", CreatedById: createdById, CreatedDateTime: now, UpdatedById: updatedById, UpdatedDateTime: now })),
+    ];
+    if (techRecords.length > 0) {
+      await tx.inspectionTechnician.createMany({ data: techRecords });
     }
 
     return row;
@@ -411,7 +416,8 @@ export async function createInspection(body: JsonRecord, actorUserId: number) {
     createdDateTime: created.CreatedDateTime,
     updatedById: created.UpdatedById,
     updatedDateTime: created.UpdatedDateTime,
-    technicianUserIds,
+    detailerUserIds,
+    carWasherUserIds,
   };
 }
 
@@ -504,13 +510,10 @@ export async function updateInspection(
     "DiagnosticResult",
   );
 
-  const technicianUserIds = hasField(
-    body,
-    "technicianUserIds",
-    "TechnicianUserIds",
-  )
-    ? distinctPositiveIds(readIntegerArray(body, "technicianUserIds", "TechnicianUserIds"))
-    : null;
+  const hasDetailerIds = hasField(body, "detailerUserIds", "DetailerUserIds");
+  const hasCarWasherIds = hasField(body, "carWasherUserIds", "CarWasherUserIds");
+  const hasLegacyIds = hasField(body, "technicianUserIds", "TechnicianUserIds");
+  const shouldUpdateTechnicians = hasDetailerIds || hasCarWasherIds || hasLegacyIds;
 
   try {
     await prisma.$transaction(async (tx) => {
@@ -519,27 +522,31 @@ export async function updateInspection(
         data,
       });
 
-      if (technicianUserIds) {
+      if (shouldUpdateTechnicians) {
         const now = new Date();
         const updaterId =
           readPositiveInteger(body, "updatedById", "UpdatedById") ??
           (actorUserId > 0 ? actorUserId : 0);
 
-        await tx.inspectionTechnician.deleteMany({
-          where: { InspectionId: id },
-        });
+        const detailerIds = hasDetailerIds
+          ? distinctPositiveIds(readIntegerArray(body, "detailerUserIds", "DetailerUserIds"))
+          : [];
+        const carWasherIds = hasCarWasherIds
+          ? distinctPositiveIds(readIntegerArray(body, "carWasherUserIds", "CarWasherUserIds"))
+          : [];
+        const legacyIds = hasLegacyIds && !hasDetailerIds && !hasCarWasherIds
+          ? distinctPositiveIds(readIntegerArray(body, "technicianUserIds", "TechnicianUserIds"))
+          : [];
 
-        if (technicianUserIds.length > 0) {
-          await tx.inspectionTechnician.createMany({
-            data: technicianUserIds.map((technicianUserId) => ({
-              InspectionId: id,
-              TechnicianUserId: technicianUserId,
-              CreatedById: updaterId,
-              CreatedDateTime: now,
-              UpdatedById: updaterId,
-              UpdatedDateTime: now,
-            })),
-          });
+        await tx.inspectionTechnician.deleteMany({ where: { InspectionId: id } });
+
+        const techRecords = [
+          ...detailerIds.map((uid) => ({ InspectionId: id, TechnicianUserId: uid, Role: "DETAILER", CreatedById: updaterId, CreatedDateTime: now, UpdatedById: updaterId, UpdatedDateTime: now })),
+          ...carWasherIds.map((uid) => ({ InspectionId: id, TechnicianUserId: uid, Role: "CAR_WASHER", CreatedById: updaterId, CreatedDateTime: now, UpdatedById: updaterId, UpdatedDateTime: now })),
+          ...legacyIds.map((uid) => ({ InspectionId: id, TechnicianUserId: uid, Role: "DETAILER", CreatedById: updaterId, CreatedDateTime: now, UpdatedById: updaterId, UpdatedDateTime: now })),
+        ];
+        if (techRecords.length > 0) {
+          await tx.inspectionTechnician.createMany({ data: techRecords });
         }
       }
     });

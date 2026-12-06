@@ -31,17 +31,6 @@ function normalizeOptions(items: any[]): any[] {
   })
 }
 
-function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <button
-      type="button"
-      onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${checked ? 'bg-bosch-blue' : 'bg-gray-300'}`}
-    >
-      <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-6' : 'translate-x-1'}`} />
-    </button>
-  )
-}
 
 const TABS = ['General Information', 'Transaction']
 
@@ -56,7 +45,7 @@ export default function ManageServices() {
   const currentUserId = getCurrentUserId(user)
   const canEditPrice = useCanEditPricePermission()
 
-  const [form, setForm] = useState<any>({ name: '', code: '', serviceGroupId: '', serviceCategoryId: '', standardRate: 0, standardHours: 0, isReplacement: false, isAllowRateOverride: false, isMechanicRequired: false, displayStandardHours: false, displayStandardRate: false, displayNotes: false })
+  const [form, setForm] = useState<any>({ name: '', code: '', description: '', serviceGroupId: '', serviceCategoryId: '', standardRate: 0, standardHours: 0 })
   const [errors, setErrors] = useState<any>({})
   const [groups, setGroups] = useState<any[]>([])
   const [categories, setCategories] = useState<any[]>([])
@@ -84,7 +73,7 @@ export default function ManageServices() {
         if (data) {
           const serviceGroupId = data.serviceGroup?.id ?? data.serviceGroupId ?? ''
           const serviceCategoryId = data.serviceCategory?.id ?? data.serviceCategoryId ?? ''
-          setForm({ name: data.name ?? '', code: data.code ?? '', serviceGroupId, serviceCategoryId, standardRate: data.standardRate ?? 0, standardHours: data.standardHours ?? 0, isReplacement: !!data.isReplacement, isAllowRateOverride: !!data.isAllowRateOverride, isMechanicRequired: !!data.isMechanicRequired, displayStandardHours: !!data.displayStandardHours, displayStandardRate: !!data.displayStandardRate, displayNotes: !!data.displayNotes })
+          setForm({ name: data.name ?? '', code: data.code ?? '', description: data.description ?? '', serviceGroupId, serviceCategoryId, standardRate: data.standardRate ?? 0, standardHours: data.standardHours ?? 0 })
           if (serviceGroupId) {
             const found = groups.find((g: any) => String(g.id) === String(serviceGroupId))
             setGroupSearch(found?.name ?? data.serviceGroup?.name ?? '')
@@ -133,7 +122,7 @@ export default function ManageServices() {
   async function handleSave() {
     if (!validate()) { showToast('Please fill required fields', 'error'); return }
     try {
-      const body: any = { name: form.name, code: form.code, serviceGroupId: form.serviceGroupId || null, serviceCategoryId: form.serviceCategoryId || null, standardRate: Number(form.standardRate) || 0, standardHours: Number(form.standardHours) || 0, isReplacement: !!form.isReplacement, isAllowRateOverride: !!form.isAllowRateOverride, isMechanicRequired: !!form.isMechanicRequired, displayStandardHours: !!form.displayStandardHours, displayStandardRate: !!form.displayStandardRate, displayNotes: !!form.displayNotes }
+      const body: any = { name: form.name, code: form.code, description: form.description || null, serviceGroupId: form.serviceGroupId || null, serviceCategoryId: form.serviceCategoryId || null, standardRate: Number(form.standardRate) || 0, standardHours: Number(form.standardHours) || 0 }
       if (isAdd && typeof currentUserId === 'number') body.createdById = currentUserId
       if (!isAdd && typeof currentUserId === 'number') body.updatedById = currentUserId
       if (isAdd) await managementService.createService(body)
@@ -272,30 +261,15 @@ export default function ManageServices() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-6 pt-1">
-                    {([
-                      { key: 'isReplacement', label: 'Is Replacement?' },
-                      { key: 'isMechanicRequired', label: 'Is Mechanic Required?' },
-                      { key: 'displayStandardRate', label: 'Display Standard Rate?' },
-                    ] as const).map(({ key, label }) => (
-                      <div key={key}>
-                        <div className="text-sm font-medium text-slate-700 mb-2">{label}</div>
-                        <Toggle checked={!!form[key]} onChange={v => updateField(key, v)} />
-                      </div>
-                    ))}
-                  </div>
-
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-6 pt-1">
-                    {([
-                      { key: 'isAllowRateOverride', label: 'Is Allow Rate Override?' },
-                      { key: 'displayStandardHours', label: 'Display Standard Hours?' },
-                      { key: 'displayNotes', label: 'Display Notes?' },
-                    ] as const).map(({ key, label }) => (
-                      <div key={key}>
-                        <div className="text-sm font-medium text-slate-700 mb-2">{label}</div>
-                        <Toggle checked={!!form[key]} onChange={v => updateField(key, v)} />
-                      </div>
-                    ))}
+                  <div>
+                    <label className="block text-sm font-medium text-slate-700">Description</label>
+                    <textarea
+                      rows={3}
+                      placeholder="Short description shown to customers..."
+                      value={form.description}
+                      onChange={e => updateField('description', e.target.value)}
+                      className="mt-2 w-full border rounded px-3 py-2 text-sm outline-none resize-none focus:border-bosch-blue"
+                    />
                   </div>
 
                   <div className="flex justify-end gap-3 pt-2">

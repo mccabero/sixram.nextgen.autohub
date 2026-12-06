@@ -112,16 +112,11 @@ const serviceSelect = {
   Id: true,
   Code: true,
   Name: true,
+  Description: true,
   ServiceGroupId: true,
   ServiceCategoryId: true,
   StandardHours: true,
   StandardRate: true,
-  IsReplacement: true,
-  IsAllowRateOverride: true,
-  IsMechanicRequired: true,
-  DisplayStandardHours: true,
-  DisplayStandardRate: true,
-  DisplayNotes: true,
   CreatedById: true,
   CreatedDateTime: true,
   UpdatedById: true,
@@ -165,13 +160,8 @@ const packageSelect = {
   Id: true,
   Name: true,
   Code: true,
-  NextServiceReminderDays: true,
   IncentiveSA: true,
   IncentiveTech: true,
-  IsHideAmount: true,
-  IsHideService: true,
-  IsHidePartsAndMaterials: true,
-  IsDisplayCode: true,
   Summary: true,
   SubTotal: true,
   VAT12: true,
@@ -400,22 +390,13 @@ export async function createService(
       data: {
         Name: readString(body, "name", "Name") ?? "",
         Code: readString(body, "code", "Code") ?? "",
+        Description: readString(body, "description", "Description") ?? null,
         ServiceGroupId: serviceGroupId,
         ServiceCategoryId: serviceCategoryId,
         StandardRate: canEditPrice
           ? readDecimal(body, "standardRate", "StandardRate") ?? 0
           : 0,
         StandardHours: readDecimal(body, "standardHours", "StandardHours") ?? 0,
-        IsReplacement: readBoolean(body, "isReplacement", "IsReplacement") ?? false,
-        IsAllowRateOverride:
-          readBoolean(body, "isAllowRateOverride", "IsAllowRateOverride") ?? false,
-        IsMechanicRequired:
-          readBoolean(body, "isMechanicRequired", "IsMechanicRequired") ?? false,
-        DisplayStandardHours:
-          readBoolean(body, "displayStandardHours", "DisplayStandardHours") ?? false,
-        DisplayStandardRate:
-          readBoolean(body, "displayStandardRate", "DisplayStandardRate") ?? false,
-        DisplayNotes: readBoolean(body, "displayNotes", "DisplayNotes") ?? false,
         ...createAudit(body, actorUserId),
       },
       select: serviceSelect,
@@ -466,6 +447,7 @@ export async function updateService(
 
   setIfPresent(data, "Name", body, readStringOrEmpty, "name", "Name");
   setIfPresent(data, "Code", body, readStringOrEmpty, "code", "Code");
+  setIfPresent(data, "Description", body, readString, "description", "Description");
   if (canEditPrice) {
     setIfPresent(
       data,
@@ -484,47 +466,6 @@ export async function updateService(
     "standardHours",
     "StandardHours",
   );
-  setIfPresent(
-    data,
-    "IsReplacement",
-    body,
-    readBoolean,
-    "isReplacement",
-    "IsReplacement",
-  );
-  setIfPresent(
-    data,
-    "IsAllowRateOverride",
-    body,
-    readBoolean,
-    "isAllowRateOverride",
-    "IsAllowRateOverride",
-  );
-  setIfPresent(
-    data,
-    "IsMechanicRequired",
-    body,
-    readBoolean,
-    "isMechanicRequired",
-    "IsMechanicRequired",
-  );
-  setIfPresent(
-    data,
-    "DisplayStandardHours",
-    body,
-    readBoolean,
-    "displayStandardHours",
-    "DisplayStandardHours",
-  );
-  setIfPresent(
-    data,
-    "DisplayStandardRate",
-    body,
-    readBoolean,
-    "displayStandardRate",
-    "DisplayStandardRate",
-  );
-  setIfPresent(data, "DisplayNotes", body, readBoolean, "displayNotes", "DisplayNotes");
 
   try {
     await prisma.service.update({ where: { Id: id }, data });
@@ -1639,16 +1580,11 @@ function mapService(row: {
   Id: number;
   Code: string;
   Name: string;
+  Description: string | null;
   ServiceGroupId: number;
   ServiceCategoryId: number;
   StandardHours: unknown;
   StandardRate: unknown;
-  IsReplacement: boolean;
-  IsAllowRateOverride: boolean;
-  IsMechanicRequired: boolean;
-  DisplayStandardHours: boolean;
-  DisplayStandardRate: boolean;
-  DisplayNotes: boolean;
   CreatedById: number;
   CreatedDateTime: Date;
   UpdatedById: number;
@@ -1660,16 +1596,11 @@ function mapService(row: {
     id: row.Id,
     code: row.Code,
     name: row.Name,
+    description: row.Description,
     serviceGroupId: row.ServiceGroupId,
     serviceCategoryId: row.ServiceCategoryId,
     standardHours: numberFromDecimal(row.StandardHours),
     standardRate: numberFromDecimal(row.StandardRate),
-    isReplacement: row.IsReplacement,
-    isAllowRateOverride: row.IsAllowRateOverride,
-    isMechanicRequired: row.IsMechanicRequired,
-    displayStandardHours: row.DisplayStandardHours,
-    displayStandardRate: row.DisplayStandardRate,
-    displayNotes: row.DisplayNotes,
     createdById: row.CreatedById,
     createdDateTime: row.CreatedDateTime,
     updatedById: row.UpdatedById,
@@ -1736,13 +1667,8 @@ function mapPackage(row: {
   Id: number;
   Name: string;
   Code: string;
-  NextServiceReminderDays: number;
   IncentiveSA: unknown;
   IncentiveTech: unknown;
-  IsHideAmount: boolean;
-  IsHideService: boolean;
-  IsHidePartsAndMaterials: boolean;
-  IsDisplayCode: boolean;
   Summary: string | null;
   SubTotal: unknown;
   VAT12: unknown;
@@ -1756,13 +1682,8 @@ function mapPackage(row: {
     id: row.Id,
     name: row.Name,
     code: row.Code,
-    nextServiceReminderDays: row.NextServiceReminderDays,
     incentiveSA: numberFromDecimal(row.IncentiveSA),
     incentiveTech: numberFromDecimal(row.IncentiveTech),
-    isHideAmount: row.IsHideAmount,
-    isHideService: row.IsHideService,
-    isHidePartsAndMaterials: row.IsHidePartsAndMaterials,
-    isDisplayCode: row.IsDisplayCode,
     summary: row.Summary,
     subTotal: numberFromDecimal(row.SubTotal),
     vat12: numberFromDecimal(row.VAT12),
@@ -2032,14 +1953,6 @@ function packageHeaderData(
 
   setIfPresent(data, "Name", body, readStringOrEmpty, "name", "Name");
   setIfPresent(data, "Code", body, readStringOrEmpty, "code", "Code");
-  setIfPresent(
-    data,
-    "NextServiceReminderDays",
-    body,
-    readIntegerOrZero,
-    "nextServiceReminderDays",
-    "NextServiceReminderDays",
-  );
   setIfPresent(data, "IncentiveSA", body, readDecimalOrZero, "incentiveSA", "IncentiveSA");
   setIfPresent(
     data,
@@ -2049,17 +1962,6 @@ function packageHeaderData(
     "incentiveTech",
     "IncentiveTech",
   );
-  setIfPresent(data, "IsHideAmount", body, readBoolean, "isHideAmount", "IsHideAmount");
-  setIfPresent(data, "IsHideService", body, readBoolean, "isHideService", "IsHideService");
-  setIfPresent(
-    data,
-    "IsHidePartsAndMaterials",
-    body,
-    readBoolean,
-    "isHidePartsAndMaterials",
-    "IsHidePartsAndMaterials",
-  );
-  setIfPresent(data, "IsDisplayCode", body, readBoolean, "isDisplayCode", "IsDisplayCode");
   setIfPresent(data, "Summary", body, readString, "summary", "Summary");
   setIfPresent(data, "SubTotal", body, readDecimalOrZero, "subTotal", "SubTotal");
   setIfPresent(data, "VAT12", body, readDecimalOrZero, "vat12", "VAT12");
@@ -2068,17 +1970,8 @@ function packageHeaderData(
   if (isCreate) {
     if (!hasField(body, "name", "Name")) data.Name = "";
     if (!hasField(body, "code", "Code")) data.Code = "";
-    if (!hasField(body, "nextServiceReminderDays", "NextServiceReminderDays")) {
-      data.NextServiceReminderDays = 0;
-    }
     if (!hasField(body, "incentiveSA", "IncentiveSA")) data.IncentiveSA = 0;
     if (!hasField(body, "incentiveTech", "IncentiveTech")) data.IncentiveTech = 0;
-    if (!hasField(body, "isHideAmount", "IsHideAmount")) data.IsHideAmount = false;
-    if (!hasField(body, "isHideService", "IsHideService")) data.IsHideService = false;
-    if (!hasField(body, "isHidePartsAndMaterials", "IsHidePartsAndMaterials")) {
-      data.IsHidePartsAndMaterials = false;
-    }
-    if (!hasField(body, "isDisplayCode", "IsDisplayCode")) data.IsDisplayCode = false;
     if (!hasField(body, "summary", "Summary")) data.Summary = "";
     if (!hasField(body, "subTotal", "SubTotal")) data.SubTotal = 0;
     if (!hasField(body, "vat12", "VAT12")) data.VAT12 = 0;

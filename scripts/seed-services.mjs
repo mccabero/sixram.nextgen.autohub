@@ -43,126 +43,78 @@ if (!DATABASE_URL) {
 // ---------------------------------------------------------------------------
 
 const SERVICE_GROUPS = [
-  { name: "Detailing",   description: "Exterior and interior detailing services" },
-  { name: "Protection",  description: "Vehicle protection services including coating, tint, and PPF" },
-  { name: "Car Wash",    description: "Car wash, waxing, and interior care services" },
+  { name: "Car Wash", description: "Car wash, waxing, and interior care services" },
 ];
 
 const SERVICE_CATEGORIES = [
-  { name: "Exterior Detailing",      description: "Exterior cleaning and detailing services" },
-  { name: "Interior Detailing",      description: "Interior cleaning and detailing services" },
-  { name: "Specialty Services",      description: "Specialty detailing add-ons" },
-  { name: "Undercoating",            description: "Underbody rust and noise protection" },
-  { name: "Ceramic Coating",         description: "Long-term paint protection ceramic coatings" },
-  { name: "Window Tint",             description: "Nano ceramic window tinting" },
-  { name: "Paint Protection Film",   description: "PPF clear bra film installation" },
-  { name: "Car Wash",                description: "Vehicle washing services" },
-  { name: "Waxing",                  description: "Hand and machine waxing services" },
-  { name: "Interior Care",           description: "Interior care and air system services" },
+  { name: "Car Wash",      description: "Vehicle washing services" },
+  { name: "Waxing",        description: "Hand and machine waxing services" },
+  { name: "Interior Care", description: "Interior care and air system services" },
 ];
 
 // group + category are matched by name to look up their IDs
 const SERVICES = [
-  // ── EXTERIOR DETAILING ──────────────────────────────────────────────────
-  { name: "Premium Exterior Detailing - Small",  code: "PED-SM",  group: "Detailing", category: "Exterior Detailing", rate: 4500 },
-  { name: "Premium Exterior Detailing - Medium", code: "PED-MD",  group: "Detailing", category: "Exterior Detailing", rate: 5000 },
-  { name: "Premium Exterior Detailing - Large",  code: "PED-LG",  group: "Detailing", category: "Exterior Detailing", rate: 5500 },
-
-  // ── INTERIOR DETAILING ──────────────────────────────────────────────────
-  { name: "Quick Interior Detailing - Small",    code: "QID-SM",  group: "Detailing", category: "Interior Detailing", rate: 4500 },
-  { name: "Quick Interior Detailing - Medium",   code: "QID-MD",  group: "Detailing", category: "Interior Detailing", rate: 5500 },
-  { name: "Quick Interior Detailing - Large",    code: "QID-LG",  group: "Detailing", category: "Interior Detailing", rate: 6500 },
-
-  { name: "Basic Interior Detailing - Small",    code: "BID-SM",  group: "Detailing", category: "Interior Detailing", rate: 7500 },
-  { name: "Basic Interior Detailing - Medium",   code: "BID-MD",  group: "Detailing", category: "Interior Detailing", rate: 8500 },
-  { name: "Basic Interior Detailing - Large",    code: "BID-LG",  group: "Detailing", category: "Interior Detailing", rate: 9500 },
-
-  { name: "Elite Interior Detailing - Small",    code: "EID-SM",  group: "Detailing", category: "Interior Detailing", rate: 11500 },
-  { name: "Elite Interior Detailing - Medium",   code: "EID-MD",  group: "Detailing", category: "Interior Detailing", rate: 12500 },
-  { name: "Elite Interior Detailing - Large",    code: "EID-LG",  group: "Detailing", category: "Interior Detailing", rate: 13500 },
-
-  // ── SPECIALTY SERVICES ──────────────────────────────────────────────────
-  { name: "Headlight Restoration - Each",        code: "HLR-EA",  group: "Detailing", category: "Specialty Services", rate: 1500 },
-  { name: "Headlight Restoration - Pair",        code: "HLR-PR",  group: "Detailing", category: "Specialty Services", rate: 2000 },
-  { name: "Acid Rain Removal",                   code: "ARR",     group: "Detailing", category: "Specialty Services", rate: 2500 },
-  { name: "Glass Detailing",                     code: "GDT",     group: "Detailing", category: "Specialty Services", rate: 3500 },
-
-  // ── UNDERCOATING ────────────────────────────────────────────────────────
-  { name: "Wurth Undercoating - Small",          code: "WUC-SM",  group: "Protection", category: "Undercoating", rate: 14500 },
-  { name: "Wurth Undercoating - Medium",         code: "WUC-MD",  group: "Protection", category: "Undercoating", rate: 15500 },
-  { name: "Wurth Undercoating - Large",          code: "WUC-LG",  group: "Protection", category: "Undercoating", rate: 16500 },
-  { name: "Wurth Undercoating - XL",             code: "WUC-XL",  group: "Protection", category: "Undercoating", rate: 17500 },
-
-  // ── CERAMIC COATING ─────────────────────────────────────────────────────
-  { name: "Arapex Graphene Ceramic Coating - Small",  code: "ACC-SM",  group: "Protection", category: "Ceramic Coating", rate: 22500 },
-  { name: "Arapex Graphene Ceramic Coating - Medium", code: "ACC-MD",  group: "Protection", category: "Ceramic Coating", rate: 25500 },
-  { name: "Arapex Graphene Ceramic Coating - Large",  code: "ACC-LG",  group: "Protection", category: "Ceramic Coating", rate: 28500 },
-  { name: "Arapex Graphene Ceramic Coating - XL",     code: "ACC-XL",  group: "Protection", category: "Ceramic Coating", rate: 30500 },
-
-  // ── WINDOW TINT ─────────────────────────────────────────────────────────
-  { name: "Arapex Nano Ceramic Tint - Small",    code: "ANT-SM",  group: "Protection", category: "Window Tint", rate: 13800 },
-  { name: "Arapex Nano Ceramic Tint - Medium",   code: "ANT-MD",  group: "Protection", category: "Window Tint", rate: 15800 },
-  { name: "Arapex Nano Ceramic Tint - Large",    code: "ANT-LG",  group: "Protection", category: "Window Tint", rate: 17800 },
-  { name: "Arapex Nano Ceramic Tint - XL",       code: "ANT-XL",  group: "Protection", category: "Window Tint", rate: 19800 },
-
-  // ── PAINT PROTECTION FILM ───────────────────────────────────────────────
-  { name: "Arapex PPF 8.5 mil - Small",          code: "PPF-SM",  group: "Protection", category: "Paint Protection Film", rate: 125000 },
-  { name: "Arapex PPF 8.5 mil - Medium",         code: "PPF-MD",  group: "Protection", category: "Paint Protection Film", rate: 135000 },
-  { name: "Arapex PPF 8.5 mil - Large",          code: "PPF-LG",  group: "Protection", category: "Paint Protection Film", rate: 145000 },
-  { name: "Arapex PPF 8.5 mil - XL",             code: "PPF-XL",  group: "Protection", category: "Paint Protection Film", rate: 155000 },
-  { name: "Arapex PPF 8.5 mil - XXL",            code: "PPF-XXL", group: "Protection", category: "Paint Protection Film", rate: 165000 },
-
-  // ── CAR WASH — Express Wash ──────────────────────────────────────────────
-  { name: "Express Wash - Small",   code: "EXW-SM",  group: "Car Wash", category: "Car Wash", rate: 150 },
-  { name: "Express Wash - Medium",  code: "EXW-MD",  group: "Car Wash", category: "Car Wash", rate: 170 },
-  { name: "Express Wash - Large",   code: "EXW-LG",  group: "Car Wash", category: "Car Wash", rate: 200 },
-  { name: "Express Wash - XL",      code: "EXW-XL",  group: "Car Wash", category: "Car Wash", rate: 220 },
-  { name: "Express Wash - XXL",     code: "EXW-XXL", group: "Car Wash", category: "Car Wash", rate: 250 },
+  // ── Express Wash ─────────────────────────────────────────────────────────
+  { name: "Express Wash - Small",   code: "EXW-SM",  group: "Car Wash", category: "Car Wash", rate: 150,  description: "Quick daily maintenance wash with exterior cleaning and interior vacuuming to keep your vehicle clean, fresh, and presentable." },
+  { name: "Express Wash - Medium",  code: "EXW-MD",  group: "Car Wash", category: "Car Wash", rate: 170,  description: "Quick daily maintenance wash with exterior cleaning and interior vacuuming to keep your vehicle clean, fresh, and presentable." },
+  { name: "Express Wash - Large",   code: "EXW-LG",  group: "Car Wash", category: "Car Wash", rate: 200,  description: "Quick daily maintenance wash with exterior cleaning and interior vacuuming to keep your vehicle clean, fresh, and presentable." },
+  { name: "Express Wash - XL",      code: "EXW-XL",  group: "Car Wash", category: "Car Wash", rate: 220,  description: "Quick daily maintenance wash with exterior cleaning and interior vacuuming to keep your vehicle clean, fresh, and presentable." },
+  { name: "Express Wash - XXL",     code: "EXW-XXL", group: "Car Wash", category: "Car Wash", rate: 250,  description: "Quick daily maintenance wash with exterior cleaning and interior vacuuming to keep your vehicle clean, fresh, and presentable." },
 
   // ── CAR WASH — Signature Wash ────────────────────────────────────────────
-  { name: "Signature Wash - Small",  code: "SGW-SM",  group: "Car Wash", category: "Car Wash", rate: 220 },
-  { name: "Signature Wash - Medium", code: "SGW-MD",  group: "Car Wash", category: "Car Wash", rate: 260 },
-  { name: "Signature Wash - Large",  code: "SGW-LG",  group: "Car Wash", category: "Car Wash", rate: 280 },
-  { name: "Signature Wash - XL",     code: "SGW-XL",  group: "Car Wash", category: "Car Wash", rate: 320 },
-  { name: "Signature Wash - XXL",    code: "SGW-XXL", group: "Car Wash", category: "Car Wash", rate: 350 },
+  { name: "Signature Wash - Small",  code: "SGW-SM",  group: "Car Wash", category: "Car Wash", rate: 220, description: "Premium wash with thorough exterior cleaning, interior vacuuming, tire and plastic trim dressing, and finishing spray wax for enhanced gloss and shine." },
+  { name: "Signature Wash - Medium", code: "SGW-MD",  group: "Car Wash", category: "Car Wash", rate: 260, description: "Premium wash with thorough exterior cleaning, interior vacuuming, tire and plastic trim dressing, and finishing spray wax for enhanced gloss and shine." },
+  { name: "Signature Wash - Large",  code: "SGW-LG",  group: "Car Wash", category: "Car Wash", rate: 280, description: "Premium wash with thorough exterior cleaning, interior vacuuming, tire and plastic trim dressing, and finishing spray wax for enhanced gloss and shine." },
+  { name: "Signature Wash - XL",     code: "SGW-XL",  group: "Car Wash", category: "Car Wash", rate: 320, description: "Premium wash with thorough exterior cleaning, interior vacuuming, tire and plastic trim dressing, and finishing spray wax for enhanced gloss and shine." },
+  { name: "Signature Wash - XXL",    code: "SGW-XXL", group: "Car Wash", category: "Car Wash", rate: 350, description: "Premium wash with thorough exterior cleaning, interior vacuuming, tire and plastic trim dressing, and finishing spray wax for enhanced gloss and shine." },
 
   // ── CAR WASH — Under Wash ────────────────────────────────────────────────
-  { name: "Under Wash - Small",   code: "UDW-SM",  group: "Car Wash", category: "Car Wash", rate: 750 },
-  { name: "Under Wash - Medium",  code: "UDW-MD",  group: "Car Wash", category: "Car Wash", rate: 800 },
-  { name: "Under Wash - Large",   code: "UDW-LG",  group: "Car Wash", category: "Car Wash", rate: 850 },
-  { name: "Under Wash - XL",      code: "UDW-XL",  group: "Car Wash", category: "Car Wash", rate: 900 },
-  { name: "Under Wash - XXL",     code: "UDW-XXL", group: "Car Wash", category: "Car Wash", rate: 950 },
+  { name: "Under Wash - Small",   code: "UDW-SM",  group: "Car Wash", category: "Car Wash", rate: 750,  description: "High-pressure wash to remove dirt, mud, and road grime underneath." },
+  { name: "Under Wash - Medium",  code: "UDW-MD",  group: "Car Wash", category: "Car Wash", rate: 800,  description: "High-pressure wash to remove dirt, mud, and road grime underneath." },
+  { name: "Under Wash - Large",   code: "UDW-LG",  group: "Car Wash", category: "Car Wash", rate: 850,  description: "High-pressure wash to remove dirt, mud, and road grime underneath." },
+  { name: "Under Wash - XL",      code: "UDW-XL",  group: "Car Wash", category: "Car Wash", rate: 900,  description: "High-pressure wash to remove dirt, mud, and road grime underneath." },
+  { name: "Under Wash - XXL",     code: "UDW-XXL", group: "Car Wash", category: "Car Wash", rate: 950,  description: "High-pressure wash to remove dirt, mud, and road grime underneath." },
 
   // ── CAR WASH — Engine Wash ───────────────────────────────────────────────
-  { name: "Engine Wash - Small",   code: "ENW-SM",  group: "Car Wash", category: "Car Wash", rate: 300 },
-  { name: "Engine Wash - Medium",  code: "ENW-MD",  group: "Car Wash", category: "Car Wash", rate: 350 },
-  { name: "Engine Wash - Large",   code: "ENW-LG",  group: "Car Wash", category: "Car Wash", rate: 400 },
-  { name: "Engine Wash - XL",      code: "ENW-XL",  group: "Car Wash", category: "Car Wash", rate: 450 },
-  { name: "Engine Wash - XXL",     code: "ENW-XXL", group: "Car Wash", category: "Car Wash", rate: 500 },
+  { name: "Engine Wash - Small",   code: "ENW-SM",  group: "Car Wash", category: "Car Wash", rate: 300,  description: "Safe degreasing and cleaning of the engine bay." },
+  { name: "Engine Wash - Medium",  code: "ENW-MD",  group: "Car Wash", category: "Car Wash", rate: 350,  description: "Safe degreasing and cleaning of the engine bay." },
+  { name: "Engine Wash - Large",   code: "ENW-LG",  group: "Car Wash", category: "Car Wash", rate: 400,  description: "Safe degreasing and cleaning of the engine bay." },
+  { name: "Engine Wash - XL",      code: "ENW-XL",  group: "Car Wash", category: "Car Wash", rate: 450,  description: "Safe degreasing and cleaning of the engine bay." },
+  { name: "Engine Wash - XXL",     code: "ENW-XXL", group: "Car Wash", category: "Car Wash", rate: 500,  description: "Safe degreasing and cleaning of the engine bay." },
 
   // ── INTERIOR CARE — Air Cabin Reset (flat rate all sizes) ────────────────
-  { name: "Air Cabin Reset - Small",   code: "ACR-SM",  group: "Car Wash", category: "Interior Care", rate: 300 },
-  { name: "Air Cabin Reset - Medium",  code: "ACR-MD",  group: "Car Wash", category: "Interior Care", rate: 300 },
-  { name: "Air Cabin Reset - Large",   code: "ACR-LG",  group: "Car Wash", category: "Interior Care", rate: 300 },
-  { name: "Air Cabin Reset - XL",      code: "ACR-XL",  group: "Car Wash", category: "Interior Care", rate: 300 },
-  { name: "Air Cabin Reset - XXL",     code: "ACR-XXL", group: "Car Wash", category: "Interior Care", rate: 300 },
+  { name: "Air Cabin Reset - Small",   code: "ACR-SM",  group: "Car Wash", category: "Interior Care", rate: 300, description: "AC sanitizing treatment that helps reduce unwanted odors and microbial contamination for a fresher cabin environment." },
+  { name: "Air Cabin Reset - Medium",  code: "ACR-MD",  group: "Car Wash", category: "Interior Care", rate: 300, description: "AC sanitizing treatment that helps reduce unwanted odors and microbial contamination for a fresher cabin environment." },
+  { name: "Air Cabin Reset - Large",   code: "ACR-LG",  group: "Car Wash", category: "Interior Care", rate: 300, description: "AC sanitizing treatment that helps reduce unwanted odors and microbial contamination for a fresher cabin environment." },
+  { name: "Air Cabin Reset - XL",      code: "ACR-XL",  group: "Car Wash", category: "Interior Care", rate: 300, description: "AC sanitizing treatment that helps reduce unwanted odors and microbial contamination for a fresher cabin environment." },
+  { name: "Air Cabin Reset - XXL",     code: "ACR-XXL", group: "Car Wash", category: "Interior Care", rate: 300, description: "AC sanitizing treatment that helps reduce unwanted odors and microbial contamination for a fresher cabin environment." },
 
   // ── WAXING — Hand Wax ───────────────────────────────────────────────────
-  { name: "Hand Wax - Small",   code: "HWX-SM",  group: "Car Wash", category: "Waxing", rate: 350 },
-  { name: "Hand Wax - Medium",  code: "HWX-MD",  group: "Car Wash", category: "Waxing", rate: 400 },
-  { name: "Hand Wax - Large",   code: "HWX-LG",  group: "Car Wash", category: "Waxing", rate: 450 },
-  { name: "Hand Wax - XL",      code: "HWX-XL",  group: "Car Wash", category: "Waxing", rate: 500 },
-  { name: "Hand Wax - XXL",     code: "HWX-XXL", group: "Car Wash", category: "Waxing", rate: 550 },
+  { name: "Hand Wax - Small",   code: "HWX-SM",  group: "Car Wash", category: "Waxing", rate: 350,  description: "Hand-applied wax for protection and natural shine." },
+  { name: "Hand Wax - Medium",  code: "HWX-MD",  group: "Car Wash", category: "Waxing", rate: 400,  description: "Hand-applied wax for protection and natural shine." },
+  { name: "Hand Wax - Large",   code: "HWX-LG",  group: "Car Wash", category: "Waxing", rate: 450,  description: "Hand-applied wax for protection and natural shine." },
+  { name: "Hand Wax - XL",      code: "HWX-XL",  group: "Car Wash", category: "Waxing", rate: 500,  description: "Hand-applied wax for protection and natural shine." },
+  { name: "Hand Wax - XXL",     code: "HWX-XXL", group: "Car Wash", category: "Waxing", rate: 550,  description: "Hand-applied wax for protection and natural shine." },
 
   // ── WAXING — Machine Wax ────────────────────────────────────────────────
-  { name: "Machine Wax - Small",   code: "MWX-SM",  group: "Car Wash", category: "Waxing", rate: 600 },
-  { name: "Machine Wax - Medium",  code: "MWX-MD",  group: "Car Wash", category: "Waxing", rate: 650 },
-  { name: "Machine Wax - Large",   code: "MWX-LG",  group: "Car Wash", category: "Waxing", rate: 700 },
-  { name: "Machine Wax - XL",      code: "MWX-XL",  group: "Car Wash", category: "Waxing", rate: 750 },
-  { name: "Machine Wax - XXL",     code: "MWX-XXL", group: "Car Wash", category: "Waxing", rate: 800 },
+  { name: "Machine Wax - Small",   code: "MWX-SM",  group: "Car Wash", category: "Waxing", rate: 600,  description: "Machine-applied wax and deeper gloss, durability and long-lasting protection." },
+  { name: "Machine Wax - Medium",  code: "MWX-MD",  group: "Car Wash", category: "Waxing", rate: 650,  description: "Machine-applied wax and deeper gloss, durability and long-lasting protection." },
+  { name: "Machine Wax - Large",   code: "MWX-LG",  group: "Car Wash", category: "Waxing", rate: 700,  description: "Machine-applied wax and deeper gloss, durability and long-lasting protection." },
+  { name: "Machine Wax - XL",      code: "MWX-XL",  group: "Car Wash", category: "Waxing", rate: 750,  description: "Machine-applied wax and deeper gloss, durability and long-lasting protection." },
+  { name: "Machine Wax - XXL",     code: "MWX-XXL", group: "Car Wash", category: "Waxing", rate: 800,  description: "Machine-applied wax and deeper gloss, durability and long-lasting protection." },
+
+  // ── CAR WASH — Express Wash (Motorcycle) ───────────────────────────────────
+  { name: "Express Wash - Moto S", code: "EXW-MO-S", group: "Car Wash", category: "Car Wash", rate: 150, description: "Quick daily maintenance wash with exterior cleaning and interior vacuuming to keep your vehicle clean, fresh, and presentable." },
+  { name: "Express Wash - Moto L", code: "EXW-MO-L", group: "Car Wash", category: "Car Wash", rate: 180, description: "Quick daily maintenance wash with exterior cleaning and interior vacuuming to keep your vehicle clean, fresh, and presentable." },
+
+  // ── WAXING — Hand Wax (Motorcycle) ─────────────────────────────────────────
+  { name: "Hand Wax - Moto", code: "HWX-MO", group: "Car Wash", category: "Waxing", rate: 250, description: "Hand-applied wax for protection and natural shine." },
+
+  // ── WAXING — Machine Wax (Motorcycle) ──────────────────────────────────────
+  { name: "Machine Wax - Moto", code: "MWX-MO", group: "Car Wash", category: "Waxing", rate: 300, description: "Machine-applied wax and deeper gloss, durability and long-lasting protection." },
 
   // ── COMPLIMENTARY — Asphalt/Tree Sap/Bird Droppings Removal (₱0 add-on) ─
-  { name: "Asphalt, Tree Sap & Bird Droppings Removal", code: "ATBR", group: "Car Wash", category: "Car Wash", rate: 0 },
+  { name: "Asphalt, Tree Sap & Bird Droppings Removal", code: "ATBR", group: "Car Wash", category: "Car Wash", rate: 0, description: "Complimentary removal of asphalt, tree sap, and bird droppings." },
 ];
 
 // ---------------------------------------------------------------------------
@@ -197,20 +149,27 @@ async function upsertServiceCategory(client, name, description, now) {
   return { id: res.rows[0].Id, created: true };
 }
 
-async function upsertService(client, name, code, groupId, categoryId, rate, now) {
+async function upsertService(client, name, code, groupId, categoryId, rate, description, now) {
   const existing = await client.query(
     `SELECT "Id" FROM "Services" WHERE LOWER("Name") = LOWER($1) LIMIT 1`,
     [name]
   );
-  if (existing.rows.length > 0) return 'skipped';
+  if (existing.rows.length > 0) {
+    if (description !== undefined) {
+      await client.query(
+        `UPDATE "Services" SET "Description" = $1, "UpdatedDateTime" = $2 WHERE "Id" = $3`,
+        [description ?? null, now, existing.rows[0].Id]
+      );
+      return 'updated';
+    }
+    return 'skipped';
+  }
   await client.query(
     `INSERT INTO "Services"
-       ("Name","Code","ServiceGroupId","ServiceCategoryId","StandardRate","StandardHours",
-        "IsReplacement","IsAllowRateOverride","IsMechanicRequired",
-        "DisplayStandardHours","DisplayStandardRate","DisplayNotes",
+       ("Name","Code","Description","ServiceGroupId","ServiceCategoryId","StandardRate","StandardHours",
         "CreatedById","CreatedDateTime","UpdatedById","UpdatedDateTime")
-     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)`,
-    [name, code, groupId, categoryId, rate, 0, false, true, false, false, true, false, 1, now, 1, now]
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+    [name, code, description ?? null, groupId, categoryId, rate, 0, 1, now, 1, now]
   );
   return 'created';
 }
@@ -246,7 +205,7 @@ async function main() {
 
     // 3. Services
     console.log("\n[3/3] Creating services...");
-    let created = 0, skipped = 0;
+    let created = 0, updated = 0, skipped = 0;
     for (const svc of SERVICES) {
       const groupId    = groupMap[svc.group];
       const categoryId = categoryMap[svc.category];
@@ -254,10 +213,13 @@ async function main() {
         console.warn(`  WARN: Missing group/category for '${svc.name}' — skipping`);
         continue;
       }
-      const result = await upsertService(client, svc.name, svc.code, groupId, categoryId, svc.rate, now);
+      const result = await upsertService(client, svc.name, svc.code, groupId, categoryId, svc.rate, svc.description, now);
       if (result === 'created') {
         console.log(`  + [${svc.code}] ${svc.name} — ₱${svc.rate.toLocaleString()}`);
         created++;
+      } else if (result === 'updated') {
+        console.log(`  ~ [${svc.code}] ${svc.name} — description updated`);
+        updated++;
       } else {
         skipped++;
       }
@@ -266,7 +228,7 @@ async function main() {
     console.log("\nDone!\n");
     console.log("  Service Groups     —", SERVICE_GROUPS.length, "processed");
     console.log("  Service Categories —", SERVICE_CATEGORIES.length, "processed");
-    console.log("  Services           — created:", created, "| skipped:", skipped);
+    console.log("  Services           — created:", created, "| updated:", updated, "| skipped:", skipped);
     console.log("");
   } finally {
     await client.end();

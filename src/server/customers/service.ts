@@ -150,7 +150,7 @@ export async function getCustomerByEmail(email: string) {
 
 export async function createCustomer(body: JsonRecord, actorUserId: number) {
   try {
-    const row = await prisma.customer.create({
+    const created = await prisma.customer.create({
       data: {
         IsChangan: readBoolean(body, "isChangan", "IsChangan") ?? false,
         FirstName: readString(body, "firstName", "FirstName", "name") ?? "",
@@ -158,7 +158,6 @@ export async function createCustomer(body: JsonRecord, actorUserId: number) {
         LastName: readString(body, "lastName", "LastName", "name") ?? "",
         Gender: readInteger(body, "gender", "Gender") ?? 0,
         Birthday: readDate(body, "birthday", "Birthday"),
-        CustomerCode: readString(body, "customerCode", "CustomerCode"),
         MobileNumber:
           readString(body, "mobileNumber", "MobileNumber", "mobile", "phone") ??
           "",
@@ -186,6 +185,12 @@ export async function createCustomer(body: JsonRecord, actorUserId: number) {
           ) ?? false,
         ...createAudit(body, actorUserId),
       },
+      select: { Id: true },
+    });
+
+    const row = await prisma.customer.update({
+      where: { Id: created.Id },
+      data: { CustomerCode: `CUST-${String(created.Id).padStart(3, "0")}` },
       select: customerSelect,
     });
 

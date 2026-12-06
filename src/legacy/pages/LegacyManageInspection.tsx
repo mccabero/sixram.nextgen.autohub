@@ -292,6 +292,30 @@ export default function ManageInspection() {
   })
 
   const [technicians, setTechnicians] = useState<TechnicianRow[]>([{ name: '', search: '', suggestions: [], showDrop: false }])
+  const [carWashers, setCarWashers] = useState<TechnicianRow[]>([{ name: '', search: '', suggestions: [], showDrop: false }])
+
+  // Pre-populate from query params when navigating from another page (e.g. Add Inspection from availment)
+  useEffect(() => {
+    if (!isAdd) return
+    const vehicleId = searchParams.get('vehicleId')
+    const vehicle = searchParams.get('vehicle')
+    const customerId = searchParams.get('customerId')
+    const customer = searchParams.get('customer')
+    const serviceGroupId = searchParams.get('serviceGroupId')
+    const serviceGroup = searchParams.get('serviceGroup')
+    const odometer = searchParams.get('odometer')
+    if (!vehicleId && !customerId) return
+    setForm(f => ({
+      ...f,
+      ...(vehicleId ? { vehicleId } : {}),
+      ...(vehicle ? { vehicle } : {}),
+      ...(customerId ? { customerId } : {}),
+      ...(customer ? { customer } : {}),
+      ...(serviceGroupId ? { serviceGroupId } : {}),
+      ...(serviceGroup ? { serviceGroup } : {}),
+      ...(odometer ? { odometer } : {}),
+    }))
+  }, [isAdd]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const [customersList, setCustomersList] = useState<Array<{ id: string; name: string }>>([])
   const [vehiclesList, setVehiclesList] = useState<Array<{ id: string | number; label: string }>>([])
@@ -471,9 +495,16 @@ export default function ManageInspection() {
   const techUserList = useMemo(() => {
     return (userList || []).filter(u => userMatchesKeywords(u, ['DETAILER']))
   }, [userList])
+  const carWasherUserList = useMemo(() => {
+    return (userList || []).filter(u => userMatchesKeywords(u, ['DETAILER', 'CAR_WASHER', 'CARWASHER', 'CAR WASHER']))
+  }, [userList])
   const advisorUserList = useMemo(() => {
     return (userList || []).filter(u => userMatchesKeywords(u, ['MARKETER']))
   }, [userList])
+  const isCarWasherGroup = useMemo(() => {
+    const name = (serviceGroupList.find(g => String(g.id) === String(form.serviceGroupId))?.name ?? form.serviceGroup ?? '').trim().toLowerCase()
+    return name.includes('car washer') || name.includes('carwasher') || name === 'car wash'
+  }, [serviceGroupList, form.serviceGroupId, form.serviceGroup])
   // supervisor user for quality check: first active user with supervisor role
   const supervisorUser = useMemo(() => {
     const supervisor = (userList || []).find(u => userMatchesKeywords(u, ['SUPER', 'SUPERVISOR']))
@@ -666,16 +697,22 @@ export default function ManageInspection() {
           parsedDetails?.technicians ?? parsedDetails?.Technicians ??
           data.technicians ?? data.Technicians
         if (Array.isArray(techsRaw) && techsRaw.length) {
-          setTechnicians(techsRaw.map((t: any): TechnicianRow => {
-            if (typeof t === 'string') return { name: t }
+          const detailerRows: TechnicianRow[] = []
+          const carWasherRows: TechnicianRow[] = []
+          techsRaw.forEach((t: any) => {
+            if (typeof t === 'string') { detailerRows.push({ name: t }); return }
             const user = t.technicianUser ?? t.TechnicianUser ?? null
             const id = t.technicianUserId ?? t.TechnicianUserId ?? t.userId ?? t.UserId ?? t.id ?? t.Id ?? user?.id ?? user?.Id
             const userName = user
               ? [user.firstName ?? user.FirstName ?? '', user.lastName ?? user.LastName ?? ''].filter(Boolean).join(' ').trim()
               : ''
             const name = userName || String(t.name ?? t.Name ?? t.userName ?? t.UserName ?? '')
-            return { id, name }
-          }))
+            const role = String(t.role ?? t.Role ?? 'DETAILER').toUpperCase()
+            if (role === 'CAR_WASHER') carWasherRows.push({ id, name })
+            else detailerRows.push({ id, name })
+          })
+          if (detailerRows.length) setTechnicians(detailerRows)
+          if (carWasherRows.length) setCarWashers(carWasherRows)
         }
 
         // RAG items
@@ -791,6 +828,43 @@ export default function ManageInspection() {
     setTechnicians(prev => {
       const duplicate = prev.some((v, i) => i !== idx && String(v.id) === String(u.id))
       if (duplicate) { showToast('Detailer already selected', 'error'); return prev }
+      const display = `${(u.firstName ?? u.name ?? '').trim()}${u.lastName ? ' ' + u.lastName : ''}`.trim()
+      return prev.map((r, i) => i === idx ? { ...r, id: u.id, name: display, search: display, suggestions: [], showDrop: false } : r)
+    })
+  }, [showToast])
+
+  const addCarWasher = useCallback(() => {
+    setErrors(prev => ({ ...prev, technicians: '' }))
+    setCarWashers(t => {
+      if (t.length >= MAX_TECHNICIANS) return t
+      return [...t, { name: '', fullRow: true }]
+    })
+  }, [])
+
+  const removeCarWasher = useCallback((idx: number) => {
+    setErrors(prev => ({ ...prev, technicians: '' }))
+    setCarWashers(t => t.filter((_, i) => i !== idx))
+  }, [])
+
+  const searchCarWasher = useCallback((idx: number, q: string) => {
+    setErrors(prev => ({ ...prev, technicians: '' }))
+    const ql = String(q ?? '').trim()
+    setCarWashers(prev => {
+      const selectedIds = new Set(prev.filter((_, i) => i !== idx && prev[i].id).map(x => String(x.id)))
+      const pool = (carWasherUserList || []).filter(u => !selectedIds.has(String(u.id)))
+      const suggestions = (ql ? pool.filter(u => {
+        const full = ((u.firstName ?? u.name ?? '') + ' ' + (u.lastName ?? '')).trim().toLowerCase()
+        return full.includes(ql.toLowerCase()) || (String(u.name || '').toLowerCase().includes(ql.toLowerCase()))
+      }) : pool).slice(0, 10).map(u => ({ ...u, position: u.position ?? '' }))
+      return prev.map((r, i) => i === idx ? { ...r, search: q, suggestions, showDrop: true } : r)
+    })
+  }, [carWasherUserList])
+
+  const selectCarWasher = useCallback((idx: number, u: any) => {
+    setErrors(prev => ({ ...prev, technicians: '' }))
+    setCarWashers(prev => {
+      const duplicate = prev.some((v, i) => i !== idx && String(v.id) === String(u.id))
+      if (duplicate) { showToast('Car washer already selected', 'error'); return prev }
       const display = `${(u.firstName ?? u.name ?? '').trim()}${u.lastName ? ' ' + u.lastName : ''}`.trim()
       return prev.map((r, i) => i === idx ? { ...r, id: u.id, name: display, search: display, suggestions: [], showDrop: false } : r)
     })
@@ -930,7 +1004,7 @@ export default function ManageInspection() {
         packages: [],
         services: [],
         products: [],
-        technicians: technicians
+        technicians: (isCarWasherGroup ? carWashers : technicians)
           .filter(t => t.id)
           .map(t => ({ technicianUserId: Number(t.id) })),
       }
@@ -950,8 +1024,9 @@ export default function ManageInspection() {
         vehicleFindings: form.concern,
         inspectionDetails: buildInspectionDetailsPayload(),
         remarks: form.summaryRemarks,
-        technicians: technicians.map(t => t.name).filter(Boolean),
-        technicianUserIds: technicians.map(t => t.id).filter(Boolean),
+        technicians: (isCarWasherGroup ? carWashers : technicians).map(t => t.name).filter(Boolean),
+        detailerUserIds: isCarWasherGroup ? [] : technicians.map(t => t.id).filter(Boolean),
+        carWasherUserIds: isCarWasherGroup ? carWashers.map(t => t.id).filter(Boolean) : [],
         groups,
         jobStatusId: convertedStatus?.id ? Number(convertedStatus.id) : undefined,
         status: 'CONVERTED',
@@ -1015,8 +1090,14 @@ export default function ManageInspection() {
     if (!form.summaryRemarks || !String(form.summaryRemarks).trim()) {
       nextErrors.summaryRemarks = 'Summary is required'
     }
-    if (!technicians.some(t => (t.id && String(t.id).trim()) || String(t.name ?? '').trim())) {
-      nextErrors.technicians = 'At least one detailer is required'
+    if (isCarWasherGroup) {
+      if (!carWashers.some(t => (t.id && String(t.id).trim()) || String(t.name ?? '').trim())) {
+        nextErrors.technicians = 'At least one car washer is required'
+      }
+    } else {
+      if (!technicians.some(t => (t.id && String(t.id).trim()) || String(t.name ?? '').trim())) {
+        nextErrors.technicians = 'At least one detailer is required'
+      }
     }
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) {
@@ -1052,8 +1133,9 @@ export default function ManageInspection() {
         vehicleFindings: form.concern,
         inspectionDetails: buildInspectionDetailsPayload(),
         remarks: form.summaryRemarks,
-        technicians: technicians.map(t => t.name).filter(Boolean),
-        technicianUserIds: technicians.map(t => t.id).filter(Boolean),
+        technicians: (isCarWasherGroup ? carWashers : technicians).map(t => t.name).filter(Boolean),
+        detailerUserIds: isCarWasherGroup ? [] : technicians.map(t => t.id).filter(Boolean),
+        carWasherUserIds: isCarWasherGroup ? carWashers.map(t => t.id).filter(Boolean) : [],
         groups
       }
       if (isAdd) {
@@ -1362,63 +1444,128 @@ export default function ManageInspection() {
           </div>
         </div>
 
-        {/* Technicians */}
-        <div className="bg-white rounded shadow-sm">
+        {/* Service Personnel — only visible once a service group is selected */}
+        {form.serviceGroupId && <div className="bg-white rounded shadow-sm">
           <div className={`rounded border overflow-visible ${errors.technicians ? 'border-rose-500' : ''}`}>
             <div className="bg-gray-100 px-4 py-2 flex items-center justify-between">
-              <div className="text-sm font-medium text-slate-700">Detailer <span className="text-rose-500">*</span> <span className="text-xs text-slate-500 font-normal">(Max {MAX_TECHNICIANS})</span></div>
-              <div className="text-xs text-slate-500">{technicians.filter(t => t.name.trim()).length} / {MAX_TECHNICIANS} assigned</div>
+              <div className="text-sm font-medium text-slate-700">Service Personnel <span className="text-rose-500">*</span></div>
+              <div className="text-xs text-slate-500">{technicians.filter(t => t.name.trim()).length + carWashers.filter(t => t.name.trim()).length} assigned</div>
             </div>
-            <div className="p-4">
-              <div className="flex flex-col gap-3 w-full">
-                {technicians.map((t, idx) => (
-                  <div key={idx} className="w-full flex items-center gap-2 bg-white border rounded px-3 py-2 relative">
-                    <Wrench className="text-slate-400 shrink-0" size={14} />
-                    <div className="flex-1 w-full relative">
-                      <input
-                        value={(t.search ?? t.name) || ''}
-                        onChange={e => searchTechnician(idx, e.target.value)}
-                        onFocus={() => searchTechnician(idx, (t.search ?? t.name ?? ''))}
-                        onBlur={() => setTimeout(() => setTechnicians(prev => prev.map((r, i) => i === idx ? { ...r, showDrop: false } : r)), 150)}
-                        placeholder="Select Detailer"
-                        disabled={isLocked}
-                        className="w-full bg-transparent outline-none text-sm"
-                      />
-                      {t.showDrop && t.suggestions && t.suggestions.length > 0 && (
-                        <div className="absolute left-0 right-0 mt-1 bg-white border rounded shadow z-50 max-h-48 overflow-y-auto">
-                          {t.suggestions.map(u => {
-                            const displayName = `${(u.firstName ?? u.name ?? '').trim()}${u.lastName ? ' ' + u.lastName : ''}`.trim()
-                            const badge = (u.position || u.role || '').trim()
-                            return (
-                              <div key={String(u.id)} onMouseDown={(e) => { e.preventDefault(); selectTechnician(idx, u) }} className="px-3 py-2 hover:bg-slate-50 cursor-pointer">
-                                <div className="text-sm text-slate-800">{displayName}</div>
-                                {badge && <div className="text-xs text-slate-400 mt-0.5">{badge}</div>}
-                              </div>
-                            )
-                          })}
+            <div className="p-4 flex flex-col gap-5">
+              {/* Detailer group — hidden when service group is Car Washer */}
+              {!isCarWasherGroup && (
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-semibold text-slate-600 uppercase tracking-wide">Detailer <span className="text-slate-400 font-normal normal-case">(Max {MAX_TECHNICIANS})</span></span>
+                    <span className="text-xs text-slate-400">{technicians.filter(t => t.name.trim()).length} / {MAX_TECHNICIANS}</span>
+                  </div>
+                  <div className="flex flex-col gap-3 w-full">
+                    {technicians.map((t, idx) => (
+                      <div key={idx} className="w-full flex items-center gap-2 bg-white border rounded px-3 py-2 relative">
+                        <Wrench className="text-slate-400 shrink-0" size={14} />
+                        <div className="flex-1 w-full relative">
+                          <input
+                            value={(t.search ?? t.name) || ''}
+                            onChange={e => searchTechnician(idx, e.target.value)}
+                            onFocus={() => searchTechnician(idx, (t.search ?? t.name ?? ''))}
+                            onBlur={() => setTimeout(() => setTechnicians(prev => prev.map((r, i) => i === idx ? { ...r, showDrop: false } : r)), 150)}
+                            placeholder="Select Detailer"
+                            disabled={isLocked}
+                            className="w-full bg-transparent outline-none text-sm"
+                          />
+                          {t.showDrop && t.suggestions && t.suggestions.length > 0 && (
+                            <div className="absolute left-0 right-0 mt-1 bg-white border rounded shadow z-50 max-h-48 overflow-y-auto">
+                              {t.suggestions.map(u => {
+                                const displayName = `${(u.firstName ?? u.name ?? '').trim()}${u.lastName ? ' ' + u.lastName : ''}`.trim()
+                                const badge = (u.position || u.role || '').trim()
+                                return (
+                                  <div key={String(u.id)} onMouseDown={(e) => { e.preventDefault(); selectTechnician(idx, u) }} className="px-3 py-2 hover:bg-slate-50 cursor-pointer">
+                                    <div className="text-sm text-slate-800">{displayName}</div>
+                                    {badge && <div className="text-xs text-slate-400 mt-0.5">{badge}</div>}
+                                  </div>
+                                )
+                              })}
+                            </div>
+                          )}
                         </div>
-                      )}
-                    </div>
-                    <button onClick={() => removeTechnician(idx)} disabled={isLocked} className={`p-1.5 rounded bg-rose-500 text-white ${isLocked ? 'opacity-60 cursor-not-allowed' : 'hover:bg-rose-600'}`} aria-label="Remove detailer">
-                      <Trash2 size={14} />
+                        <button onClick={() => removeTechnician(idx)} disabled={isLocked} className={`p-1.5 rounded bg-rose-500 text-white ${isLocked ? 'opacity-60 cursor-not-allowed' : 'hover:bg-rose-600'}`} aria-label="Remove detailer">
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex justify-end mt-3">
+                    <button
+                      onClick={addTechnician}
+                      disabled={isLocked || technicians.length >= MAX_TECHNICIANS}
+                      title={technicians.length >= MAX_TECHNICIANS ? `Maximum ${MAX_TECHNICIANS} detailers allowed` : undefined}
+                      className={`inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded ${isLocked ? 'opacity-50 cursor-not-allowed' : 'hover:bg-emerald-700'} text-sm font-medium ${technicians.length >= MAX_TECHNICIANS ? 'opacity-50 cursor-not-allowed hover:bg-emerald-600' : ''}`}
+                    >
+                      <Plus size={14} /> Add Detailer
                     </button>
                   </div>
-                ))}
-              </div>
-              <div className="flex justify-end mt-3">
-                <button
-                  onClick={addTechnician}
-                  disabled={isLocked || technicians.length >= MAX_TECHNICIANS}
-                  title={technicians.length >= MAX_TECHNICIANS ? `Maximum ${MAX_TECHNICIANS} technicians allowed` : undefined}
-                  className={`inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded ${isLocked ? 'opacity-50 cursor-not-allowed' : 'hover:bg-emerald-700'} text-sm font-medium ${technicians.length >= MAX_TECHNICIANS ? 'opacity-50 cursor-not-allowed hover:bg-emerald-600' : ''}`}
-                >
-                  <Plus size={14} /> Add Detailer
-                </button>
-              </div>
-              {errors.technicians && <div className="mt-3 text-sm text-rose-600">{errors.technicians}</div>}
+                </div>
+              )}
+
+              {/* Car Washer group — hidden when service group is NOT Car Washer */}
+              {isCarWasherGroup && (
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-xs font-semibold text-slate-600 uppercase tracking-wide">Car Washer <span className="text-slate-400 font-normal normal-case">(Max {MAX_TECHNICIANS})</span></span>
+                    <span className="text-xs text-slate-400">{carWashers.filter(t => t.name.trim()).length} / {MAX_TECHNICIANS}</span>
+                  </div>
+                  <div className="flex flex-col gap-3 w-full">
+                    {carWashers.map((t, idx) => (
+                      <div key={idx} className="w-full flex items-center gap-2 bg-white border rounded px-3 py-2 relative">
+                        <Wrench className="text-slate-400 shrink-0" size={14} />
+                        <div className="flex-1 w-full relative">
+                          <input
+                            value={(t.search ?? t.name) || ''}
+                            onChange={e => searchCarWasher(idx, e.target.value)}
+                            onFocus={() => searchCarWasher(idx, (t.search ?? t.name ?? ''))}
+                            onBlur={() => setTimeout(() => setCarWashers(prev => prev.map((r, i) => i === idx ? { ...r, showDrop: false } : r)), 150)}
+                            placeholder="Select Car Washer"
+                            disabled={isLocked}
+                            className="w-full bg-transparent outline-none text-sm"
+                          />
+                          {t.showDrop && t.suggestions && t.suggestions.length > 0 && (
+                            <div className="absolute left-0 right-0 mt-1 bg-white border rounded shadow z-50 max-h-48 overflow-y-auto">
+                              {t.suggestions.map(u => {
+                                const displayName = `${(u.firstName ?? u.name ?? '').trim()}${u.lastName ? ' ' + u.lastName : ''}`.trim()
+                                const badge = (u.position || u.role || '').trim()
+                                return (
+                                  <div key={String(u.id)} onMouseDown={(e) => { e.preventDefault(); selectCarWasher(idx, u) }} className="px-3 py-2 hover:bg-slate-50 cursor-pointer">
+                                    <div className="text-sm text-slate-800">{displayName}</div>
+                                    {badge && <div className="text-xs text-slate-400 mt-0.5">{badge}</div>}
+                                  </div>
+                                )
+                              })}
+                            </div>
+                          )}
+                        </div>
+                        <button onClick={() => removeCarWasher(idx)} disabled={isLocked} className={`p-1.5 rounded bg-rose-500 text-white ${isLocked ? 'opacity-60 cursor-not-allowed' : 'hover:bg-rose-600'}`} aria-label="Remove car washer">
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex justify-end mt-3">
+                    <button
+                      onClick={addCarWasher}
+                      disabled={isLocked || carWashers.length >= MAX_TECHNICIANS}
+                      title={carWashers.length >= MAX_TECHNICIANS ? `Maximum ${MAX_TECHNICIANS} car washers allowed` : undefined}
+                      className={`inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded ${isLocked ? 'opacity-50 cursor-not-allowed' : 'hover:bg-emerald-700'} text-sm font-medium ${carWashers.length >= MAX_TECHNICIANS ? 'opacity-50 cursor-not-allowed hover:bg-emerald-600' : ''}`}
+                    >
+                      <Plus size={14} /> Add Car Washer
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {errors.technicians && <div className="text-sm text-rose-600">{errors.technicians}</div>}
             </div>
           </div>
-        </div>
+        </div>}
 
         {/* Legend */}
         <div className="bg-white rounded shadow-sm">

@@ -6,6 +6,7 @@ import { prisma } from "@/server/db/prisma";
 export const runtime = "nodejs";
 
 type ServiceLine = { serviceId: number; name: string; rate: number };
+type PackageLine = { packageId: number; name: string; amount: number };
 
 function readInt(body: Record<string, unknown>, ...keys: string[]) {
   for (const key of keys) {
@@ -27,6 +28,21 @@ function readServiceLines(body: Record<string, unknown>): ServiceLine[] {
     const rate = Number(obj["rate"] ?? obj["standardRate"] ?? 0);
     if (!Number.isInteger(serviceId) || serviceId <= 0) return [];
     return [{ serviceId, name, rate }];
+  });
+}
+
+function readPackageLines(body: Record<string, unknown>): PackageLine[] {
+  const raw = body["packages"] ?? body["Packages"];
+  if (!Array.isArray(raw)) return [];
+
+  return raw.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const obj = item as Record<string, unknown>;
+    const packageId = Number(obj["packageId"] ?? obj["id"]);
+    const name = String(obj["name"] ?? "");
+    const amount = Number(obj["amount"] ?? obj["totalAmount"] ?? 0);
+    if (!Number.isInteger(packageId) || packageId <= 0) return [];
+    return [{ packageId, name, amount }];
   });
 }
 
@@ -56,10 +72,42 @@ export async function POST(request: Request) {
   const customerId = readInt(body, "customerId");
   const vehicleId = readInt(body, "vehicleId");
   const services = readServiceLines(body);
+  const packageLines = readPackageLines(body);
 
   if (!customerId) return badRequest("customerId is required.");
   if (!vehicleId) return badRequest("vehicleId is required.");
-  if (services.length === 0) return badRequest("At least one service is required.");
+  if (services.length === 0 && packageLines.length === 0)
+    return badRequest("At least one service or package is required.");
+
+  // Expand packages into their service lines
+  type ExpandedPkgService = {
+    packageId: number;
+    serviceId: number;
+    rate: number;
+    hours: number;
+    amount: number;
+  };
+  let expandedPackageServices: ExpandedPkgService[] = [];
+  if (packageLines.length > 0) {
+    const packageIds = packageLines.map((p) => p.packageId);
+    const pkgServices = await prisma.packageService.findMany({
+      where: { PackageId: { in: packageIds } },
+      select: {
+        PackageId: true,
+        ServiceId: true,
+        Rate: true,
+        Hours: true,
+        Amount: true,
+      },
+    });
+    expandedPackageServices = pkgServices.map((ps) => ({
+      packageId: ps.PackageId,
+      serviceId: ps.ServiceId,
+      rate: Number(ps.Rate ?? 0),
+      hours: Number(ps.Hours ?? 1),
+      amount: Number(ps.Amount ?? 0),
+    }));
+  }
 
   try {
     const firstStatus = await prisma.jobStatus.findFirst({
@@ -70,13 +118,16 @@ export async function POST(request: Request) {
 
     const referenceNo = await getNextAvailmentReferenceNo();
     const now = new Date();
-    const subTotal = services.reduce((sum, s) => sum + s.rate, 0);
+    const servicesSubTotal = services.reduce((sum, s) => sum + s.rate, 0);
+    const packagesSubTotal = packageLines.reduce((sum, p) => sum + p.amount, 0);
+    const subTotal = servicesSubTotal + packagesSubTotal;
+    const hasPackages = packageLines.length > 0;
 
     const availment = await prisma.$transaction(async (tx) => {
       const row = await tx.estimate.create({
         data: {
           IsChangan: false,
-          IsPackage: false,
+          IsPackage: hasPackages,
           IsCustomerApproved: false,
           InspectionId: null,
           ReferenceNo: referenceNo,
@@ -102,23 +153,47 @@ export async function POST(request: Request) {
         select: { Id: true, ReferenceNo: true },
       });
 
-      await tx.estimateService.createMany({
-        data: services.map((s) => ({
-          IsPackage: false,
-          IsRequired: true,
-          IsAdditional: false,
-          PackageId: null,
-          EstimateId: row.Id,
-          ServiceId: s.serviceId,
-          Rate: s.rate,
-          Hours: 1,
-          Amount: s.rate,
-          CreatedById: 1,
-          CreatedDateTime: now,
-          UpdatedById: 1,
-          UpdatedDateTime: now,
-        })),
-      });
+      // Individual services
+      if (services.length > 0) {
+        await tx.estimateService.createMany({
+          data: services.map((s) => ({
+            IsPackage: false,
+            IsRequired: true,
+            IsAdditional: false,
+            PackageId: null,
+            EstimateId: row.Id,
+            ServiceId: s.serviceId,
+            Rate: s.rate,
+            Hours: 1,
+            Amount: s.rate,
+            CreatedById: 1,
+            CreatedDateTime: now,
+            UpdatedById: 1,
+            UpdatedDateTime: now,
+          })),
+        });
+      }
+
+      // Package service lines
+      if (expandedPackageServices.length > 0) {
+        await tx.estimateService.createMany({
+          data: expandedPackageServices.map((ps) => ({
+            IsPackage: true,
+            IsRequired: true,
+            IsAdditional: false,
+            PackageId: ps.packageId,
+            EstimateId: row.Id,
+            ServiceId: ps.serviceId,
+            Rate: ps.rate,
+            Hours: ps.hours,
+            Amount: ps.amount,
+            CreatedById: 1,
+            CreatedDateTime: now,
+            UpdatedById: 1,
+            UpdatedDateTime: now,
+          })),
+        });
+      }
 
       return row;
     });

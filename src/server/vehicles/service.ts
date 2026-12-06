@@ -32,6 +32,7 @@ type VehicleModelRow = {
   Description: string | null;
   BodyParameterId: number;
   ClassificationParameterId: number;
+  SizeCategory: string | null;
   VehicleMakeId: number;
   VehicleMake: VehicleMakeRow | null;
   CreatedById: number;
@@ -78,6 +79,7 @@ const vehicleModelSelect = {
   Description: true,
   BodyParameterId: true,
   ClassificationParameterId: true,
+  SizeCategory: true,
   VehicleMakeId: true,
   VehicleMake: { select: vehicleMakeSelect },
   CreatedById: true,
@@ -287,6 +289,7 @@ function mapVehicleModel(row: VehicleModelRow) {
     description: row.Description,
     bodyParameterId: row.BodyParameterId,
     classificationParameterId: row.ClassificationParameterId,
+    sizeCategory: row.SizeCategory,
     vehicleMakeId: row.VehicleMakeId,
     vehicleMake: row.VehicleMake ? mapVehicleMake(row.VehicleMake) : null,
     createdById: row.CreatedById,
