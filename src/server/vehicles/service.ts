@@ -53,9 +53,6 @@ type VehicleRow = {
   YearModel: number;
   EngineNo: string | null;
   ChasisNo: string | null;
-  OdometerParameterId: number;
-  EngineSizeParameterId: number;
-  EngineTypeParameterId: number;
   CreatedById: number;
   CreatedDateTime: Date;
   UpdatedById: number;
@@ -100,9 +97,6 @@ const vehicleSelect = {
   YearModel: true,
   EngineNo: true,
   ChasisNo: true,
-  OdometerParameterId: true,
-  EngineSizeParameterId: true,
-  EngineTypeParameterId: true,
   CreatedById: true,
   CreatedDateTime: true,
   UpdatedById: true,
@@ -272,9 +266,6 @@ export function mapVehicle(row: VehicleRow) {
     year: row.YearModel,
     engineNo: row.EngineNo,
     chasisNo: row.ChasisNo,
-    odometerParameterId: row.OdometerParameterId,
-    engineSizeParameterId: row.EngineSizeParameterId,
-    engineTypeParameterId: row.EngineTypeParameterId,
     createdById: row.CreatedById,
     createdDateTime: row.CreatedDateTime,
     updatedById: row.UpdatedById,
@@ -326,41 +317,12 @@ async function createVehicleData(body: JsonRecord, actorUserId: number) {
     "VehicleModelId",
     "modelId",
   );
-  const odometerParameterId = requiredPositiveInteger(
-    body,
-    "OdometerParameterId is required.",
-    "odometerParameterId",
-    "OdometerParameterId",
-  );
-  const engineSizeParameterId = requiredPositiveInteger(
-    body,
-    "EngineSizeParameterId is required.",
-    "engineSizeParameterId",
-    "EngineSizeParameterId",
-  );
-  const engineTypeParameterId = requiredPositiveInteger(
-    body,
-    "EngineTypeParameterId is required.",
-    "engineTypeParameterId",
-    "EngineTypeParameterId",
-  );
-
   await assertExists(prisma.customer, customerId, "CustomerId does not exist.");
   await assertExists(
     prisma.vehicleModel,
     vehicleModelId,
     "VehicleModelId does not exist.",
   );
-  await assertParameterExists(odometerParameterId, "OdometerParameterId does not exist.");
-  await assertParameterExists(
-    engineSizeParameterId,
-    "EngineSizeParameterId does not exist.",
-  );
-  await assertParameterExists(
-    engineTypeParameterId,
-    "EngineTypeParameterId does not exist.",
-  );
-
   return {
     IsChangan: readBoolean(body, "isChangan", "IsChangan") ?? false,
     CustomerId: customerId,
@@ -372,9 +334,6 @@ async function createVehicleData(body: JsonRecord, actorUserId: number) {
     YearModel: readInteger(body, "year", "Year", "yearModel", "YearModel") ?? 0,
     EngineNo: readString(body, "engineNo", "EngineNo"),
     ChasisNo: readString(body, "chasisNo", "ChasisNo", "chassisNo", "ChassisNo"),
-    OdometerParameterId: odometerParameterId,
-    EngineSizeParameterId: engineSizeParameterId,
-    EngineTypeParameterId: engineTypeParameterId,
     ...createAudit(body, actorUserId),
   };
 }
@@ -404,31 +363,6 @@ async function updateVehicleData(body: JsonRecord, actorUserId: number) {
     "VehicleModelId",
     "modelId",
   );
-  await setParameterIfPresent(
-    data,
-    "OdometerParameterId",
-    body,
-    "OdometerParameterId does not exist.",
-    "odometerParameterId",
-    "OdometerParameterId",
-  );
-  await setParameterIfPresent(
-    data,
-    "EngineSizeParameterId",
-    body,
-    "EngineSizeParameterId does not exist.",
-    "engineSizeParameterId",
-    "EngineSizeParameterId",
-  );
-  await setParameterIfPresent(
-    data,
-    "EngineTypeParameterId",
-    body,
-    "EngineTypeParameterId does not exist.",
-    "engineTypeParameterId",
-    "EngineTypeParameterId",
-  );
-
   setIfPresent(data, "IsChangan", body, readBoolean, "isChangan", "IsChangan");
   setIfPresent(
     data,

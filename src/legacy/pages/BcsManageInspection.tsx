@@ -1,6 +1,6 @@
 // @ts-nocheck
 import React, { useState, useCallback, useEffect, useMemo, useRef } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams, useLocation } from 'react-router-dom'
 import {
   Tag,
   Hash,
@@ -260,11 +260,12 @@ function PersonnelSelect({ options, value, onChange, disabled, placeholder }: {
 export default function ManageInspection() {
   const params = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
   const [searchParams] = useSearchParams()
   const { showToast } = useToast()
   const routeId = params.id
   const isAdd = !routeId || routeId === 'add'
-  const selectedVehicleId = searchParams.get('vehicleId')
+  const selectedVehicleId = (location.state?.vehicleId ?? searchParams.get('vehicleId')) || undefined
   const showIsChanganOption = useShowIsChanganOption()
   const canDelete = useCanDeletePermission()
 
@@ -304,16 +305,18 @@ export default function ManageInspection() {
   const [technicians, setTechnicians] = useState<TechnicianRow[]>([{ name: '', search: '', suggestions: [], showDrop: false }])
   const [carWashers, setCarWashers] = useState<TechnicianRow[]>([{ name: '', search: '', suggestions: [], showDrop: false }])
 
-  // Pre-populate from query params when navigating from another page (e.g. Add Inspection from availment)
+  // Pre-populate from location state (preferred) or query params when navigating from another page
   useEffect(() => {
     if (!isAdd) return
-    const vehicleId = searchParams.get('vehicleId')
-    const vehicle = searchParams.get('vehicle')
-    const customerId = searchParams.get('customerId')
-    const customer = searchParams.get('customer')
-    const serviceGroupId = searchParams.get('serviceGroupId')
-    const serviceGroup = searchParams.get('serviceGroup')
-    const odometer = searchParams.get('odometer')
+    const st = location.state ?? {}
+    const vehicleId = st.vehicleId ?? searchParams.get('vehicleId')
+    const vehicle = st.vehicle ?? searchParams.get('vehicle')
+    const customerId = st.customerId ?? searchParams.get('customerId')
+    const customer = st.customer ?? searchParams.get('customer')
+    const serviceGroupId = st.serviceGroupId ?? searchParams.get('serviceGroupId')
+    const serviceGroup = st.serviceGroup ?? searchParams.get('serviceGroup')
+    const odometer = st.odometer ?? searchParams.get('odometer')
+    const advisorUserId = st.advisorUserId ?? searchParams.get('advisorUserId')
     if (!vehicleId && !customerId) return
     setForm(f => ({
       ...f,
@@ -324,7 +327,11 @@ export default function ManageInspection() {
       ...(serviceGroupId ? { serviceGroupId } : {}),
       ...(serviceGroup ? { serviceGroup } : {}),
       ...(odometer ? { odometer } : {}),
+      ...(advisorUserId ? { serviceAdvisorId: advisorUserId } : {}),
     }))
+    if (Array.isArray(st.carWashers) && st.carWashers.length) {
+      setCarWashers(st.carWashers.map((cw: any) => ({ name: String(cw.name ?? ''), ...(cw.id ? { id: String(cw.id) } : {}) })))
+    }
   }, [isAdd]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const [customersList, setCustomersList] = useState<Array<{ id: string; name: string }>>([])
@@ -1179,6 +1186,8 @@ export default function ManageInspection() {
         carWasherUserIds: isCarWasherGroup ? carWashers.map(t => t.id).filter(Boolean) : [],
         groups
       }
+      let redirectPath = '/operations/inspection'
+      let redirectState: Record<string, unknown> | null = null
       if (isAdd) {
         const result: any = await saveInspection(payload as Record<string, unknown>)
         const newId = result?.id ?? result?.Id ?? result?.inspectionId ?? result?.InspectionId
@@ -1191,11 +1200,16 @@ export default function ManageInspection() {
             }
           }
         }
+        const fromEstimateId = location.state?.fromEstimateId ?? searchParams.get('fromEstimateId')
+        if (fromEstimateId && newId) {
+          redirectPath = `/operations/availment/${fromEstimateId}`
+          redirectState = { attachInspectionId: newId }
+        }
       } else {
         await updateInspection(routeId!, payload as Record<string, unknown>)
       }
       showToast(isAdd ? 'Inspection added' : 'Inspection updated', 'success')
-      navigate('/operations/inspection')
+      navigate(redirectPath, ...(redirectState ? [{ state: redirectState }] : []))
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Failed to save inspection', 'error')
     } finally {

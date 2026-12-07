@@ -628,10 +628,6 @@ model Parameter {
   VehicleMakesAsRegionParameter               VehicleMake[]   @relation("FK_VehicleMake_Parameter")
   VehicleModelsAsBodyParameter                VehicleModel[]  @relation("FK_VehicleModel_BodyParameter")
   VehicleModelsAsClassificationParameter      VehicleModel[]  @relation("FK_VehicleModel_ClassificationParameter")
-  VehiclesAsEngineSizeParameter               Vehicle[]       @relation("FK_Vehicle_EngineSize_Parameter")
-  VehiclesAsEngineTypeParameter               Vehicle[]       @relation("FK_Vehicle_EngineType_Parameter")
-  VehiclesAsOdometerParameter                 Vehicle[]       @relation("FK_Vehicle_Odometer_Parameter")
-
   @@map("Parameters")
 }
 
@@ -1052,18 +1048,12 @@ model Vehicle {
   YearModel                           Int
   EngineNo                            String?  @db.Text
   ChasisNo                            String?  @db.Text
-  OdometerParameterId                 Int
-  EngineSizeParameterId               Int
-  EngineTypeParameterId               Int
   CreatedById                         Int
   CreatedDateTime                     DateTime @db.Timestamp(3)
   UpdatedById                         Int
   UpdatedDateTime                     DateTime @db.Timestamp(3)
 
   Customer                          Customer     @relation("FK_Vehicle_Customer", fields: [CustomerId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Vehicle_Customer")
-  EngineSizeParameter               Parameter    @relation("FK_Vehicle_EngineSize_Parameter", fields: [EngineSizeParameterId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Vehicle_EngineSize_Parameter")
-  EngineTypeParameter               Parameter    @relation("FK_Vehicle_EngineType_Parameter", fields: [EngineTypeParameterId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Vehicle_EngineType_Parameter")
-  OdometerParameter                 Parameter    @relation("FK_Vehicle_Odometer_Parameter", fields: [OdometerParameterId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Vehicle_Odometer_Parameter")
   VehicleModel                      VehicleModel @relation("FK_Vehicle_VehicleModel", fields: [VehicleModelId], references: [Id], onDelete: NoAction, onUpdate: NoAction, map: "FK_Vehicle_VehicleModel")
   EstimatesAsVehicle                Estimate[]   @relation("FK_Estimate_Vehicle")
   InspectionsAsVehicle              Inspection[] @relation("FK_Inspection_Vehicle")

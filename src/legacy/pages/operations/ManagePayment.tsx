@@ -151,15 +151,17 @@ function CurrencyInput({
 function Toggle({
   checked,
   onChange,
+  disabled,
 }: {
   checked: boolean
   onChange: (v: boolean) => void
+  disabled?: boolean
 }) {
   return (
     <button
       type="button"
-      onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${checked ? 'bg-bosch-blue' : 'bg-gray-300'}`}
+      onClick={() => { if (!disabled) onChange(!checked) }}
+      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${checked ? 'bg-bosch-blue' : 'bg-gray-300'} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
     >
       <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${checked ? 'translate-x-6' : 'translate-x-1'}`} />
     </button>
@@ -209,12 +211,14 @@ function SearchableSelect({
   onChange,
   onClear,
   placeholder,
+  disabled,
 }: {
   options: Array<{ value: string; label: string }>
   value: string
   onChange: (value: string) => void
   onClear?: () => void
   placeholder?: string
+  disabled?: boolean
 }) {
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState(false)
@@ -226,6 +230,7 @@ function SearchableSelect({
     : options
 
   function handleOpen() {
+    if (disabled) return
     setQuery('')
     setOpen(true)
     setTimeout(() => searchRef.current?.focus(), 10)
@@ -246,13 +251,13 @@ function SearchableSelect({
     <div ref={containerRef} className="relative w-full">
       <div
         onClick={handleOpen}
-        className="mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2 cursor-pointer hover:border-slate-400 transition-colors"
+        className={`mt-2 flex items-center gap-2 border rounded px-3 py-2 transition-colors ${disabled ? 'bg-slate-50 cursor-not-allowed' : 'bg-white cursor-pointer hover:border-slate-400'}`}
       >
         <Search className="text-slate-400 shrink-0" size={16} />
         <span className={`flex-1 text-sm truncate ${selected?.label ? 'text-slate-800' : 'text-slate-400'}`}>
           {selected?.label || placeholder}
         </span>
-        {value && onClear && (
+        {value && onClear && !disabled && (
           <button
             type="button"
             onMouseDown={e => { e.stopPropagation(); e.preventDefault(); onClear(); setQuery(''); setOpen(false) }}
@@ -261,7 +266,7 @@ function SearchableSelect({
             <X size={14} />
           </button>
         )}
-        <ChevronDown size={14} className={`shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />
+        {!disabled && <ChevronDown size={14} className={`shrink-0 text-slate-400 transition-transform ${open ? 'rotate-180' : ''}`} />}
       </div>
 
       {open && (
@@ -673,6 +678,8 @@ export default function ManagePayment() {
     && customerRemainingBalance <= 0.0001
   )
 
+  const isReadOnly = !isAddMode && !isOpenStatus
+
   function getPaymentTypeOptionsForRow(row: PaymentDetailRow): PaymentTypeOption[] {
     if (row.isDeposit) {
       return depositPaymentTypeOptions.length > 0 ? depositPaymentTypeOptions : paymentTypes
@@ -779,18 +786,17 @@ export default function ManagePayment() {
       return
     }
 
-    setDetailRows(current => {
-      const targetInvoiceId = selectedInvoiceIds.find(invoiceId => getRowAvailableAmount(current, invoiceId) > 0)
-      if (!targetInvoiceId) {
-        showToast('All selected invoices are already fully allocated', 'error')
-        return current
+    const targetInvoiceId = selectedInvoiceIds.find(invoiceId => getRowAvailableAmount(detailRows, invoiceId) > 0)
+    if (!targetInvoiceId) {
+      showToast('All selected invoices are already fully allocated', 'error')
+      return
     }
+
     const nextRow = createDetailRow(targetInvoiceId)
-    nextRow.amountPaid = getRowAvailableAmount(current, targetInvoiceId)
+    nextRow.amountPaid = getRowAvailableAmount(detailRows, targetInvoiceId)
     nextRow.paymentTypeParameterId = getDefaultPaymentTypeId(false)
-    return [...current, nextRow]
-  })
-}
+    setDetailRows(current => [...current, nextRow])
+  }
 
   function handleRemoveDetailRow(key: string) {
     setDetailRows(current => current.filter(detail => detail.key !== key))
@@ -999,74 +1005,60 @@ export default function ManagePayment() {
         <h2 className="text-lg font-semibold">{isAddMode ? 'Add Payment' : 'Manage Payment'}</h2>
       </div>
 
+      {isReadOnly && (
+        <div className="mt-3 rounded border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">
+          This payment is completed and cannot be edited.
+        </div>
+      )}
+
       <div className="mt-4 flex flex-col gap-4">
         <Section title="Actions">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <span className="text-sm font-medium text-slate-600">Client Type</span>
-              <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ${form.customerId ? (form.isChangan ? 'bg-sky-100 text-sky-700' : 'bg-slate-100 text-slate-700') : 'bg-slate-100 text-slate-500'}`}>
-                {form.customerId ? (form.isChangan ? 'CHANGAN' : 'BOSCH') : 'Select customer'}
-              </span>
-              {selectedStatus && (
-                <span className="inline-flex items-center rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-                  {selectedStatus.name}
-                </span>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {canCreateNewPayment && (
               <button
                 type="button"
-                onClick={() => navigate('/operations/accounts-receivable')}
-                className="px-4 py-2 rounded text-sm flex items-center gap-2 bg-white border text-slate-700 hover:bg-slate-50"
+                onClick={() => navigate('/operations/payment/add')}
+                className="px-4 py-2 rounded text-sm flex items-center gap-2 bg-bosch-blue text-white hover:opacity-90"
+              >
+                <Plus size={14} />
+                New Payment
+              </button>
+            )}
+            {isOpenStatus && (
+              <button
+                type="button"
+                onClick={handleCompletePayment}
+                disabled={!canCompletePayment}
+                title={canCompletePayment ? 'Complete payment' : 'Customer and payment remaining balances must both be zero'}
+                className={`px-4 py-2 rounded text-sm flex items-center gap-2 ${canCompletePayment ? 'bg-emerald-600 text-white hover:opacity-90' : 'bg-emerald-200 text-emerald-700 cursor-not-allowed'}`}
               >
                 <CreditCard size={14} />
-                Accounts Receivable
+                Complete Payment
               </button>
-              {canCreateNewPayment && (
-                <button
-                  type="button"
-                  onClick={() => navigate('/operations/payment/add')}
-                  className="px-4 py-2 rounded text-sm flex items-center gap-2 bg-bosch-blue text-white hover:opacity-90"
-                >
-                  <Plus size={14} />
-                  New Payment
-                </button>
-              )}
-              {isOpenStatus && (
-                <button
-                  type="button"
-                  onClick={handleCompletePayment}
-                  disabled={!canCompletePayment}
-                  title={canCompletePayment ? 'Complete payment' : 'Customer and payment remaining balances must both be zero'}
-                  className={`px-4 py-2 rounded text-sm flex items-center gap-2 ${canCompletePayment ? 'bg-emerald-600 text-white hover:opacity-90' : 'bg-emerald-200 text-emerald-700 cursor-not-allowed'}`}
-                >
-                  <CreditCard size={14} />
-                  Complete Payment
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={handlePrintReceipt}
-                disabled={isAddMode || !routeId}
-                className={`px-4 py-2 rounded text-sm flex items-center gap-2 ${isAddMode || !routeId ? 'bg-slate-200 text-slate-500 cursor-not-allowed' : 'bg-slate-200 text-slate-600 hover:bg-slate-300'}`}
-              >
-                <Printer size={14} />
-                Print Receipt
-              </button>
-              <button
-                type="button"
-                onClick={handlePrintGatePass}
-                disabled={!canPrintGatePass}
-                title={canPrintGatePass ? 'Print gate pass' : 'Available only for completed payments with no customer balance'}
-                className={`px-4 py-2 rounded text-sm flex items-center gap-2 ${canPrintGatePass ? 'bg-slate-200 text-slate-600 hover:bg-slate-300' : 'bg-slate-200 text-slate-500 cursor-not-allowed'}`}
-              >
-                <Printer size={14} />
-                Print Gate Pass
-              </button>
-            </div>
+            )}
+            <button
+              type="button"
+              onClick={handlePrintReceipt}
+              disabled={isAddMode || !routeId}
+              className={`px-4 py-2 rounded text-sm flex items-center gap-2 ${isAddMode || !routeId ? 'bg-slate-200 text-slate-500 cursor-not-allowed' : 'bg-slate-200 text-slate-600 hover:bg-slate-300'}`}
+            >
+              <Printer size={14} />
+              Print Receipt
+            </button>
+            <button
+              type="button"
+              onClick={handlePrintGatePass}
+              disabled={!canPrintGatePass}
+              title={canPrintGatePass ? 'Print gate pass' : 'Available only for completed payments with no customer balance'}
+              className={`px-4 py-2 rounded text-sm flex items-center gap-2 ${canPrintGatePass ? 'bg-slate-200 text-slate-600 hover:bg-slate-300' : 'bg-slate-200 text-slate-500 cursor-not-allowed'}`}
+            >
+              <Printer size={14} />
+              Print Gate Pass
+            </button>
           </div>
         </Section>
+
+        <div className={`flex flex-col gap-4${isReadOnly ? ' pointer-events-none opacity-60 select-none' : ''}`}>
 
         <Section title="Payment Information">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1183,8 +1175,9 @@ export default function ManagePayment() {
                   <th className="pb-2 font-medium pr-4">Select</th>
                   <th className="pb-2 font-medium pr-4">Invoice No.</th>
                   <th className="pb-2 font-medium pr-4">Invoice Date</th>
+                  <th className="pb-2 font-medium pr-4">Due Date</th>
                   <th className="pb-2 font-medium pr-4">Job Order No.</th>
-                  <th className="pb-2 font-medium pr-4 text-right">Total</th>
+                  <th className="pb-2 font-medium pr-4 text-right">Amount Due</th>
                   <th className="pb-2 font-medium pr-4 text-right">Deposit</th>
                   <th className="pb-2 font-medium pr-4 text-right">Paid</th>
                   <th className="pb-2 font-medium pr-4 text-right">Outstanding</th>
@@ -1193,15 +1186,14 @@ export default function ManagePayment() {
               <tbody>
                 {customerInvoices.length === 0 && (
                   <tr>
-                    <td colSpan={8} className="py-6 text-center text-slate-400">
+                    <td colSpan={9} className="py-6 text-center text-slate-400">
                       {form.customerId ? 'No open invoices found for this customer.' : 'Select a customer to load invoices.'}
                     </td>
                   </tr>
                 )}
                 {customerInvoices.map(invoice => {
                   const selected = selectedInvoiceIds.includes(invoice.id)
-                  const outstandingAmount = getInvoiceOutstandingAmount(invoice.id)
-                  const previousPaidAmount = Math.max(0, Number(invoice.paidAmount || 0) - Number(initialPaymentAmountByInvoice[invoice.id] ?? 0))
+                  const outstandingAmount = Math.max(0, Number(invoice.totalAmount || 0) - Number(invoice.paidAmount || 0) - Number(invoice.depositAmount || 0))
                   return (
                     <tr key={invoice.id} className={`border-b last:border-b-0 ${selected ? 'bg-sky-50/70' : ''}`}>
                       <td className="py-3 pr-4">
@@ -1209,6 +1201,7 @@ export default function ManagePayment() {
                       </td>
                       <td className="py-3 pr-4 text-slate-700 font-medium">{invoice.invoiceNo}</td>
                       <td className="py-3 pr-4 text-slate-600">{invoice.invoiceDate || '-'}</td>
+                      <td className="py-3 pr-4 text-slate-600">{invoice.dueDate || '-'}</td>
                       <td className="py-3 pr-4 text-slate-600">{invoice.jobOrderNo || '-'}</td>
                       <td className="py-3 pr-4 text-right tabular-nums text-slate-600">
                         {formatMoney(Number(invoice.totalAmount || 0))}
@@ -1217,7 +1210,7 @@ export default function ManagePayment() {
                         {formatMoney(Number(invoice.depositAmount || 0))}
                       </td>
                       <td className="py-3 pr-4 text-right tabular-nums text-slate-600">
-                        {formatMoney(previousPaidAmount)}
+                        {formatMoney(Number(invoice.paidAmount || 0))}
                       </td>
                       <td className="py-3 pr-4 text-right tabular-nums text-slate-800">
                         {formatMoney(outstandingAmount)}
@@ -1232,128 +1225,121 @@ export default function ManagePayment() {
 
         <Section title="Payment Details">
           <div className="overflow-x-auto">
-            <table className="min-w-full text-sm">
-              <thead>
-                <tr className="border-b text-left text-slate-600">
-                  <th className="pb-2 font-medium pr-4">Invoice No.</th>
-                  <th className="pb-2 font-medium pr-4">Due Date</th>
-                  <th className="pb-2 font-medium pr-4 text-right">Available</th>
-                  <th className="pb-2 font-medium pr-4">Full</th>
-                  <th className="pb-2 font-medium pr-4">Payment Type</th>
-                  <th className="pb-2 font-medium pr-4">Payment Date</th>
-                  <th className="pb-2 font-medium pr-4 text-right">Amount Paid</th>
-                  <th className="pb-2 font-medium pr-4">Reference No.</th>
-                  <th className="pb-2 w-12"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {detailRows.length === 0 && (
-                  <tr>
-                    <td colSpan={9} className="py-6 text-center text-slate-400">
-                      Select an invoice to create payment details.
-                    </td>
-                  </tr>
-                )}
-                {detailRows.map(row => {
-                  const invoice = invoiceById[row.invoiceId]
-                  const availableAmount = row.invoiceId ? getRowAvailableAmount(detailRows, row.invoiceId, row.key) : 0
-                  const paymentTypeOptions = getPaymentTypeOptionsForRow(row)
-                  return (
-                    <tr key={row.key} className="border-b last:border-b-0">
-                      <td className="py-3 pr-4">
-                        <div className="flex items-center gap-2 border rounded px-3 py-2 bg-white min-w-[12rem]">
-                          <Search className="text-slate-400 shrink-0" size={15} />
-                          <select
-                            value={row.invoiceId}
-                            onChange={e => updateDetailRow(row.key, { invoiceId: e.target.value })}
-                            className="w-full bg-transparent outline-none text-sm"
-                          >
-                            <option value="">Select invoice</option>
-                            {selectedInvoiceOptions.map(option => (
-                              <option key={option.value} value={option.value}>{option.label}</option>
-                            ))}
-                          </select>
-                        </div>
-                      </td>
-                      <td className="py-3 pr-4">
-                        <span className="text-slate-600">{invoice?.dueDate || '-'}</span>
-                      </td>
-                      <td className="py-3 pr-4 text-right tabular-nums text-slate-700">
-                        {formatMoney(availableAmount)}
-                      </td>
-                      <td className="py-3 pr-4">
-                        <Toggle
-                          checked={row.isFullyPaid}
-                          onChange={value => updateDetailRow(row.key, {
-                            isFullyPaid: value,
-                            amountPaid: value && row.invoiceId ? getRowAvailableAmount(detailRows, row.invoiceId, row.key) : row.amountPaid,
-                          })}
-                        />
-                      </td>
-                      <td className="py-3 pr-4">
-                        <div className="flex items-center gap-2 border rounded px-3 py-2 bg-white min-w-[13rem]">
-                          <CreditCard className="text-slate-400 shrink-0" size={15} />
-                          <select
-                            value={row.paymentTypeParameterId}
-                            onChange={e => updateDetailRow(row.key, { paymentTypeParameterId: e.target.value })}
-                            className="w-full bg-transparent outline-none text-sm"
-                          >
-                            <option value="">Select payment type</option>
-                            {paymentTypeOptions.map(type => (
-                              <option key={type.id} value={type.id}>{type.name}</option>
-                            ))}
-                          </select>
-                        </div>
-                      </td>
-                      <td className="py-3 pr-4">
-                        <div className="flex items-center gap-2 border rounded px-3 py-2 bg-white min-w-[11rem]">
-                          <Calendar className="text-slate-400 shrink-0" size={15} />
-                          <input
-                            type="date"
-                            value={row.paymentDate}
-                            onChange={e => updateDetailRow(row.key, { paymentDate: e.target.value })}
-                            className="w-full bg-transparent outline-none text-sm"
-                          />
-                        </div>
-                      </td>
-                      <td className="py-3 pr-4">
-                        <div className="flex items-center gap-2 border rounded px-3 py-2 bg-white min-w-[11rem]">
-                          <DollarSign className="text-slate-400 shrink-0" size={15} />
-                          <CurrencyInput
-                            value={Number(row.amountPaid || 0)}
-                            onChange={value => updateDetailRow(row.key, { amountPaid: value })}
-                            className="w-full bg-transparent outline-none text-sm text-right"
-                          />
-                        </div>
-                      </td>
-                      <td className="py-3 pr-4">
-                        <div className={`flex items-center gap-2 border rounded px-3 py-2 bg-white min-w-[13rem] ${hasPaymentReferenceError(row) ? 'border-rose-500' : ''}`}>
-                          <Hash className={`${hasPaymentReferenceError(row) ? 'text-rose-500' : 'text-slate-400'} shrink-0`} size={15} />
-                          <input
-                            value={row.paymentReferenceNo}
-                            onChange={e => updateDetailRow(row.key, { paymentReferenceNo: e.target.value })}
-                            placeholder="Reference no."
-                            className="w-full bg-transparent outline-none text-sm"
-                          />
-                        </div>
-                        {hasPaymentReferenceError(row) && (
-                          <div className="mt-1 text-sm text-rose-600">Required for non-cash payment types</div>
-                        )}
-                      </td>
-                      <td className="py-3 text-right">
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveDetailRow(row.key)}
-                          className="inline-flex h-9 w-9 items-center justify-center rounded bg-rose-500 text-white hover:bg-rose-600"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </td>
+            {(() => {
+              const showRefColumn = detailRows.some(row => !isCashPaymentType(paymentTypeById[row.paymentTypeParameterId]))
+              const colCount = showRefColumn ? 6 : 5
+              return (
+                <table className="min-w-full text-sm border-separate" style={{ borderSpacing: '0 0' }}>
+                  <thead>
+                    <tr className="border-b text-left text-slate-600">
+                      <th className="pb-2 font-medium pr-3">Invoice No.</th>
+                      <th className="pb-2 font-medium pr-3">Payment Type</th>
+                      <th className="pb-2 font-medium pr-3">Payment Date</th>
+                      <th className="pb-2 font-medium pr-3 text-right">Amount Paid</th>
+                      {showRefColumn && <th className="pb-2 font-medium pr-3">Reference No.</th>}
+                      <th className="pb-2 w-9" />
                     </tr>
-                  )
-                })}
-              </tbody>
-            </table>
+                  </thead>
+                  <tbody>
+                    {detailRows.length === 0 && (
+                      <tr>
+                        <td colSpan={colCount} className="py-6 text-center text-slate-400">
+                          Select an invoice to create payment details.
+                        </td>
+                      </tr>
+                    )}
+                    {detailRows.map(row => {
+                      const paymentTypeOptions = getPaymentTypeOptionsForRow(row)
+                      const rowIsCash = isCashPaymentType(paymentTypeById[row.paymentTypeParameterId])
+                      return (
+                        <tr key={row.key} className="border-b last:border-b-0">
+                          <td className="py-2 pr-3 align-top">
+                            <div className="flex items-center gap-2 border rounded px-3 py-2 bg-white w-full">
+                              <Search className="text-slate-400 shrink-0" size={15} />
+                              <select
+                                value={row.invoiceId}
+                                onChange={e => updateDetailRow(row.key, { invoiceId: e.target.value })}
+                                className="w-full bg-transparent outline-none text-sm"
+                              >
+                                <option value="">Select invoice</option>
+                                {selectedInvoiceOptions.map(option => (
+                                  <option key={option.value} value={option.value}>{option.label}</option>
+                                ))}
+                              </select>
+                            </div>
+                          </td>
+                          <td className="py-2 pr-3 align-top">
+                            <div className="flex items-center gap-2 border rounded px-3 py-2 bg-white w-full">
+                              <CreditCard className="text-slate-400 shrink-0" size={15} />
+                              <select
+                                value={row.paymentTypeParameterId}
+                                onChange={e => updateDetailRow(row.key, { paymentTypeParameterId: e.target.value })}
+                                className="w-full bg-transparent outline-none text-sm"
+                              >
+                                <option value="">Select payment type</option>
+                                {paymentTypeOptions.map(type => (
+                                  <option key={type.id} value={type.id}>{type.name}</option>
+                                ))}
+                              </select>
+                            </div>
+                          </td>
+                          <td className="py-2 pr-3 align-top">
+                            <div className="flex items-center gap-2 border rounded px-3 py-2 bg-white w-full">
+                              <Calendar className="text-slate-400 shrink-0" size={15} />
+                              <input
+                                type="date"
+                                value={row.paymentDate}
+                                onChange={e => updateDetailRow(row.key, { paymentDate: e.target.value })}
+                                className="w-full bg-transparent outline-none text-sm"
+                              />
+                            </div>
+                          </td>
+                          <td className="py-2 pr-3 align-top">
+                            <div className="flex items-center gap-2 border rounded px-3 py-2 bg-white w-full">
+                              <DollarSign className="text-slate-400 shrink-0" size={15} />
+                              <CurrencyInput
+                                value={Number(row.amountPaid || 0)}
+                                onChange={value => updateDetailRow(row.key, { amountPaid: value })}
+                                className="w-full bg-transparent outline-none text-sm text-right"
+                              />
+                            </div>
+                          </td>
+                          {showRefColumn && (
+                            rowIsCash
+                              ? <td className="py-2 pr-3 align-top" />
+                              : (
+                                <td className="py-2 pr-3 align-top">
+                                  <div className={`flex items-center gap-2 border rounded px-3 py-2 bg-white w-full ${hasPaymentReferenceError(row) ? 'border-rose-500' : ''}`}>
+                                    <Hash className={`${hasPaymentReferenceError(row) ? 'text-rose-500' : 'text-slate-400'} shrink-0`} size={15} />
+                                    <input
+                                      value={row.paymentReferenceNo}
+                                      onChange={e => updateDetailRow(row.key, { paymentReferenceNo: e.target.value })}
+                                      placeholder="Reference no."
+                                      className="w-full bg-transparent outline-none text-sm"
+                                    />
+                                  </div>
+                                  {hasPaymentReferenceError(row) && (
+                                    <div className="mt-1 text-sm text-rose-600">Required for non-cash payment types</div>
+                                  )}
+                                </td>
+                              )
+                          )}
+                          <td className="py-2 align-top w-9 whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveDetailRow(row.key)}
+                              className="inline-flex h-9 w-9 items-center justify-center rounded bg-rose-500 text-white hover:bg-rose-600"
+                            >
+                              <Trash2 size={14} />
+                            </button>
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
+              )
+            })()}
           </div>
 
           <div className="flex justify-end mt-4">
@@ -1368,6 +1354,8 @@ export default function ManagePayment() {
           </div>
         </Section>
 
+        </div>
+
         <Section title="Payment Summary">
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.2fr)_minmax(20rem,1fr)] gap-6 items-start">
             <div>
@@ -1377,7 +1365,8 @@ export default function ManagePayment() {
                   value={form.remarks}
                   onChange={e => updateForm('remarks', e.target.value)}
                   placeholder="Optional remarks"
-                  className="w-full p-3 bg-transparent outline-none h-36 text-sm resize-none"
+                  disabled={isReadOnly}
+                  className={`w-full p-3 bg-transparent outline-none h-36 text-sm resize-none${isReadOnly ? ' cursor-not-allowed' : ''}`}
                 />
               </div>
             </div>

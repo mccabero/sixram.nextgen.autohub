@@ -40,7 +40,6 @@ const ManageAppointment = lazy(() => import('../pages/operations/ManageAppointme
 const Invoice = lazy(() => import('../pages/operations/Invoice'))
 const Deposit = lazy(() => import('../pages/operations/Deposit'))
 const Payment = lazy(() => import('../pages/operations/Payment'))
-const AccountsReceivable = lazy(() => import('../pages/operations/AccountsReceivable'))
 const ManagePayment = lazy(() => import('../pages/operations/ManagePayment'))
 const Expenses = lazy(() => import('../pages/operations/Expenses'))
 const ManageExpenses = lazy(() => import('../pages/operations/ManageExpenses'))
@@ -89,8 +88,6 @@ const IncentivesSA = lazy(() => import('../pages/reports/IncentivesSA'))
 const CommissionsTech = lazy(() => import('../pages/reports/CommissionsTech'))
 const CommissionsSA = lazy(() => import('../pages/reports/CommissionsSA'))
 const CreditCardPayment = lazy(() => import('../pages/reports/CreditCardPayment'))
-const AccountsReceivableDailyReport = lazy(() => import('../pages/reports/AccountsReceivableDaily'))
-const AccountsReceivableMonthlyReport = lazy(() => import('../pages/reports/AccountsReceivableMonthly'))
 const PaymentTypeReport = lazy(() => import('../pages/reports/PaymentType'))
 const InventoryProductsReport = lazy(() => import('../pages/reports/InventoryProducts'))
 const InventoryCheckReport = lazy(() => import('../pages/reports/InventoryCheck'))
@@ -196,9 +193,6 @@ export default function AppRoutes() {
           <Route path="/operations/payment" element={<Payment />} />
           <Route path="/operations/payment/add" element={<ManagePayment />} />
           <Route path="/operations/payment/:id" element={<ManagePayment />} />
-          <Route path="/operations/accounts-receivable" element={<AccountsReceivable />} />
-          <Route path="/operations/payment-reminder" element={<AccountsReceivable />} />
-          <Route path="/operations/payment-reminders" element={<AccountsReceivable />} />
           <Route path="/operations/expenses" element={<Expenses />} />
           <Route path="/operations/camera-events" element={<Navigate to="/administrators/camera-events" replace />} />
           <Route path="/management" element={<Management />} />
@@ -263,8 +257,6 @@ export default function AppRoutes() {
           <Route path="/reports/commissions-tech" element={<CommissionsTech />} />
           <Route path="/reports/commissions-sa" element={<CommissionsSA />} />
           <Route path="/reports/credit-card-payment" element={<CreditCardPayment />} />
-          <Route path="/reports/accounts-receivable-daily" element={<AccountsReceivableDailyReport />} />
-          <Route path="/reports/accounts-receivable-monthly" element={<AccountsReceivableMonthlyReport />} />
           <Route path="/reports/payment-type" element={<PaymentTypeReport />} />
           <Route path="/reports/inventory-products" element={<InventoryProductsReport />} />
           <Route path="/reports/inventory-checks" element={<InventoryCheckReport />} />

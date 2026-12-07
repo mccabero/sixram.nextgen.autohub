@@ -13,6 +13,10 @@ import { useShowIsChanganOption } from '../hooks/useShowIsChanganOption'
 
 const TABS = ['General Information', 'Inspections', 'Service History']
 
+// Module-level cache — persists across navigations without re-fetching
+let _modelsCache: { id: number; name: string; makeName: string }[] | null = null
+let _modelsFetch: Promise<{ id: number; name: string; makeName: string }[]> | null = null
+
 type SearchableSelectOption = { value: string; label: string; subtitle?: string }
 
 function SearchableSelect({ options, value, displayValue, onChange, onSearch, onOpen, disabled, placeholder, loading, noResultsText }: {
@@ -119,9 +123,6 @@ type VehicleForm = Partial<Vehicle> & {
   vin?: string
   engineNo?: string
   chasisNo?: string
-  engineTypeParameterId?: number
-  engineSizeParameterId?: number
-  odometerParameterId?: number
   customerSearch?: string
   isChangan?: boolean
 }
@@ -164,7 +165,6 @@ export default function ManageVehicle(){
   const [vehicleModelResults, setVehicleModelResults] = useState<{ id: number; name: string; makeName: string }[]>([])
   const [showModelDrop, setShowModelDrop] = useState(false)
   const [modelSearchLoading, setModelSearchLoading] = useState(false)
-  const allModelsCache = useRef<{ id: number; name: string; makeName: string }[] | null>(null)
   const modelDebounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(()=>{
@@ -245,6 +245,9 @@ export default function ManageVehicle(){
     return () => ctl.abort()
   }, [isAdd, selectedCustomerId, form.customerId, showToast])
 
+  // Preload vehicle models in background on mount so the dropdown is instant
+  useEffect(() => { loadAndCacheModels().catch(() => {}) }, [])
+
   function updateField<K extends keyof VehicleForm>(key: K, value: VehicleForm[K]){ setForm(f=> ({ ...f, [key]: value })); setErrors(e => ({ ...e, [String(key)]: '' })) }
 
   function validate(){
@@ -318,23 +321,32 @@ export default function ManageVehicle(){
     }, 300)
   }
 
-  async function loadAndCacheModels(): Promise<{ id: number; name: string }[]> {
+  async function loadAndCacheModels(): Promise<{ id: number; name: string; makeName: string }[]> {
+    if (_modelsCache) return _modelsCache
+    if (_modelsFetch) return _modelsFetch
     const token = typeof window !== 'undefined' ? localStorage.getItem('auth_token') : null
     const headers: Record<string, string> = { Accept: 'application/json' }
     if (token) headers['Authorization'] = `Bearer ${token}`
-    const res = await fetch('/api/config/vehicle-models', { headers })
-    if (!res.ok) throw new Error('Failed to load vehicle models')
-    const data = await res.json()
-    const items: any[] = Array.isArray(data) ? data : (data?.items ?? data?.data ?? [])
-    const mapped = items
-      .map((m: any) => ({
-        id: Number(m?.id ?? m?.vehicleModelId ?? 0),
-        name: String(m?.name ?? m?.modelName ?? m?.vehicleModel ?? ''),
-        makeName: String(m?.vehicleMake?.name ?? m?.makeName ?? m?.make ?? ''),
-      }))
-      .filter(m => m.name)
-    allModelsCache.current = mapped
-    return mapped
+    _modelsFetch = fetch('/api/config/vehicle-models', { headers })
+      .then(res => {
+        if (!res.ok) throw new Error('Failed to load vehicle models')
+        return res.json()
+      })
+      .then(data => {
+        const items: any[] = Array.isArray(data) ? data : (data?.items ?? data?.data ?? [])
+        const mapped = items
+          .map((m: any) => ({
+            id: Number(m?.id ?? m?.vehicleModelId ?? 0),
+            name: String(m?.name ?? m?.modelName ?? m?.vehicleModel ?? ''),
+            makeName: String(m?.vehicleMake?.name ?? m?.makeName ?? m?.make ?? ''),
+          }))
+          .filter(m => m.name)
+        _modelsCache = mapped
+        _modelsFetch = null
+        return mapped
+      })
+      .catch(err => { _modelsFetch = null; throw err })
+    return _modelsFetch
   }
 
   function handleModelSearch(value: string) {
@@ -342,9 +354,9 @@ export default function ManageVehicle(){
     updateField('vehicleModelId', undefined)
     if (modelDebounceTimer.current) clearTimeout(modelDebounceTimer.current)
     if (!value.trim()) { setShowModelDrop(false); setVehicleModelResults([]); return }
-    if (allModelsCache.current) {
+    if (_modelsCache) {
       const lq = value.toLowerCase()
-      setVehicleModelResults(allModelsCache.current.filter(m =>
+      setVehicleModelResults(_modelsCache.filter(m =>
         m.name.toLowerCase().includes(lq) || m.makeName.toLowerCase().includes(lq)
       ).slice(0, 10))
       setShowModelDrop(true)
@@ -371,7 +383,7 @@ export default function ManageVehicle(){
     setShowModelDrop(true)
     setModelSearchLoading(true)
     try {
-      const all = allModelsCache.current ?? await loadAndCacheModels()
+      const all = _modelsCache ?? await loadAndCacheModels()
       const q = String(form.model ?? '').trim().toLowerCase()
       setVehicleModelResults(q ? all.filter(m =>
         m.name.toLowerCase().includes(q) || m.makeName.toLowerCase().includes(q)
@@ -540,7 +552,7 @@ export default function ManageVehicle(){
                             onSearch={handleModelSearch}
                             onOpen={openModelDropdown}
                             onChange={id => {
-                              const sel = vehicleModelResults.find(m => String(m.id) === id) ?? allModelsCache.current?.find(m => String(m.id) === id)
+                              const sel = vehicleModelResults.find(m => String(m.id) === id) ?? _modelsCache?.find(m => String(m.id) === id)
                               if (sel) selectModel(sel)
                             }}
                             loading={modelSearchLoading}

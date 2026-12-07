@@ -21,14 +21,6 @@ function readInt(body: Record<string, unknown>, ...keys: string[]) {
   return 0;
 }
 
-async function getDefaultParameterId() {
-  const p = await prisma.parameter.findFirst({
-    orderBy: { Id: "asc" },
-    select: { Id: true },
-  });
-  return p?.Id ?? 1;
-}
-
 export async function POST(request: Request) {
   const body = await readJsonRecord(request);
 
@@ -104,7 +96,6 @@ export async function POST(request: Request) {
       });
     }
 
-    const defaultParamId = await getDefaultParameterId();
     const resolvedModelId =
       vehicleModelId > 0
         ? vehicleModelId
@@ -122,9 +113,6 @@ export async function POST(request: Request) {
         VehicleModelId: resolvedModelId,
         YearModel: yearModel,
         IsChangan: false,
-        OdometerParameterId: defaultParamId,
-        EngineSizeParameterId: defaultParamId,
-        EngineTypeParameterId: defaultParamId,
         CreatedById: 1,
         CreatedDateTime: now,
         UpdatedById: 1,

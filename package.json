@@ -23,7 +23,8 @@
     "seed:carwash": "node scripts/seed-services.mjs && node scripts/seed-packages.mjs",
     "seed:products": "node scripts/seed-products.mjs",
     "seed:product-items": "node scripts/seed-product-items.mjs",
-    "seed:products:all": "node scripts/seed-products.mjs && node scripts/seed-product-items.mjs"
+    "seed:products:all": "node scripts/seed-products.mjs && node scripts/seed-product-items.mjs",
+    "seed:payment-types": "node scripts/seed-payment-types.mjs"
   },
   "dependencies": {
     "@fullcalendar/core": "^6.1.20",

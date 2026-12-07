@@ -13,9 +13,6 @@ export interface Vehicle {
   vin?: string
   engineNo?: string
   chasisNo?: string
-  engineTypeParameterId?: number
-  engineSizeParameterId?: number
-  odometerParameterId?: number
   customerName: string
   customerId?: number | string
   mobile: string
@@ -106,24 +103,6 @@ function mapToVehicle(a: ApiVehicle): Vehicle {
     vin: a?.vin ?? a?.VIN ?? a?.vinNumber ?? a?.chassisVin ?? '',
     engineNo: a?.engineNo ?? a?.engineNumber ?? a?.engine_number ?? a?.engine ?? a?.EngineNo ?? '',
     chasisNo: a?.chasisNo ?? a?.ChasisNo ?? a?.chasis_number ?? a?.chasis ?? a?.chassis ?? a?.chassis_number ?? '',
-    engineTypeParameterId: ((): number | undefined => {
-      const v = a?.engineTypeParameterId ?? a?.engine_type_parameter_id ?? a?.engineTypeId ?? a?.engineType?.id ?? a?.EngineTypeParameterId ?? a?.engine_type_id
-      if (v == null) return undefined
-      const n = Number(v)
-      return Number.isNaN(n) ? undefined : n
-    })(),
-    engineSizeParameterId: ((): number | undefined => {
-      const v = a?.engineSizeParameterId ?? a?.engine_size_parameter_id ?? a?.engineSizeId ?? a?.engineSize?.id ?? a?.EngineSizeParameterId ?? a?.engine_size_id
-      if (v == null) return undefined
-      const n = Number(v)
-      return Number.isNaN(n) ? undefined : n
-    })(),
-    odometerParameterId: ((): number | undefined => {
-      const v = a?.odometerParameterId ?? a?.odometer_parameter_id ?? a?.odometerId ?? a?.odometer?.id ?? a?.OdometerParameterId ?? a?.odometer_type_parameter_id ?? a?.odometer_type_id
-      if (v == null) return undefined
-      const n = Number(v)
-      return Number.isNaN(n) ? undefined : n
-    })(),
     customerName: String(customerName),
     customerId: customerId == null ? undefined : customerId,
     mobile: String(mobile),

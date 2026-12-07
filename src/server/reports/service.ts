@@ -2,7 +2,7 @@ import { prisma } from "@/server/db/prisma";
 import { OperationServiceError } from "@/server/operations/inspections";
 import { getEstimate } from "@/server/operations/estimates";
 import { getInspection } from "@/server/operations/inspections";
-import { getInvoice, listAccountsReceivable } from "@/server/operations/invoices";
+import { getInvoice } from "@/server/operations/invoices";
 import { getJobOrder } from "@/server/operations/job-orders";
 import { getPayment } from "@/server/operations/payments";
 import {
@@ -378,72 +378,6 @@ export async function buildPaymentTypePrintPage(searchParams: URLSearchParams) {
             row.customerName,
             row.particulars,
             row.amountPaid,
-          ]),
-        },
-      ],
-    } satisfies PrintPage,
-  };
-}
-
-export async function buildAccountsReceivablePrintPage(
-  searchParams: URLSearchParams,
-  singleDay: boolean,
-) {
-  const range = parseReportDateRange(searchParams, { singleDay });
-  const report = await buildAccountsReceivableReport(range);
-  const title = singleDay
-    ? "Accounts Receivable Daily Report"
-    : "Accounts Receivable Monthly Report";
-
-  return {
-    filename: `${singleDay ? "AR-DAILY" : "AR-MONTHLY"}-${formatCompactDate(range.startDate)}-${formatCompactDate(range.endDate)}.html`,
-    page: {
-      title,
-      subtitle: dateCoverage(range),
-      companies: await getCompanies(),
-      summaries: [
-        {
-          title: "Totals",
-          items: [
-            { label: "Invoice Amount", value: report.totals.invoiceAmount },
-            { label: "Discount", value: report.totals.discountAmount },
-            { label: "Deposit", value: report.totals.depositAmount },
-            { label: "Paid", value: report.totals.paidAmount },
-            { label: "Balance Due", value: report.totals.balanceDue },
-            { label: "Current", value: report.totals.currentCount },
-            { label: "Overdue", value: report.totals.overdueCount },
-          ],
-        },
-      ],
-      tables: [
-        {
-          columns: [
-            "Invoice Date",
-            "Due Date",
-            "Customer",
-            "Invoice No.",
-            "Job Order No.",
-            "Invoice Amount",
-            "Discount",
-            "Deposit",
-            "Paid",
-            "Balance Due",
-            "Days Overdue",
-            "Status",
-          ],
-          rows: report.rows.map((row) => [
-            row.invoiceDate,
-            row.dueDate,
-            row.customerName,
-            row.invoiceNo,
-            row.jobOrderNo,
-            row.invoiceAmount,
-            row.discountAmount,
-            row.depositAmount,
-            row.paidAmount,
-            row.balanceDue,
-            row.daysOverdue,
-            row.status,
           ]),
         },
       ],
@@ -912,27 +846,6 @@ async function buildPaymentTypeReport(paymentTypeId: number, range: DateRange) {
         sum(rows.filter((row) => row.isDeposit), (row) => row.amountPaid),
       ),
       totalAmount: round(sum(rows, (row) => row.amountPaid)),
-    },
-  };
-}
-
-async function buildAccountsReceivableReport(range: DateRange) {
-  const params = new URLSearchParams({
-    start: formatInputDate(range.startDate),
-    end: formatInputDate(range.endDate),
-  });
-  const rows = await listAccountsReceivable(params);
-
-  return {
-    rows,
-    totals: {
-      invoiceAmount: round(sum(rows, (row) => Number(row.invoiceAmount))),
-      discountAmount: round(sum(rows, (row) => Number(row.discountAmount))),
-      depositAmount: round(sum(rows, (row) => Number(row.depositAmount))),
-      paidAmount: round(sum(rows, (row) => Number(row.paidAmount))),
-      balanceDue: round(sum(rows, (row) => Number(row.balanceDue))),
-      currentCount: rows.filter((row) => Number(row.daysOverdue) === 0).length,
-      overdueCount: rows.filter((row) => Number(row.daysOverdue) > 0).length,
     },
   };
 }

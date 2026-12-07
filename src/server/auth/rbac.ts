@@ -62,11 +62,6 @@ const pageRoutes: RoutePermissionRule[] = [
     prefix: true,
   },
   {
-    path: "/operations/accounts-receivable",
-    permission: "page.operations.accounts_receivable.view",
-    prefix: true,
-  },
-  {
     path: "/operations/quick-sales",
     permission: "page.operations.quick_sales.view",
     prefix: true,

@@ -7,8 +7,6 @@ import { useToast } from '../contexts/toast'
 import { getParametersByGroup } from '../services/configService'
 import { openInventoryCheckReportPdf, openInventoryProductsReportPdf } from '../services/managementService'
 import {
-  openAccountsReceivableDailyReportPdf,
-  openAccountsReceivableMonthlyReportPdf,
   openCommissionsSAReportPdf,
   openCommissionsTechReportPdf,
   openCreditCardPaymentReportPdf,
@@ -27,8 +25,6 @@ type PdfReportKey =
   | 'commissions-tech'
   | 'commissions-sa'
   | 'credit-card-payment'
-  | 'accounts-receivable-daily'
-  | 'accounts-receivable-monthly'
   | 'payment-type'
   | 'inventory-check'
 
@@ -105,15 +101,6 @@ const BASE_REPORT_GROUPS: Array<{
       { label: 'Out of Stock Products', to: '/reports/inventory-products?status=out-of-stock', withDateRange: false, inventoryStatus: 'out-of-stock' },
       { label: 'End of Day Inventory Check', to: '/reports/inventory-checks?type=end-of-day', openAsPdf: true, pdfReportKey: 'inventory-check', inventoryCheckType: 'end-of-day' },
       { label: 'Month End Inventory Check', to: '/reports/inventory-checks?type=month-end', openAsPdf: true, pdfReportKey: 'inventory-check', inventoryCheckType: 'month-end' },
-    ],
-  },
-  {
-    title: 'Receivables',
-    iconBg: 'bg-emerald-600',
-    Icon: CreditCard,
-    reports: [
-      { label: 'Accounts Receivable Daily', to: '/reports/accounts-receivable-daily', openAsPdf: true, pdfReportKey: 'accounts-receivable-daily', singleDayOnly: true },
-      { label: 'Accounts Receivable Monthly', to: '/reports/accounts-receivable-monthly', openAsPdf: true, pdfReportKey: 'accounts-receivable-monthly' },
     ],
   },
   {
@@ -306,18 +293,6 @@ export default function Reports() {
 
       if (selectedReport.pdfReportKey === 'credit-card-payment') {
         await openCreditCardPaymentReportPdf(startDate, endDate)
-        closeDateModal()
-        return
-      }
-
-      if (selectedReport.pdfReportKey === 'accounts-receivable-daily') {
-        await openAccountsReceivableDailyReportPdf(startDate, endDate)
-        closeDateModal()
-        return
-      }
-
-      if (selectedReport.pdfReportKey === 'accounts-receivable-monthly') {
-        await openAccountsReceivableMonthlyReportPdf(startDate, endDate)
         closeDateModal()
         return
       }

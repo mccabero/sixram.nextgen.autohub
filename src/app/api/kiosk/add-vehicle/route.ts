@@ -13,14 +13,6 @@ function readInt(body: Record<string, unknown>, ...keys: string[]) {
   return 0;
 }
 
-async function getDefaultParameterId() {
-  const p = await prisma.parameter.findFirst({
-    orderBy: { Id: "asc" },
-    select: { Id: true },
-  });
-  return p?.Id ?? 1;
-}
-
 export async function POST(request: Request) {
   const body = await readJsonRecord(request);
   if (!body) return badRequest("Request body is required.");
@@ -45,7 +37,6 @@ export async function POST(request: Request) {
 
   try {
     const now = new Date();
-    const defaultParamId = await getDefaultParameterId();
     const vehicleModelId = readInt(body, "vehicleModelId");
     const yearModel = readInt(body, "yearModel", "year");
 
@@ -60,9 +51,6 @@ export async function POST(request: Request) {
         VehicleModelId: resolvedModelId,
         YearModel: yearModel,
         IsChangan: false,
-        OdometerParameterId: defaultParamId,
-        EngineSizeParameterId: defaultParamId,
-        EngineTypeParameterId: defaultParamId,
         CreatedById: 1,
         CreatedDateTime: now,
         UpdatedById: 1,

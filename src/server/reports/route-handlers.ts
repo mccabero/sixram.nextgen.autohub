@@ -5,7 +5,6 @@ import { authorizeApiRequest } from "@/server/auth/guard";
 import { OperationServiceError } from "@/server/operations/inspections";
 import { printHtmlResponse, type PrintPage } from "@/server/reports/html";
 import {
-  buildAccountsReceivablePrintPage,
   buildCreditCardPaymentPrintPage,
   buildDailySalesJson,
   buildDailySalesPrintPage,
@@ -57,18 +56,6 @@ export async function handleCreditCardPaymentPrint(request: Request) {
 export async function handlePaymentTypePrint(request: Request) {
   return printReport(request, () =>
     buildPaymentTypePrintPage(new URL(request.url).searchParams),
-  );
-}
-
-export async function handleAccountsReceivableDailyPrint(request: Request) {
-  return printReport(request, () =>
-    buildAccountsReceivablePrintPage(new URL(request.url).searchParams, true),
-  );
-}
-
-export async function handleAccountsReceivableMonthlyPrint(request: Request) {
-  return printReport(request, () =>
-    buildAccountsReceivablePrintPage(new URL(request.url).searchParams, false),
   );
 }
 

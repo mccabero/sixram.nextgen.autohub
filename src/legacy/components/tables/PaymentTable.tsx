@@ -142,16 +142,6 @@ export default function PaymentTable({ items }: { items?: Item[] }){
         addLabel="Add Payment"
         onAdd={handleAdd}
         stats={[{ label: 'Total', value: counts.all }]}
-        rightExtra={(
-          <button
-            type="button"
-            onClick={() => navigate('/operations/accounts-receivable')}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white text-sm font-medium text-slate-700 ring-1 ring-slate-200 shadow-sm transition hover:bg-slate-50 dark:bg-slate-800 dark:text-slate-200 dark:ring-slate-700 dark:hover:bg-slate-700"
-          >
-            <CreditCard size={16} />
-            Receivables
-          </button>
-        )}
       />
 
       <ConfirmModal isOpen={showDeleteConfirm} title="Confirm Delete" message="Are you sure you want to delete this record?" confirmLabel="Delete" cancelLabel="Cancel" onConfirm={confirmDelete} onCancel={() => { setShowDeleteConfirm(false); setDeleteTargetId(null) }} loading={isDeleting} />

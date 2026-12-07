@@ -144,14 +144,6 @@ export const getInvoicesSummary = () =>
 export const getPaymentsSummary = () =>
   sendJson('/api/operations/payments/summary', 'GET')
 
-export const getAccountsReceivableSummary = (start?: string, end?: string) => {
-  const params = new URLSearchParams()
-  if (start) params.set('start', start)
-  if (end) params.set('end', end)
-  const query = params.toString()
-  return sendJson(`/api/operations/accounts-receivable/summary${query ? `?${query}` : ''}`, 'GET')
-}
-
 export const getDailySalesReport = (start: string, end: string) =>
   sendJson(`/api/operations/reports/daily-sales?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`, 'GET')
 
@@ -176,22 +168,6 @@ export async function openCreditCardPaymentReportPdf(start: string, end: string)
     `/api/operations/reports/credit-card-payment/print?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`,
     'Loading credit card payment report...',
     'Generating credit card payment report...'
-  )
-}
-
-export async function openAccountsReceivableDailyReportPdf(start: string, end: string): Promise<void> {
-  await openPdfInNewTab(
-    `/api/operations/reports/accounts-receivable-daily/print?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`,
-    'Loading accounts receivable daily report...',
-    'Generating accounts receivable daily report...'
-  )
-}
-
-export async function openAccountsReceivableMonthlyReportPdf(start: string, end: string): Promise<void> {
-  await openPdfInNewTab(
-    `/api/operations/reports/accounts-receivable-monthly/print?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`,
-    'Loading accounts receivable monthly report...',
-    'Generating accounts receivable monthly report...'
   )
 }
 

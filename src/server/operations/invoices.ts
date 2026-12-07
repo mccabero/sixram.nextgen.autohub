@@ -138,11 +138,6 @@ const invoiceDetailSelect = {
   },
 } as const;
 
-type DateRange = {
-  startDate: Date;
-  endDate: Date;
-};
-
 export async function listInvoices() {
   const rows = await prisma.invoice.findMany({
     orderBy: { Id: "asc" },
@@ -262,120 +257,6 @@ export async function listInvoiceSummary() {
       status: row.JobStatus?.Name ?? "",
     };
   });
-}
-
-export async function listAccountsReceivable(searchParams: URLSearchParams) {
-  const range = parseAccountsReceivableDateRange(searchParams);
-  const endExclusive = addDays(range.endDate, 1);
-
-  const invoices = (
-    await prisma.invoice.findMany({
-      select: {
-        Id: true,
-        JobOrderId: true,
-        CustomerId: true,
-        IsChangan: true,
-        InvoiceNo: true,
-        InvoiceDate: true,
-        DueDate: true,
-        CreatedDateTime: true,
-        TotalAmount: true,
-        LaborDiscount: true,
-        AdditionalDiscount: true,
-        Customer: {
-          select: {
-            FirstName: true,
-            LastName: true,
-            CompanyName: true,
-          },
-        },
-        JobOrder: {
-          select: {
-            ReferenceNo: true,
-          },
-        },
-        JobStatus: {
-          select: {
-            Name: true,
-          },
-        },
-      },
-    })
-  )
-    .filter((invoice) => {
-      const date = invoice.InvoiceDate ?? invoice.CreatedDateTime;
-      return date >= range.startDate && date < endExclusive;
-    })
-    .filter((invoice) => !isInactiveStatusName(invoice.JobStatus?.Name ?? ""))
-    .sort((left, right) => {
-      const leftDate = left.InvoiceDate ?? left.CreatedDateTime;
-      const rightDate = right.InvoiceDate ?? right.CreatedDateTime;
-      const dateCompare = leftDate.getTime() - rightDate.getTime();
-      if (dateCompare !== 0) return dateCompare;
-      return (left.InvoiceNo ?? "").localeCompare(right.InvoiceNo ?? "");
-    });
-
-  const invoiceIds = invoices.map((row) => row.Id);
-  const jobOrderIds = distinct(invoices.map((row) => row.JobOrderId));
-  const [depositTotals, paidTotals] = await Promise.all([
-    getDepositTotalsByJobOrder(jobOrderIds),
-    getPaidTotalsByInvoice(invoiceIds),
-  ]);
-  const today = startOfDay(new Date());
-
-  return invoices
-    .map((invoice) => {
-      const depositAmount = depositTotals.get(invoice.JobOrderId) ?? 0;
-      const paidAmount = paidTotals.get(invoice.Id) ?? 0;
-      const invoiceAmount = roundCurrency(numberFromDecimal(invoice.TotalAmount));
-      const balanceDue = roundCurrency(
-        Math.max(0, invoiceAmount - depositAmount - paidAmount),
-      );
-
-      if (balanceDue <= 0.0001) return null;
-
-      const invoiceDate = startOfDay(invoice.InvoiceDate ?? invoice.CreatedDateTime);
-      const dueDate = invoice.DueDate ? startOfDay(invoice.DueDate) : null;
-      const daysOutstanding = Math.max(0, daysBetween(invoiceDate, today));
-      const daysOverdue = dueDate ? Math.max(0, daysBetween(dueDate, today)) : 0;
-      const customer = customerName(invoice.Customer);
-      const companyName = invoice.Customer?.CompanyName?.trim() ?? "";
-
-      return {
-        invoiceId: invoice.Id,
-        customerId: invoice.CustomerId,
-        isChangan: invoice.IsChangan,
-        clientType: invoice.IsChangan ? "CHANGAN" : "BOSCH",
-        invoiceDate,
-        dueDate,
-        customerName: customer || companyName,
-        invoiceNo: invoice.InvoiceNo ?? "",
-        jobOrderNo: invoice.JobOrder?.ReferenceNo ?? "",
-        invoiceAmount,
-        discountAmount: roundCurrency(
-          numberFromDecimal(invoice.LaborDiscount) +
-            numberFromDecimal(invoice.AdditionalDiscount),
-        ),
-        depositAmount: roundCurrency(depositAmount),
-        paidAmount: roundCurrency(paidAmount),
-        balanceDue,
-        daysOutstanding,
-        daysOverdue,
-        status: daysOverdue > 0 ? "OVERDUE" : "CURRENT",
-      };
-    })
-    .filter((row): row is NonNullable<typeof row> => row !== null)
-    .sort((left, right) => {
-      const overdueCompare = right.daysOverdue - left.daysOverdue;
-      if (overdueCompare !== 0) return overdueCompare;
-
-      const leftSortDate = left.dueDate ?? left.invoiceDate;
-      const rightSortDate = right.dueDate ?? right.invoiceDate;
-      const dateCompare = leftSortDate.getTime() - rightSortDate.getTime();
-      if (dateCompare !== 0) return dateCompare;
-
-      return left.customerName.localeCompare(right.customerName);
-    });
 }
 
 export async function getInvoice(id: number) {
@@ -1159,44 +1040,6 @@ async function getPaidTotalsByInvoice(invoiceIds: number[]) {
   return totals;
 }
 
-function parseAccountsReceivableDateRange(
-  searchParams: URLSearchParams,
-): DateRange {
-  const startDate =
-    parseDateParam(searchParams.get("start")) ?? new Date(1900, 0, 1);
-  const endDate =
-    parseDateParam(searchParams.get("end")) ??
-    new Date(new Date().getFullYear() + 10, new Date().getMonth(), new Date().getDate());
-
-  if (endDate < startDate) {
-    throw new OperationServiceError(
-      "End date must be on or after the start date.",
-      400,
-      "End date must be on or after the start date.",
-    );
-  }
-
-  return {
-    startDate,
-    endDate,
-  };
-}
-
-function parseDateParam(value: string | null) {
-  if (!value) return null;
-
-  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  const parsed = dateOnly
-    ? new Date(Number(dateOnly[1]), Number(dateOnly[2]) - 1, Number(dateOnly[3]))
-    : new Date(value);
-
-  if (Number.isNaN(parsed.valueOf())) {
-    throw new OperationServiceError("Invalid date range.", 400, "Invalid date range.");
-  }
-
-  return startOfDay(parsed);
-}
-
 function customerName(
   customer: { FirstName: string | null; LastName: string | null } | null,
 ) {
@@ -1284,18 +1127,6 @@ function numberFromDecimal(value: { toString: () => string } | number | null) {
 
 function roundCurrency(value: number) {
   return Math.round((value + Number.EPSILON) * 100) / 100;
-}
-
-function startOfDay(value: Date) {
-  return new Date(value.getFullYear(), value.getMonth(), value.getDate());
-}
-
-function addDays(value: Date, days: number) {
-  return new Date(value.getFullYear(), value.getMonth(), value.getDate() + days);
-}
-
-function daysBetween(start: Date, end: Date) {
-  return Math.floor((end.getTime() - start.getTime()) / 86_400_000);
 }
 
 function distinct(values: number[]) {

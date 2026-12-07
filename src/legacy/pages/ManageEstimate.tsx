@@ -398,6 +398,7 @@ export default function ManageEstimate() {
   const selectedCustomerId = searchParams.get('customerId')
   const { showToast } = useToast()
   const modalSearchRef = useRef<HTMLInputElement>(null)
+  const autoAttachDoneRef = useRef(false)
   const showIsChanganOption = useShowIsChanganOption()
   const canEditPrice = useCanEditPricePermission()
   const { refresh: refreshNotifications } = useNotifications()
@@ -1172,26 +1173,71 @@ export default function ManageEstimate() {
       const inspection = await getInspectionById(String(inspectionId))
       const techs = inspection?.technicians ?? []
 
+      // Parse InspectionDetails JSON for technician names saved as text — these are written by
+      // buildInspectionDetailsPayload even when the user typed a name without selecting from the
+      // dropdown (so TechnicianUserId is null and no InspectionTechnician record was created).
+      let detailTechs: any[] = []
+      try {
+        const raw = inspection?.inspectionDetails
+        const details = raw ? (typeof raw === 'string' ? JSON.parse(raw) : raw) : null
+        if (Array.isArray(details?.technicians)) detailTechs = details.technicians
+      } catch {}
+
       function techToRow(t: any): TechRow {
         const uid = t.technicianUserId ?? t.TechnicianUserId ?? ''
         const user = t.technicianUser ?? t.TechnicianUser
-        const name = user ? `${user.firstName ?? user.FirstName ?? ''} ${user.lastName ?? user.LastName ?? ''}`.trim() : ''
+        // t.name is present for InspectionDetails-sourced entries (name typed without selecting)
+        const name = user
+          ? `${user.firstName ?? user.FirstName ?? ''} ${user.lastName ?? user.LastName ?? ''}`.trim()
+          : (t.name ?? '')
         return { key: String(++_rowKey), userId: String(uid), userName: name, search: name, suggestions: [], showDrop: false }
       }
 
-      const detailers = techs.filter((t: any) => !t.role || t.role === 'DETAILER')
-      const carWashers = techs.filter((t: any) => t.role === 'CAR_WASHER')
-      const newTechRows = detailers.length > 0 ? detailers.map(techToRow) : [newTechRow()]
-      const newCarWashRows = carWashers.length > 0 ? carWashers.map(techToRow) : [newTechRow()]
-
       const newServiceGroupId = inspection?.serviceGroupId ? String(inspection.serviceGroupId) : form.serviceGroupId
-      const newServiceGroupName = inspection?.serviceGroup?.name ?? form.serviceGroup ?? ''
-      const newAdvisorId = inspection?.advisorUserId ? String(inspection.advisorUserId) : form.serviceAdvisorId
-
+      const rawSgName = inspection?.serviceGroup?.name ?? form.serviceGroup ?? ''
+      // Mirror isCarWasherGroup's fallback: look up name by ID when name string is not in state
+      const newServiceGroupName = rawSgName ||
+        String(allServiceGroups.find((g: any) => String(g.id) === String(newServiceGroupId))?.name ?? '')
       // isCarWasherGroup based on the inspection's service group (not stale state)
-      const newIsCarWasher = newServiceGroupName.toLowerCase().includes('car washer')
-        || newServiceGroupName.toLowerCase().includes('carwasher')
-        || newServiceGroupName.toLowerCase() === 'car wash'
+      const newIsCarWasher = newServiceGroupName.toLowerCase().includes('car wash')
+
+      // Categorize by role; fall back to service group when role is unset (old records where Role is null)
+      const detailers = newIsCarWasher ? [] : techs.filter((t: any) => !t.role || t.role === 'DETAILER')
+      const carWashers = newIsCarWasher
+        ? (techs.some((t: any) => t.role === 'CAR_WASHER') ? techs.filter((t: any) => t.role === 'CAR_WASHER') : techs)
+        : techs.filter((t: any) => t.role === 'CAR_WASHER')
+      // Name-only technicians from InspectionDetails JSON (typed without dropdown selection)
+      // Normalize to techToRow-compatible shape: technicianUserId=null, name=t.name
+      const detailDetailers = newIsCarWasher ? [] : detailTechs
+        .filter((t: any) => !t.role || String(t.role).toUpperCase() === 'DETAILER')
+        .map((t: any) => ({ technicianUserId: null, technicianUser: null, name: t.name ?? '', role: 'DETAILER' }))
+      const detailCarWashers = newIsCarWasher
+        ? (detailTechs.some((t: any) => String(t.role ?? '').toUpperCase() === 'CAR_WASHER')
+            ? detailTechs.filter((t: any) => String(t.role ?? '').toUpperCase() === 'CAR_WASHER')
+            : detailTechs)
+            .map((t: any) => ({ technicianUserId: null, technicianUser: null, name: t.name ?? '', role: 'CAR_WASHER' }))
+        : detailTechs
+          .filter((t: any) => String(t.role ?? '').toUpperCase() === 'CAR_WASHER')
+          .map((t: any) => ({ technicianUserId: null, technicianUser: null, name: t.name ?? '', role: 'CAR_WASHER' }))
+
+      const mappedDetailers = detailers.map(techToRow)
+      const mappedCarWashers = carWashers.map(techToRow)
+      const mappedDetailDetailers = detailDetailers.map(techToRow)
+      const mappedDetailCarWashers = detailCarWashers.map(techToRow)
+      // Priority: (1) inspection technicians with valid user IDs, (2) existing availment tech rows
+      // with user IDs, (3) name-only technicians from InspectionDetails JSON (shows the name so
+      // the user can re-select from dropdown), (4) empty row
+      const newTechRows = mappedDetailers.some(r => r.userId) ? mappedDetailers
+        : techRows.some(r => r.userId) ? techRows
+        : mappedDetailDetailers.some(r => r.userName) ? mappedDetailDetailers
+        : [newTechRow()]
+      const newCarWashRows = mappedCarWashers.some(r => r.userId) ? mappedCarWashers
+        : carWashRows.some(r => r.userId) ? carWashRows
+        : mappedDetailCarWashers.some(r => r.userName) ? mappedDetailCarWashers
+        : [newTechRow()]
+
+      // Prefer existing availment marketer; use inspection's advisor only as fallback
+      const newAdvisorId = form.serviceAdvisorId || (inspection?.advisorUserId ? String(inspection.advisorUserId) : '')
 
       // Build technician payload using fetched data (state is async, can't rely on it yet)
       const techsForSave = (newIsCarWasher ? newCarWashRows : newTechRows)
@@ -1236,6 +1282,17 @@ export default function ManageEstimate() {
       setAttachingInspection(false)
     }
   }
+
+  // When returning from "Add Inspection" with attachInspectionId in location state, auto-link
+  useEffect(() => {
+    const attachId = Number(location.state?.attachInspectionId)
+    if (!attachId || isAdd || autoAttachDoneRef.current) return
+    autoAttachDoneRef.current = true
+    // Clear state from history so a page refresh doesn't re-trigger
+    navigate(location.pathname, { replace: true, state: null })
+    const ins = allInspections.find((i: any) => (i.id ?? i.Id) === attachId)
+    handleAttachInspection(attachId, ins?.referenceNo ?? ins?.ReferenceNo ?? '')
+  }, [location.state, isAdd]) // eslint-disable-line react-hooks/exhaustive-deps
 
   function handleConvertToJobOrder() {
     if (linkedJobOrderId) {
@@ -1384,15 +1441,22 @@ export default function ManageEstimate() {
               <button
                 onClick={() => {
                   setShowAttachInspectionModal(false)
-                  const params = new URLSearchParams()
-                  if (form.vehicleId) params.set('vehicleId', String(form.vehicleId))
-                  if (form.vehicle) params.set('vehicle', String(form.vehicle))
-                  if (form.customerId) params.set('customerId', String(form.customerId))
-                  if (form.customer) params.set('customer', String(form.customer))
-                  if (form.serviceGroupId) params.set('serviceGroupId', String(form.serviceGroupId))
-                  if (form.serviceGroup) params.set('serviceGroup', String(form.serviceGroup))
-                  if (form.odometer) params.set('odometer', String(form.odometer))
-                  navigate(`/operations/inspection/add?${params.toString()}`)
+                  navigate('/operations/inspection/add', {
+                    state: {
+                      vehicleId: form.vehicleId || undefined,
+                      vehicle: form.vehicle || undefined,
+                      customerId: form.customerId || undefined,
+                      customer: form.customer || undefined,
+                      serviceGroupId: form.serviceGroupId || undefined,
+                      serviceGroup: form.serviceGroup || undefined,
+                      odometer: form.odometer || undefined,
+                      fromEstimateId: id || undefined,
+                      advisorUserId: form.serviceAdvisorId || undefined,
+                      carWashers: isCarWasherGroup
+                        ? carWashRows.filter(r => r.userId).map(r => ({ id: r.userId, name: r.userName }))
+                        : undefined,
+                    },
+                  })
                 }}
                 className="px-4 py-2 rounded text-sm bg-indigo-600 text-white hover:bg-indigo-700"
               >
