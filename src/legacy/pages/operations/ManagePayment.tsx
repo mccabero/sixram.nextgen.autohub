@@ -74,7 +74,6 @@ type InvoiceOption = {
   jobOrderNo: string
   totalAmount: number
   vat12: number
-  depositAmount: number
   paidAmount: number
   balanceDue: number
   status: string
@@ -86,7 +85,6 @@ type PaymentDetailRow = {
   invoiceId: string
   paymentTypeParameterId: string
   isFullyPaid: boolean
-  isDeposit: boolean
   paymentDate: string
   amountPaid: number
   paymentReferenceNo: string
@@ -323,11 +321,6 @@ function normalizePaymentTypes(items: any[]): PaymentTypeOption[] {
   })).filter(item => item.id && item.name)
 }
 
-function isDepositPaymentType(option: Pick<PaymentTypeOption, 'name' | 'groupName'>): boolean {
-  const haystack = `${option.groupName} ${option.name}`.toLowerCase()
-  return haystack.includes('deposit') || haystack.includes('down payment')
-}
-
 function isCashPaymentType(option?: Pick<PaymentTypeOption, 'name'> | null): boolean {
   return String(option?.name ?? '').trim().toLowerCase() === 'cash'
 }
@@ -344,7 +337,6 @@ function normalizeInvoices(items: any[]): InvoiceOption[] {
     jobOrderNo: String(item.jobOrder ?? item.jobOrderNo ?? item.JobOrder ?? ''),
     totalAmount: Number(item.totalAmount ?? item.TotalAmount ?? 0) || 0,
     vat12: Number(item.vat12 ?? item.VAT12 ?? 0) || 0,
-    depositAmount: Number(item.depositAmount ?? item.DepositAmount ?? 0) || 0,
     paidAmount: Number(item.paidAmount ?? item.PaidAmount ?? 0) || 0,
     balanceDue: Math.max(0, Number(item.balanceDue ?? item.BalanceDue ?? 0) || 0),
     status: String(item.status ?? item.Status ?? ''),
@@ -396,7 +388,6 @@ export default function ManagePayment() {
       invoiceId,
       paymentTypeParameterId: '',
       isFullyPaid: false,
-      isDeposit: false,
       paymentDate: form.paymentDate,
       amountPaid: 0,
       paymentReferenceNo: '',
@@ -475,7 +466,6 @@ export default function ManagePayment() {
               id: Number(detail.id ?? detail.Id ?? 0) || undefined,
               paymentTypeParameterId: String(detail.paymentTypeParameterId ?? detail.PaymentTypeParameterId ?? ''),
               isFullyPaid: Boolean(detail.isFullyPaid ?? detail.IsFullyPaid ?? false),
-              isDeposit: Boolean(detail.isDeposit ?? detail.IsDeposit ?? false),
               paymentDate: toDateInput(detail.paymentDate ?? detail.PaymentDate ?? payment.paymentDate ?? payment.PaymentDate),
               amountPaid: Number(detail.amountPaid ?? detail.AmountPaid ?? 0) || 0,
               paymentReferenceNo: String(detail.paymentReferenceNo ?? detail.PaymentReferenceNo ?? ''),
@@ -517,16 +507,6 @@ export default function ManagePayment() {
     [paymentTypes]
   )
 
-  const depositPaymentTypeOptions = useMemo(
-    () => paymentTypes.filter(isDepositPaymentType),
-    [paymentTypes]
-  )
-
-  const regularPaymentTypeOptions = useMemo(
-    () => paymentTypes.filter(type => !isDepositPaymentType(type)),
-    [paymentTypes]
-  )
-
   const invoiceById = useMemo(
     () => Object.fromEntries(invoices.map(invoice => [invoice.id, invoice])),
     [invoices]
@@ -556,7 +536,7 @@ export default function ManagePayment() {
 
     const nextRow = createDetailRow(sourceInvoiceId)
     nextRow.amountPaid = outstandingAmount
-    nextRow.paymentTypeParameterId = getDefaultPaymentTypeId(false)
+    nextRow.paymentTypeParameterId = getDefaultPaymentTypeId()
 
     initialSourceInvoiceApplied.current = true
     setDetailRows([nextRow])
@@ -595,10 +575,9 @@ export default function ManagePayment() {
     return customerInvoices.reduce((summary, invoice) => {
       const originalPaymentAmount = Number(initialPaymentAmountByInvoice[invoice.id] ?? 0)
       summary.outstanding += getInvoiceOutstandingAmount(invoice.id)
-      summary.deposit += Number(invoice.depositAmount || 0)
       summary.paid += Math.max(0, Number(invoice.paidAmount || 0) - originalPaymentAmount)
       return summary
-    }, { outstanding: 0, deposit: 0, paid: 0 })
+    }, { outstanding: 0, paid: 0 })
   }, [customerInvoices, initialPaymentAmountByInvoice])
 
   const customerRemainingBalance = useMemo(() => {
@@ -637,25 +616,21 @@ export default function ManagePayment() {
   const summary = useMemo(() => {
     const invoiceTotalAmount = selectedInvoices.reduce((sum, invoice) => sum + invoice.totalAmount, 0)
     const vat12 = selectedInvoices.reduce((sum, invoice) => sum + invoice.vat12, 0)
-    const existingDepositAmount = selectedInvoices.reduce((sum, invoice) => sum + invoice.depositAmount, 0)
     const previousPaidAmount = selectedInvoices.reduce((sum, invoice) => {
       const currentPaymentOriginalAmount = Number(initialPaymentAmountByInvoice[invoice.id] ?? 0)
       return sum + Math.max(0, Number(invoice.paidAmount || 0) - currentPaymentOriginalAmount)
     }, 0)
     const outstandingAmount = selectedInvoices.reduce((sum, invoice) => sum + getInvoiceOutstandingAmount(invoice.id), 0)
     const currentPaymentAmount = detailRows.reduce((sum, row) => sum + Number(row.amountPaid || 0), 0)
-    const depositTaggedAmount = detailRows.reduce((sum, row) => row.isDeposit ? sum + Number(row.amountPaid || 0) : sum, 0)
     const remainingBalance = Math.max(0, outstandingAmount - currentPaymentAmount)
     const overpaymentAmount = Math.max(0, currentPaymentAmount - outstandingAmount)
 
     return {
       invoiceTotalAmount,
       vat12,
-      existingDepositAmount,
       previousPaidAmount,
       outstandingAmount,
       currentPaymentAmount,
-      depositTaggedAmount,
       remainingBalance,
       overpaymentAmount,
     }
@@ -680,16 +655,12 @@ export default function ManagePayment() {
 
   const isReadOnly = !isAddMode && !isOpenStatus
 
-  function getPaymentTypeOptionsForRow(row: PaymentDetailRow): PaymentTypeOption[] {
-    if (row.isDeposit) {
-      return depositPaymentTypeOptions.length > 0 ? depositPaymentTypeOptions : paymentTypes
-    }
-    return regularPaymentTypeOptions.length > 0 ? regularPaymentTypeOptions : paymentTypes
+  function getPaymentTypeOptionsForRow(_row: PaymentDetailRow): PaymentTypeOption[] {
+    return paymentTypes
   }
 
-  function getDefaultPaymentTypeId(isDeposit: boolean): string {
-    if (isDeposit) return depositPaymentTypeOptions[0]?.id ?? paymentTypes[0]?.id ?? ''
-    return regularPaymentTypeOptions[0]?.id ?? paymentTypes[0]?.id ?? ''
+  function getDefaultPaymentTypeId(): string {
+    return paymentTypes[0]?.id ?? ''
   }
 
   function handleCustomerChange(customerId: string) {
@@ -723,7 +694,7 @@ export default function ManagePayment() {
     if (current.some(row => row.invoiceId === invoiceId)) return current
     const nextRow = createDetailRow(invoiceId)
     nextRow.amountPaid = getRowAvailableAmount(current, invoiceId)
-    nextRow.paymentTypeParameterId = getDefaultPaymentTypeId(false)
+    nextRow.paymentTypeParameterId = getDefaultPaymentTypeId()
     return [...current, nextRow]
   })
 }
@@ -740,7 +711,7 @@ export default function ManagePayment() {
       if (getInvoiceOutstandingAmount(invoice.id) <= 0 || nextRows.some(row => row.invoiceId === invoice.id)) continue
       const nextRow = createDetailRow(invoice.id)
       nextRow.amountPaid = getRowAvailableAmount(nextRows, invoice.id)
-      nextRow.paymentTypeParameterId = getDefaultPaymentTypeId(false)
+      nextRow.paymentTypeParameterId = getDefaultPaymentTypeId()
       nextRows = [...nextRows, nextRow]
     }
     return nextRows
@@ -756,10 +727,7 @@ export default function ManagePayment() {
       if (row.key !== key) return row
       const next = { ...row, ...patch }
       const nextInvoiceId = String(patch.invoiceId ?? next.invoiceId ?? '')
-      const nextIsDeposit = Boolean(patch.isDeposit ?? next.isDeposit)
-      const allowedPaymentTypeOptions = nextIsDeposit
-        ? (depositPaymentTypeOptions.length > 0 ? depositPaymentTypeOptions : paymentTypes)
-        : (regularPaymentTypeOptions.length > 0 ? regularPaymentTypeOptions : paymentTypes)
+      const allowedPaymentTypeOptions = paymentTypes
 
       if (patch.invoiceId !== undefined && patch.invoiceId !== row.invoiceId && patch.amountPaid === undefined) {
         next.amountPaid = getRowAvailableAmount(current, nextInvoiceId, row.key)
@@ -794,7 +762,7 @@ export default function ManagePayment() {
 
     const nextRow = createDetailRow(targetInvoiceId)
     nextRow.amountPaid = getRowAvailableAmount(detailRows, targetInvoiceId)
-    nextRow.paymentTypeParameterId = getDefaultPaymentTypeId(false)
+    nextRow.paymentTypeParameterId = getDefaultPaymentTypeId()
     setDetailRows(current => [...current, nextRow])
   }
 
@@ -880,7 +848,6 @@ export default function ManagePayment() {
       CustomerId: Number(form.customerId),
       InvoiceTotalAmount: Number(summary.invoiceTotalAmount.toFixed(2)),
       VAT12: Number(summary.vat12.toFixed(2)),
-      DepositAmount: Number(summary.existingDepositAmount.toFixed(2)),
       AmountPayable: Number(summary.outstandingAmount.toFixed(2)),
       TotalPaidAmount: Number(summary.currentPaymentAmount.toFixed(2)),
       Balance: Number(summary.remainingBalance.toFixed(2)),
@@ -891,7 +858,7 @@ export default function ManagePayment() {
         InvoiceId: Number(row.invoiceId),
         IsFullyPaid: row.isFullyPaid,
         AmountPaid: Number(row.amountPaid || 0),
-        IsDeposit: row.isDeposit,
+        IsDeposit: false,
         PaymentDate: row.paymentDate ? new Date(row.paymentDate).toISOString() : undefined,
         PaymentReferenceNo: row.paymentReferenceNo.trim() || undefined,
       })),
@@ -1119,7 +1086,7 @@ export default function ManagePayment() {
         </Section>
 
         <Section title="Invoices">
-          <div className="mb-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3">
+          <div className="mb-4 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
             <div className="rounded border bg-slate-50 px-3 py-2">
               <div className="text-xs font-medium text-slate-500">Open Invoices</div>
               <div className="mt-1 text-sm font-semibold text-slate-800">{customerInvoices.length}</div>
@@ -1127,10 +1094,6 @@ export default function ManagePayment() {
             <div className="rounded border bg-sky-50 px-3 py-2">
               <div className="text-xs font-medium text-sky-700">Selected</div>
               <div className="mt-1 text-sm font-semibold text-sky-800">{selectedInvoiceIds.length}</div>
-            </div>
-            <div className="rounded border bg-amber-50 px-3 py-2">
-              <div className="text-xs font-medium text-amber-700">Applied Deposit</div>
-              <div className="mt-1 text-sm font-semibold text-amber-800">{formatMoney(customerInvoiceSummary.deposit)}</div>
             </div>
             <div className="rounded border bg-slate-50 px-3 py-2">
               <div className="text-xs font-medium text-slate-500">Prior Payments</div>
@@ -1178,7 +1141,6 @@ export default function ManagePayment() {
                   <th className="pb-2 font-medium pr-4">Due Date</th>
                   <th className="pb-2 font-medium pr-4">Job Order No.</th>
                   <th className="pb-2 font-medium pr-4 text-right">Amount Due</th>
-                  <th className="pb-2 font-medium pr-4 text-right">Deposit</th>
                   <th className="pb-2 font-medium pr-4 text-right">Paid</th>
                   <th className="pb-2 font-medium pr-4 text-right">Outstanding</th>
                 </tr>
@@ -1186,14 +1148,13 @@ export default function ManagePayment() {
               <tbody>
                 {customerInvoices.length === 0 && (
                   <tr>
-                    <td colSpan={9} className="py-6 text-center text-slate-400">
+                    <td colSpan={8} className="py-6 text-center text-slate-400">
                       {form.customerId ? 'No open invoices found for this customer.' : 'Select a customer to load invoices.'}
                     </td>
                   </tr>
                 )}
                 {customerInvoices.map(invoice => {
                   const selected = selectedInvoiceIds.includes(invoice.id)
-                  const outstandingAmount = Math.max(0, Number(invoice.totalAmount || 0) - Number(invoice.paidAmount || 0) - Number(invoice.depositAmount || 0))
                   return (
                     <tr key={invoice.id} className={`border-b last:border-b-0 ${selected ? 'bg-sky-50/70' : ''}`}>
                       <td className="py-3 pr-4">
@@ -1206,14 +1167,11 @@ export default function ManagePayment() {
                       <td className="py-3 pr-4 text-right tabular-nums text-slate-600">
                         {formatMoney(Number(invoice.totalAmount || 0))}
                       </td>
-                      <td className="py-3 pr-4 text-right tabular-nums text-amber-700">
-                        {formatMoney(Number(invoice.depositAmount || 0))}
-                      </td>
                       <td className="py-3 pr-4 text-right tabular-nums text-slate-600">
                         {formatMoney(Number(invoice.paidAmount || 0))}
                       </td>
                       <td className="py-3 pr-4 text-right tabular-nums text-slate-800">
-                        {formatMoney(outstandingAmount)}
+                        {formatMoney(getInvoiceOutstandingAmount(invoice.id))}
                       </td>
                     </tr>
                   )
@@ -1374,19 +1332,12 @@ export default function ManagePayment() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <SummaryTile label="Invoice Total" value={summary.invoiceTotalAmount} />
               <SummaryTile label="VAT (12%)" value={summary.vat12} />
-              <SummaryTile label="Applied Deposit" value={summary.existingDepositAmount} tone="warning" />
               <SummaryTile label="Previous Payments" value={summary.previousPaidAmount} />
               <SummaryTile label="Outstanding" value={summary.outstandingAmount} tone="strong" />
               <SummaryTile label="This Payment" value={summary.currentPaymentAmount} tone="success" />
               <div className="sm:col-span-2">
                 <SummaryTile label="Remaining Balance" value={summary.remainingBalance} tone={summary.remainingBalance <= 0.0001 ? 'success' : 'strong'} />
               </div>
-
-              {summary.depositTaggedAmount > 0 && (
-                <div className="sm:col-span-2 rounded border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-                  Deposit-tagged amount in this payment: {formatMoney(summary.depositTaggedAmount)}
-                </div>
-              )}
 
               {summary.overpaymentAmount > 0 && (
                 <div className="sm:col-span-2 rounded border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">

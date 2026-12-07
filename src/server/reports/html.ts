@@ -800,39 +800,39 @@ export function renderInspectionHtml(data: InspectionPrintData): string {
       background: #eef2f7;
       color: #1e293b;
       font-family: Arial, Helvetica, sans-serif;
-      font-size: 11.5px;
-      line-height: 1.45;
+      font-size: 8.5px;
+      line-height: 1.35;
     }
     .page {
-      width: min(1120px, calc(100% - 32px));
-      margin: 24px auto;
+      width: min(794px, calc(100% - 24px));
+      margin: 16px auto;
       background: #fff;
       border: 1px solid #cbd5e1;
-      padding: 26px 30px;
+      padding: 16px 18px;
     }
 
     /* Header */
     .rpt-header {
       display: grid;
       grid-template-columns: 1fr auto 1fr;
-      gap: 16px;
+      gap: 10px;
       align-items: center;
-      border-bottom: 2.5px solid #1e293b;
-      padding-bottom: 14px;
-      margin-bottom: 16px;
+      border-bottom: 2px solid #1e293b;
+      padding-bottom: 8px;
+      margin-bottom: 10px;
     }
-    .co-block { font-size: 10.5px; color: #475569; line-height: 1.55; display: flex; align-items: center; gap: 10px; }
+    .co-block { font-size: 7.5px; color: #475569; line-height: 1.4; display: flex; align-items: center; gap: 7px; }
     .co-block.right { flex-direction: row-reverse; text-align: right; }
-    .co-logo { flex-shrink: 0; max-height: 52px; max-width: 120px; object-fit: contain; }
+    .co-logo { flex-shrink: 0; max-height: 36px; max-width: 90px; object-fit: contain; }
     .co-text { }
-    .co-name { font-weight: 700; font-size: 12.5px; color: #0f172a; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 2px; }
+    .co-name { font-weight: 700; font-size: 9px; color: #0f172a; text-transform: uppercase; letter-spacing: .04em; margin-bottom: 1px; }
     .doc-center { text-align: center; }
-    .doc-type { font-size: 16px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: #0f172a; }
-    .doc-ref { font-size: 11.5px; color: #64748b; margin-top: 3px; }
+    .doc-type { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; color: #0f172a; }
+    .doc-ref { font-size: 8.5px; color: #64748b; margin-top: 2px; }
     .doc-status {
-      display: inline-block; margin-top: 7px;
-      padding: 2px 11px; border-radius: 3px;
-      font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em;
+      display: inline-block; margin-top: 4px;
+      padding: 1px 8px; border-radius: 3px;
+      font-size: 7px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em;
     }
     .st-open    { background: #dcfce7; color: #15803d; }
     .st-closed  { background: #e0e7ff; color: #3730a3; }
@@ -843,74 +843,67 @@ export function renderInspectionHtml(data: InspectionPrintData): string {
     .info-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-    .info-card { border: 1px solid #e2e8f0; border-radius: 4px; overflow: hidden; }
-    .info-card-hdr {
-      background: #f1f5f9;
-      border-bottom: 1px solid #e2e8f0;
-      padding: 5px 10px;
-      font-size: 9.5px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: .06em;
-      color: #475569;
-    }
-    .info-card-body { padding: 8px 10px; }
-    .kv {
-      display: flex;
       gap: 6px;
-      justify-content: space-between;
-      padding: 3px 0;
-      border-bottom: 1px dotted #e2e8f0;
+      margin-bottom: 8px;
+    }
+    .info-card { border: 1px solid #e2e8f0; border-radius: 3px; overflow: hidden; }
+    .info-card-hdr {
+      background: #f1f5f9; border-bottom: 1px solid #e2e8f0;
+      padding: 3px 7px; font-size: 7px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .06em; color: #475569;
+    }
+    .info-card-body { padding: 4px 7px; }
+    .kv {
+      display: flex; gap: 4px; justify-content: space-between;
+      padding: 1.5px 0; border-bottom: 1px dotted #e2e8f0;
     }
     .kv:last-child { border-bottom: none; }
     .kv-lbl { color: #64748b; white-space: nowrap; flex-shrink: 0; }
     .kv-val { font-weight: 600; text-align: right; }
 
     /* Text sections */
-    .txt-section { margin-bottom: 14px; }
+    .txt-section { margin-bottom: 8px; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 8px; }
     .s-title {
-      font-size: 9.5px; font-weight: 700; text-transform: uppercase;
+      font-size: 7px; font-weight: 700; text-transform: uppercase;
       letter-spacing: .06em; color: #475569;
-      border-bottom: 1.5px solid #cbd5e1;
-      padding-bottom: 4px; margin-bottom: 7px;
+      border-bottom: 1px solid #cbd5e1;
+      padding-bottom: 2px; margin-bottom: 4px;
     }
     .txt-box {
       background: #f8fafc; border: 1px solid #e2e8f0;
-      border-radius: 3px; padding: 9px 11px;
-      min-height: 36px; white-space: pre-wrap;
+      border-radius: 2px; padding: 4px 7px;
+      min-height: 20px; white-space: pre-wrap;
     }
 
     /* Legend */
     .legend {
-      display: flex; gap: 16px; align-items: center; flex-wrap: wrap;
-      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 3px;
-      padding: 6px 11px; margin-bottom: 9px; font-size: 10px; color: #475569;
+      display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+      background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 2px;
+      padding: 3px 7px; margin-bottom: 6px; font-size: 7.5px; color: #475569;
     }
     .legend-lbl { font-weight: 700; color: #334155; }
 
     /* Checklist table */
-    .cl-table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 11px; }
+    .cl-table { width: 100%; border-collapse: collapse; margin-bottom: 8px; font-size: 7.5px; }
     .cl-table caption {
-      text-align: left; font-size: 9.5px; font-weight: 700;
-      text-transform: uppercase; letter-spacing: .06em; color: #475569; padding-bottom: 5px;
+      text-align: left; font-size: 7px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .06em; color: #475569; padding-bottom: 2px;
     }
     .cl-table th {
       background: #f1f5f9; border: 1px solid #cbd5e1;
-      padding: 5px 8px; text-align: left; font-size: 9.5px;
+      padding: 2px 5px; text-align: left; font-size: 7px;
       text-transform: uppercase; letter-spacing: .04em; color: #475569;
     }
-    .cl-table td { border: 1px solid #e2e8f0; padding: 4px 8px; vertical-align: top; }
+    .cl-table td { border: 1px solid #e2e8f0; padding: 2px 5px; vertical-align: top; }
     .cl-table tr.alt td { background: #f8fafc; }
     .grp-hdr td {
       background: #1e293b !important; color: #fff !important;
-      font-weight: 700; font-size: 10.5px; text-transform: uppercase;
-      letter-spacing: .04em; padding: 5px 8px;
+      font-weight: 700; font-size: 7.5px; text-transform: uppercase;
+      letter-spacing: .04em; padding: 2px 5px;
     }
     .tc { text-align: center; }
-    .cond-cell { font-weight: 700; font-size: 10.5px; white-space: nowrap; }
+    .cond-cell { font-weight: 700; font-size: 7.5px; white-space: nowrap; }
     .cond-c  { color: #15803d; }
     .cond-a  { color: #b45309; }
     .cond-r  { color: #dc2626; }
@@ -918,37 +911,38 @@ export function renderInspectionHtml(data: InspectionPrintData): string {
     .muted   { color: #94a3b8; }
 
     /* Recommendations */
-    .rec-table { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 11px; }
+    .rec-table { width: 100%; border-collapse: collapse; margin-bottom: 8px; font-size: 7.5px; }
     .rec-table caption {
-      text-align: left; font-size: 9.5px; font-weight: 700;
-      text-transform: uppercase; letter-spacing: .06em; color: #475569; padding-bottom: 5px;
+      text-align: left; font-size: 7px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .06em; color: #475569; padding-bottom: 2px;
     }
     .rec-table th {
       background: #f1f5f9; border: 1px solid #cbd5e1;
-      padding: 5px 8px; text-align: left; font-size: 9.5px;
+      padding: 2px 5px; text-align: left; font-size: 7px;
       text-transform: uppercase; color: #475569;
     }
-    .rec-table td { border: 1px solid #e2e8f0; padding: 5px 8px; vertical-align: top; }
+    .rec-table td { border: 1px solid #e2e8f0; padding: 2px 5px; vertical-align: top; }
     .rec-table tr.alt td { background: #f8fafc; }
 
     /* Signatures */
-    .sig-section { margin-bottom: 16px; }
-    .sig-grid { display: flex; gap: 24px; flex-wrap: wrap; margin-top: 12px; }
-    .sig-block { flex: 1; min-width: 150px; text-align: center; }
-    .sig-line { border-bottom: 1.5px solid #334155; height: 48px; margin-bottom: 5px; }
-    .sig-name { font-weight: 600; font-size: 11px; }
-    .sig-role { font-size: 9.5px; color: #64748b; }
+    .sig-section { margin-bottom: 8px; }
+    .sig-grid { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 6px; }
+    .sig-block { flex: 1; min-width: 100px; text-align: center; }
+    .sig-line { border-bottom: 1px solid #334155; height: 30px; margin-bottom: 3px; }
+    .sig-name { font-weight: 600; font-size: 8px; }
+    .sig-role { font-size: 7px; color: #64748b; }
 
     /* Footer */
     .rpt-footer {
-      border-top: 1px solid #e2e8f0; margin-top: 20px; padding-top: 8px;
-      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px;
-      font-size: 9px; color: #94a3b8;
+      border-top: 1px solid #e2e8f0; margin-top: 8px; padding-top: 4px;
+      display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px;
+      font-size: 6.5px; color: #94a3b8;
     }
 
     @media print {
-      body { background: white; }
-      .page { width: auto; margin: 0; border: 0; padding: 10px; }
+      @page { size: A4 portrait; margin: 8mm 10mm; }
+      body { background: white; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .page { width: 100%; max-width: none; margin: 0; border: 0; padding: 0; }
       .cl-table, .rec-table { page-break-inside: auto; }
       tr { page-break-inside: avoid; }
       .grp-hdr { page-break-after: avoid; }
@@ -1015,30 +1009,31 @@ export function renderInspectionHtml(data: InspectionPrintData): string {
     <caption>Inspection Checklist</caption>
     <thead>
       <tr>
-        <th style="width:34px;">#</th>
+        <th style="width:28px;">#</th>
         <th>Inspection Item</th>
-        <th style="width:96px;">Status</th>
-        <th style="width:27%;">Remarks</th>
+        <th style="width:72px;">Status</th>
+        <th style="width:28%;">Remarks</th>
       </tr>
     </thead>
     <tbody>${checklistRows}</tbody>
   </table>
 
-  <div class="txt-section">
-    <div class="s-title">Diagnostic Result</div>
-    <div class="txt-box">${escapeHtml(data.diagnosticResult || "—")}</div>
-  </div>
-
-  <div class="txt-section">
-    <div class="s-title">Summary / Remarks</div>
-    <div class="txt-box">${escapeHtml(data.summaryRemarks || "—")}</div>
+  <div class="two-col">
+    <div class="txt-section" style="margin-bottom:0">
+      <div class="s-title">Diagnostic Result</div>
+      <div class="txt-box">${escapeHtml(data.diagnosticResult || "—")}</div>
+    </div>
+    <div class="txt-section" style="margin-bottom:0">
+      <div class="s-title">Summary / Remarks</div>
+      <div class="txt-box">${escapeHtml(data.summaryRemarks || "—")}</div>
+    </div>
   </div>
 
   <table class="rec-table">
     <caption>Recommendations</caption>
     <thead>
       <tr>
-        <th style="width:34px;">#</th>
+        <th style="width:28px;">#</th>
         <th>Task</th>
         <th>Item / Part</th>
         <th>Reason</th>

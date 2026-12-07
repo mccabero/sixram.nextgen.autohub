@@ -40,6 +40,8 @@ const PERMISSION_DESCRIPTIONS: Record<string, string> = {
   'administrator.rbac.view':                              'Allows viewing role & permission settings',
   'administrator.rbac.manage':                            'Allows editing role & permission settings',
   'page.dashboard.view':                                  'Access to the main dashboard',
+  'page.dashboard.financial_data.view':                   'Show financial cards on the dashboard (sales, discounts, expenses)',
+  'dashboard.can_filter':                                 'Allow filtering the dashboard by date range and client type',
   'page.help_center.view':                                'Access to the help center page',
   'page.customers.view':                                  'View and manage customer records',
   'page.vehicles.view':                                   'View and manage vehicle records',

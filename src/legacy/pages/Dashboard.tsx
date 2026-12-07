@@ -247,6 +247,9 @@ export default function Dashboard(){
   const [totalSales, setTotalSales] = useState<number>(0)
   const [totalDiscount, setTotalDiscount] = useState<number>(0)
   const [expensesTotal, setExpensesTotal] = useState<number>(0)
+  const [todaySales, setTodaySales] = useState<number>(0)
+  const [weeklySales, setWeeklySales] = useState<number>(0)
+  const [currentMonthSales, setCurrentMonthSales] = useState<number>(0)
   const [selectedYear, setSelectedYear] = useState<number>(currentYear)
   const [birthdayOpen, setBirthdayOpen] = useState(true)
   const dashboardDateRange = canFilterDashboard ? dateRange : defaultDateRange
@@ -662,6 +665,9 @@ export default function Dashboard(){
       setTotalSales(0)
       setTotalDiscount(0)
       setExpensesTotal(0)
+      setTodaySales(0)
+      setWeeklySales(0)
+      setCurrentMonthSales(0)
       setMonthlySales([])
       return
     }
@@ -710,6 +716,27 @@ export default function Dashboard(){
         setTotalSales(tSales)
         setTotalDiscount(tDiscount)
         setExpensesTotal(tExpenses)
+
+        // Fixed-period sales KPIs — always current day/week/month, unaffected by the date filter
+        const now = new Date()
+        const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+        const dow = now.getDay() // 0=Sun … 6=Sat
+        const weekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - (dow === 0 ? 6 : dow - 1))
+        const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
+        const getPayAmt = (it: any) => Number(it.totalPaidAmount ?? it.total_paid_amount ?? it.totalPaid ?? it.total_paid ?? it.totalAmount ?? it.total ?? it.amount ?? it.paid ?? 0) || 0
+        let tToday = 0, tWeek = 0, tMonth = 0
+        for (const it of payments) {
+          const d = parseToLocalDate(payDate(it))
+          if (!d) continue
+          const t = d.getTime()
+          const amt = getPayAmt(it)
+          if (t === todayStart.getTime()) tToday += amt
+          if (t >= weekStart.getTime()) tWeek += amt
+          if (t >= monthStart.getTime()) tMonth += amt
+        }
+        setTodaySales(tToday)
+        setWeeklySales(tWeek)
+        setCurrentMonthSales(tMonth)
 
         // Monthly chart data (same datasets, different grouping)
         const year = dashboardSelectedYear
@@ -920,9 +947,7 @@ export default function Dashboard(){
       </div>
 
       <section aria-label="Dashboard overview">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4 2xl:grid-cols-5">
-          <StatCard title="Customers" value={customersDisplay} icon={<Users />} tone="fjord" variant="activity" loading={rawDataLoading} onClick={() => navigate('/customers')} />
-          <StatCard title="Vehicles" value={vehiclesDisplay} icon={<Truck />} tone="lagoon" variant="activity" loading={rawDataLoading} onClick={() => navigate('/vehicles')} />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <StatCard title="Inspections" value={inspectionsDisplay} icon={<ClipboardCheck />} tone="aqua" variant="activity" loading={rawDataLoading} onClick={() => navigate('/operations/inspection')} />
           <StatCard title="Availments" value={estimatesDisplay} icon={<FileText />} tone="olive" variant="activity" loading={rawDataLoading} onClick={() => navigate('/operations/availment')} />
           <StatCard title="Job Orders" value={jobOrdersDisplay} icon={<Wrench />} tone="copper" variant="activity" loading={rawDataLoading} onClick={() => navigate('/operations/job-order')} />
@@ -939,6 +964,18 @@ export default function Dashboard(){
 
       {canViewFinancialData && (
         <>
+          <div className="rounded border border-border-DEFAULT bg-white p-3 dark:border-slate-700 dark:bg-slate-800">
+            <div className="mb-3 border-b border-slate-100 pb-3 dark:border-slate-700">
+              <div className="text-sm font-semibold text-slate-700 dark:text-slate-200">Sales Overview</div>
+              <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Revenue collected by period — today, this week, and this month</div>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <StatCard title="Today's Sales" value={currency(todaySales)} icon={<DollarSign />} tone="pine" variant="financial" loading={paymentsLoading} />
+              <StatCard title="This Week's Sales" value={currency(weeklySales)} icon={<DollarSign />} tone="aqua" variant="financial" loading={paymentsLoading} />
+              <StatCard title="This Month's Sales" value={currency(currentMonthSales)} icon={<DollarSign />} tone="fjord" variant="financial" loading={paymentsLoading} />
+            </div>
+          </div>
+
           <div className="rounded border border-border-DEFAULT bg-white p-3 dark:border-slate-700 dark:bg-slate-800">
             <div className="mb-3 border-b border-slate-100 pb-3 dark:border-slate-700">
               <div className="text-sm font-semibold text-slate-700 dark:text-slate-200">Business Health</div>

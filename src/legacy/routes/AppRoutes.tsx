@@ -38,12 +38,10 @@ const Appointments = lazy(() => import('../pages/operations/Appointments'))
 const AddAppointment = lazy(() => import('../pages/operations/AddAppointment'))
 const ManageAppointment = lazy(() => import('../pages/operations/ManageAppointment'))
 const Invoice = lazy(() => import('../pages/operations/Invoice'))
-const Deposit = lazy(() => import('../pages/operations/Deposit'))
 const Payment = lazy(() => import('../pages/operations/Payment'))
 const ManagePayment = lazy(() => import('../pages/operations/ManagePayment'))
 const Expenses = lazy(() => import('../pages/operations/Expenses'))
 const ManageExpenses = lazy(() => import('../pages/operations/ManageExpenses'))
-const ManageDeposit = lazy(() => import('../pages/operations/ManageDeposit'))
 const CameraEvents = lazy(() => import('../pages/administrators/CameraEvents'))
 const Packages = lazy(() => import('../pages/management/Packages'))
 const Services = lazy(() => import('../pages/management/Services'))
@@ -177,8 +175,6 @@ export default function AppRoutes() {
           <Route path="/operations/availment/:id" element={<ManageEstimate />} />
           <Route path="/operations/job-order/add" element={<ManageJobOrder />} />
           <Route path="/operations/job-order/:id" element={<ManageJobOrder />} />
-          <Route path="/operations/expenses/add" element={<ManageExpenses />} />
-          <Route path="/operations/expenses/:id" element={<ManageExpenses />} />
           <Route path="/operations/job-order" element={<JobOrder />} />
           <Route path="/operations/jobs-board" element={<JobsBoard />} />
           <Route path="/operations/appointments" element={<Navigate to="/operations" replace />} />
@@ -187,13 +183,12 @@ export default function AppRoutes() {
           <Route path="/operations/invoice" element={<Invoice />} />
           <Route path="/operations/invoice/add" element={<ManageInvoice />} />
           <Route path="/operations/invoice/:id" element={<ManageInvoice />} />
-          <Route path="/operations/deposit" element={<Deposit />} />
-          <Route path="/operations/deposit/add" element={<ManageDeposit />} />
-          <Route path="/operations/deposit/:id" element={<ManageDeposit />} />
           <Route path="/operations/payment" element={<Payment />} />
           <Route path="/operations/payment/add" element={<ManagePayment />} />
           <Route path="/operations/payment/:id" element={<ManagePayment />} />
           <Route path="/operations/expenses" element={<Expenses />} />
+          <Route path="/operations/expenses/add" element={<ManageExpenses />} />
+          <Route path="/operations/expenses/:id" element={<ManageExpenses />} />
           <Route path="/operations/camera-events" element={<Navigate to="/administrators/camera-events" replace />} />
           <Route path="/management" element={<Management />} />
           <Route path="/management/packages" element={<Packages />} />
