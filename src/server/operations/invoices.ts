@@ -704,7 +704,6 @@ export async function completeJobOrderAsInvoice(
       IsChangan: true,
       IsPackage: true,
       InvoiceId: true,
-      ExpirationDate: true,
       JobStatusId: true,
       CustomerId: true,
       CustomerPO: true,
@@ -815,7 +814,7 @@ export async function completeJobOrderAsInvoice(
 
   const invoiceDate = readDate(body, "invoiceDate", "InvoiceDate") ?? now;
   const dueDate =
-    readDate(body, "dueDate", "DueDate") ?? jobOrder.ExpirationDate ?? invoiceDate;
+    readDate(body, "dueDate", "DueDate") ?? invoiceDate;
   const invoiceNo = (await getNextInvoiceReferenceNo()).invoiceNo;
   const packageRows = jobOrder.JobOrderPackagesAsJobOrder.length
     ? jobOrder.JobOrderPackagesAsJobOrder

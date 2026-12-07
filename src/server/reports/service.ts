@@ -1510,15 +1510,6 @@ function lineItemsTable(
   title: string,
   operation: {
     packages?: { id: number; name?: string | null; isAdditional?: boolean }[];
-    products?: {
-      isPackage: boolean;
-      isRequired?: boolean;
-      isAdditional?: boolean;
-      packageId?: number | null;
-      qty?: number;
-      amount?: unknown;
-      product?: { name?: string | null; displayName?: string | null; partNo?: string | null } | null;
-    }[];
     services?: {
       isPackage: boolean;
       isRequired?: boolean;
@@ -1531,24 +1522,11 @@ function lineItemsTable(
 ): PrintTable {
   const rows: unknown[][] = [];
   const packages = operation.packages ?? [];
-  const products = operation.products ?? [];
   const services = operation.services ?? [];
   const packageIds = new Set(packages.map((item) => item.id));
 
   for (const packageItem of packages) {
     rows.push(["__section", `[PACKAGE] ${packageItem.name || `PACKAGE ${packageItem.id}`}`]);
-    for (const product of products.filter(
-      (item) => item.isPackage && item.packageId === packageItem.id,
-    )) {
-      rows.push([
-        product.qty ?? "",
-        "[P]",
-        productName(product),
-        product.isRequired ? "Required" : "Suggested",
-        product.isAdditional ? "Additional" : "",
-        product.amount ?? "",
-      ]);
-    }
     for (const service of services.filter(
       (item) => item.isPackage && item.packageId === packageItem.id,
     )) {
@@ -1561,19 +1539,6 @@ function lineItemsTable(
         service.amount ?? "",
       ]);
     }
-  }
-
-  for (const product of products.filter(
-    (item) => !item.isPackage && !packageIds.has(item.packageId ?? 0),
-  )) {
-    rows.push([
-      product.qty ?? "",
-      "[P]",
-      productName(product),
-      product.isRequired ? "Required" : "Suggested",
-      product.isAdditional ? "Additional" : "",
-      product.amount ?? "",
-    ]);
   }
 
   for (const service of services.filter(
@@ -2160,18 +2125,6 @@ function vehicleSummary(
     "";
   const model = vehicle?.vehicleModel?.name ?? vehicle?.VehicleModel?.Name ?? "";
   return [make, model].filter(Boolean).join(" ").trim();
-}
-
-function productName(product: {
-  product?: { name?: string | null; displayName?: string | null; partNo?: string | null } | null;
-}) {
-  const row = product.product;
-  const displayName = row?.displayName?.trim();
-  const name = row?.name?.trim();
-  const partNo = row?.partNo?.trim();
-  return [displayName || name || "", partNo ? `(${partNo})` : ""]
-    .filter(Boolean)
-    .join(" ");
 }
 
 function staffMatrixTitle(kind: StaffMatrixKind) {
