@@ -285,7 +285,14 @@ export async function updatePayment(
 ) {
   const existing = await prisma.payment.findUnique({
     where: { Id: id },
-    select: { Id: true, JobStatusId: true, UpdatedById: true },
+    select: {
+      Id: true,
+      JobStatusId: true,
+      UpdatedById: true,
+      CustomerId: true,
+      IsFullyPaid: true,
+      DepositAmount: true,
+    },
   });
 
   if (!existing) return false;
@@ -357,6 +364,21 @@ export async function updatePayment(
   const shouldReplaceDetails = hasField(body, "paymentDetails", "PaymentDetails");
   const details = shouldReplaceDetails ? readPaymentDetails(body) : [];
 
+  // Resolve deposit completion outside the transaction (read-only status lookups)
+  let completeDepositStatusId: number | null = null;
+  let openDepositStatusId: number | null = null;
+  let convertedInvoiceStatusId: number | null = null;
+  if (data.JobStatusId) {
+    const completedId = await findJobStatusId("COMPLETED");
+    if (completedId !== null && Number(data.JobStatusId) === completedId) {
+      completeDepositStatusId = completedId;
+      [openDepositStatusId, convertedInvoiceStatusId] = await Promise.all([
+        findJobStatusId("OPEN"),
+        findJobStatusId("CONVERTED"),
+      ]);
+    }
+  }
+
   try {
     await prisma.$transaction(async (tx) => {
       await tx.payment.update({
@@ -371,6 +393,59 @@ export async function updatePayment(
           updatedById: Number(data.UpdatedById ?? 0),
           now: new Date(),
         });
+      }
+
+      if (completeDepositStatusId !== null) {
+        const detailLinks = await tx.paymentDetail.findMany({
+          where: { PaymentId: id },
+          select: { Invoice: { select: { JobOrderId: true } } },
+        });
+        let jobOrderIds = [
+          ...new Set(
+            detailLinks
+              .map((d) => d.Invoice?.JobOrderId)
+              .filter((jid): jid is number => typeof jid === "number" && jid > 0),
+          ),
+        ];
+
+        // Fallback for payments created before deposit-link markers existed:
+        // if no job orders found via PaymentDetails and this payment was fully
+        // covered by deposit, find them through the customer's CONVERTED invoices.
+        if (
+          jobOrderIds.length === 0 &&
+          Boolean(existing.IsFullyPaid) &&
+          Number(existing.DepositAmount ?? 0) > 0 &&
+          convertedInvoiceStatusId !== null &&
+          existing.CustomerId
+        ) {
+          const convertedInvoices = await tx.invoice.findMany({
+            where: {
+              CustomerId: existing.CustomerId,
+              JobStatusId: convertedInvoiceStatusId,
+            },
+            select: { JobOrderId: true },
+          });
+          jobOrderIds = [
+            ...new Set(convertedInvoices.map((i) => i.JobOrderId)),
+          ];
+        }
+
+        if (jobOrderIds.length > 0) {
+          await tx.deposit.updateMany({
+            where: {
+              JobOrderId: { in: jobOrderIds },
+              IsRefund: false,
+              ...(openDepositStatusId !== null
+                ? { JobStatusId: openDepositStatusId }
+                : {}),
+            },
+            data: {
+              JobStatusId: completeDepositStatusId,
+              UpdatedById: Number(data.UpdatedById ?? 0),
+              UpdatedDateTime: new Date(),
+            },
+          });
+        }
       }
     });
 
@@ -471,12 +546,7 @@ export async function proceedInvoiceToPayment(
     0,
     numberFromDecimal(invoice.TotalAmount) - depositAmount - paidAmount,
   );
-
-  if (balance <= 0) {
-    throw new OperationServiceError(
-      "This invoice has no remaining balance to pay.",
-    );
-  }
+  const isFullyPaidByDeposit = balance <= 0;
 
   const createdById =
     readInteger(body, "createdById", "CreatedById") ??
@@ -489,15 +559,30 @@ export async function proceedInvoiceToPayment(
   const paymentDate = readDate(body, "paymentDate", "PaymentDate") ?? new Date();
   const referenceNo = (await getNextPaymentReferenceNo()).referenceNo;
 
+  const paymentJobStatusId = isFullyPaidByDeposit
+    ? (await findJobStatusId("COMPLETED")) ?? openStatusId
+    : openStatusId;
+
+  let depositMarkerPaymentTypeId: number | null = null;
+  if (isFullyPaidByDeposit) {
+    const firstDeposit = await prisma.deposit.findFirst({
+      where: { JobOrderId: invoice.JobOrderId, IsRefund: false },
+      orderBy: { Id: "asc" },
+      select: { PaymentTypeParameterId: true },
+    });
+    depositMarkerPaymentTypeId =
+      firstDeposit?.PaymentTypeParameterId ?? null;
+  }
+
   try {
     const payment = await prisma.$transaction(async (tx) => {
       const row = await tx.payment.create({
         data: {
           IsChangan: invoice.IsChangan,
-          IsFullyPaid: false,
+          IsFullyPaid: isFullyPaidByDeposit,
           ReferenceNo: referenceNo,
           PaymentDate: paymentDate,
-          JobStatusId: openStatusId,
+          JobStatusId: paymentJobStatusId ?? openStatusId,
           CustomerId: invoice.CustomerId,
           InvoiceTotalAmount: invoice.TotalAmount,
           VAT12: invoice.VAT12,
@@ -505,7 +590,7 @@ export async function proceedInvoiceToPayment(
           AmountPayable: balance,
           TotalPaidAmount: 0,
           Balance: balance,
-          Remarks: "",
+          Remarks: isFullyPaidByDeposit ? "Fully settled by deposit" : "",
           CreatedById: createdById,
           CreatedDateTime: new Date(),
           UpdatedById: updatedById,
@@ -523,12 +608,50 @@ export async function proceedInvoiceToPayment(
         },
       });
 
+      // Create a deposit-link marker so updatePayment can find the job order
+      // when completing this payment. Filtered out by the UI (IsDeposit = true).
+      if (isFullyPaidByDeposit && depositMarkerPaymentTypeId !== null) {
+        await tx.paymentDetail.create({
+          data: {
+            PaymentId: row.Id,
+            PaymentTypeParameterId: depositMarkerPaymentTypeId,
+            InvoiceId: invoice.Id,
+            IsFullyPaid: true,
+            AmountPaid: 0,
+            IsDeposit: true,
+            PaymentDate: paymentDate,
+            CreatedById: createdById ?? 0,
+            CreatedDateTime: new Date(),
+            UpdatedById: updatedById ?? 0,
+            UpdatedDateTime: new Date(),
+          },
+        });
+      }
+
+      // When the payment is auto-completed at creation (COMPLETED status set directly),
+      // mark the job order's OPEN deposits as COMPLETED immediately.
+      if (isFullyPaidByDeposit && paymentJobStatusId !== openStatusId) {
+        await tx.deposit.updateMany({
+          where: {
+            JobOrderId: invoice.JobOrderId,
+            IsRefund: false,
+            JobStatusId: openStatusId,
+          },
+          data: {
+            JobStatusId: paymentJobStatusId,
+            UpdatedById: updatedById ?? 0,
+            UpdatedDateTime: new Date(),
+          },
+        });
+      }
+
       return row;
     });
 
     return {
       paymentId: payment.Id,
       status: "CONVERTED",
+      fullyPaidByDeposit: isFullyPaidByDeposit,
     };
   } catch (error) {
     throw normalizePrismaError(error, "payment");

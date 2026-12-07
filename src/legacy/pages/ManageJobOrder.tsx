@@ -30,9 +30,10 @@ import PinVerificationModal from '../components/operations/PinVerificationModal'
 import managementService, { getPackages, getPackage } from '../services/managementService'
 import { getUsers } from '../services/adminService'
 import { getJobStatuses, getServiceGroups } from '../services/configService'
-import { completeJobOrder, openJobOrderFormPdf, getInvoicesSummary, unlockJobOrderEditing } from '../services/operationService'
+import { completeJobOrder, openJobOrderFormPdf, getInvoicesSummary, unlockJobOrderEditing, getNextJobOrderReferenceNo } from '../services/operationService'
 import { fetchVehicleById } from '../services/vehicleService'
 import LinkedTransactionNotice from '../components/operations/LinkedTransactionNotice'
+import DepositModal from '../components/operations/DepositModal'
 import PriceEditLockedBadge from '../components/rbac/PriceEditLockedBadge'
 import { findLinkedWorkflowRecord, pickWorkflowId, pickWorkflowReference } from '../utils/workflowLinks'
 import { canConvertFromStatus } from '../utils/statusRules'
@@ -441,6 +442,7 @@ export default function ManageJobOrder() {
   const [isEditUnlocked, setIsEditUnlocked] = useState(false)
   const [showUnlockModal, setShowUnlockModal] = useState(false)
   const [unlocking, setUnlocking] = useState(false)
+  const [showDepositModal, setShowDepositModal] = useState(false)
   const canEditPrice = useCanEditPricePermission()
   const [vehicleSizeCategory, setVehicleSizeCategory] = useState<string>('')
 
@@ -552,6 +554,16 @@ export default function ManageJobOrder() {
 
     return () => ctl.abort()
   }, [form.vehicleId, isAdd, selectedVehicleId, showToast])
+
+  useEffect(() => {
+    if (!isAdd) return
+    getNextJobOrderReferenceNo()
+      .then((data: any) => {
+        const refNo = String(data?.referenceNo ?? data?.ReferenceNo ?? data ?? '').trim()
+        if (refNo) setForm((f: any) => ({ ...f, referenceNo: f.referenceNo || refNo }))
+      })
+      .catch(() => {})
+  }, [isAdd])
 
   useEffect(() => {
     const cid = form.customerId
@@ -1020,7 +1032,6 @@ export default function ManageJobOrder() {
 
   function validate() {
     const e: any = {}
-    if (!form.referenceNo || !String(form.referenceNo).trim()) e.referenceNo = 'Required'
     if (!form.customerId && (!form.customer || !String(form.customer).trim())) e.customer = 'Required'
     if (form.serviceGroupId && (!form.serviceAdvisorId || !String(form.serviceAdvisorId).trim())) e.serviceAdvisorId = 'Required'
     if (form.serviceGroupId && isCarWasherGroup) {
@@ -1066,14 +1077,16 @@ export default function ManageJobOrder() {
     }
   }
 
+  const TERMINAL_STATUSES = ['COMPLETED', 'INVOICED', 'CLOSED', 'CANCELLED', 'VOID', 'VOIDED', 'DELETED']
   const currentStatus = String(form.status || 'OPEN')
   const StatusIcon = STATUS_ICONS[currentStatus] || ShieldCheck
   const statusClass = STATUS_STYLES[currentStatus] || 'bg-slate-400 text-white'
   const linkedInvoiceId = pickWorkflowId(linkedInvoice)
   const linkedInvoiceReference = pickWorkflowReference(linkedInvoice)
   const canConvertToInvoice = !isAdd && canConvertFromStatus(currentStatus) && !linkedInvoiceId
-  const canUnlockEditing = !isAdd && currentStatus !== 'COMPLETED' && !unlocking
-  const isLockedForEditing = !isAdd && !isEditUnlocked
+  const isTerminal = !isAdd && TERMINAL_STATUSES.some(s => currentStatus.toUpperCase().includes(s))
+  const canReopen = isTerminal && !isEditUnlocked && !unlocking
+  const isLockedForEditing = isTerminal && !isEditUnlocked
 
   async function handlePrintJobOrder() {
     if (isAdd || printing || !id) return
@@ -1159,7 +1172,7 @@ export default function ManageJobOrder() {
   }
 
   function handleUpdateJobOrderAccess() {
-    if (!canUnlockEditing) return
+    if (!canReopen) return
     if (isEditUnlocked) {
       showToast('Editing is already enabled for this job order', 'info')
       return
@@ -1181,11 +1194,20 @@ export default function ManageJobOrder() {
     setUnlocking(true)
     try {
       await unlockJobOrderEditing(id!, code)
+
+      const openStatus = jobStatusList.find(s =>
+        s.name.toUpperCase() === 'OPEN' || s.code.toUpperCase() === 'OPEN'
+      )
+      if (openStatus?.id) {
+        await updateJobOrder(id!, { jobStatusId: Number(openStatus.id) })
+        setForm((f: any) => ({ ...f, status: 'OPEN' }))
+      }
+
       setIsEditUnlocked(true)
       setShowUnlockModal(false)
-      showToast('Job order editing enabled', 'success')
+      showToast('Job order reopened successfully', 'success')
     } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Failed to verify code', 'error')
+      showToast(err instanceof Error ? err.message : 'Failed to reopen job order', 'error')
     } finally {
       setUnlocking(false)
     }
@@ -1242,22 +1264,34 @@ export default function ManageJobOrder() {
                 <div className="flex items-center gap-3">
                   <Toggle checked={!!form.isChangan} onChange={v => updateField('isChangan', v)} disabled={isLockedForEditing} />
                   <span className={`text-sm font-medium ${isLockedForEditing ? 'text-slate-400' : 'text-slate-600'}`}>Changan Client?</span>
-                  {isLockedForEditing && currentStatus !== 'COMPLETED' && (
+                  {isLockedForEditing && (
                     <span className="px-3 py-1 rounded-full bg-amber-50 text-amber-700 text-xs font-semibold border border-amber-200">
-                      Editing locked until code verification
+                      Job order locked — use "Reopen" to edit
                     </span>
                   )}
                 </div>
               )}
               <div className="flex flex-wrap items-center gap-2">
-                <button
-                  onClick={handleUpdateJobOrderAccess}
-                  disabled={!canUnlockEditing}
-                  title={canUnlockEditing ? 'Use a one-time void code to enable editing' : 'Completed job orders can no longer be updated'}
-                  className={`px-4 py-2 rounded text-sm flex items-center gap-2 ${canUnlockEditing ? 'bg-bosch-blue text-white hover:opacity-90' : 'bg-bosch-blue/50 text-white cursor-not-allowed opacity-70'}`}
-                >
-                  <Edit2 size={14} /> {unlocking ? 'Updating...' : 'Update Job Order'}
-                </button>
+                {isTerminal && (
+                  <button
+                    onClick={handleUpdateJobOrderAccess}
+                    disabled={!canReopen}
+                    title="Use a one-time void code to reopen this job order for editing"
+                    className={`px-4 py-2 rounded text-sm flex items-center gap-2 ${canReopen ? 'bg-bosch-blue text-white hover:opacity-90' : 'bg-bosch-blue/50 text-white cursor-not-allowed opacity-70'}`}
+                  >
+                    <Edit2 size={14} /> {unlocking ? 'Reopening...' : 'Reopen Job Order'}
+                  </button>
+                )}
+                {!isAdd && !isTerminal && (
+                  <button
+                    onClick={() => setShowDepositModal(true)}
+                    disabled={!id || !form.customerId}
+                    title={form.customerId ? 'Create a deposit for this job order' : 'Job order must have a customer to create a deposit'}
+                    className={`px-4 py-2 rounded text-sm flex items-center gap-2 ${id && form.customerId ? 'bg-amber-500 text-white hover:opacity-90' : 'bg-amber-200 text-amber-500 cursor-not-allowed'}`}
+                  >
+                    <DollarSign size={14} /> Create Deposit
+                  </button>
+                )}
                 <button
                   onClick={handleConvertToInvoice}
                   disabled={(!canConvertToInvoice && !linkedInvoiceId) || completing}
@@ -1308,23 +1342,17 @@ export default function ManageJobOrder() {
               <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
                 <div>
                   <label className="block text-sm font-medium text-slate-700">Status</label>
-                  <div className="mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2">
+                  <div className="mt-2 flex items-center gap-2 bg-slate-50 border rounded px-3 py-2">
                     <ShieldCheck className="text-slate-400 shrink-0" size={16} />
-                    <SearchableSelect
-                      options={statusOptions}
-                      value={String(form.status ?? '')}
-                      onChange={value => updateField('status', value)}
-                      placeholder="Select status..."
-                    />
+                    <span className="flex-1 text-sm text-slate-600">{currentStatus}</span>
                   </div>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-slate-700">Reference No. <span className="text-rose-600">*</span></label>
-                  <div className="mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2">
+                  <label className="block text-sm font-medium text-slate-700">Reference No.</label>
+                  <div className="mt-2 flex items-center gap-2 bg-slate-50 border rounded px-3 py-2">
                     <Hash className="text-slate-400 shrink-0" size={16} />
-                    <input value={form.referenceNo} onChange={e => updateField('referenceNo', e.target.value)} className="w-full bg-transparent outline-none text-sm" />
+                    <input value={form.referenceNo} readOnly className="w-full bg-transparent outline-none text-sm text-slate-500 cursor-default" />
                   </div>
-                  {errors.referenceNo && <div className="text-rose-600 text-sm mt-1">{errors.referenceNo}</div>}
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-slate-700">Transaction Date</label>
@@ -1714,13 +1742,23 @@ export default function ManageJobOrder() {
         </fieldset>
       </div>
 
+      <DepositModal
+        isOpen={showDepositModal}
+        jobOrderId={id ?? ''}
+        customerId={form.customerId}
+        isChangan={form.isChangan}
+        grandTotal={totalAmount}
+        onClose={() => setShowDepositModal(false)}
+        onSaved={() => setShowDepositModal(false)}
+      />
+
       <PinVerificationModal
         isOpen={showUnlockModal}
-        title="Access Code Required"
-        description="Enter a valid one-time 6-digit void code to unlock job order editing. The code expires automatically and cannot be used again."
-        label="Access Code"
+        title="Reopen Job Order"
+        description="Enter a valid one-time 6-digit void code to reopen this job order for editing. The code expires automatically and cannot be used again."
+        label="Void Code"
         digitAriaLabelPrefix="Code digit"
-        confirmLabel="Enable Editing"
+        confirmLabel="Reopen Job Order"
         cancelLabel="Cancel"
         loading={unlocking}
         onConfirm={confirmUnlockEditing}

@@ -24,6 +24,29 @@ const depositSelect = {
   UpdatedDateTime: true,
 } as const;
 
+const defaultDepositReference = "DEP0000001";
+
+function nextReferenceValue(latestRef: string) {
+  if (!latestRef) return defaultDepositReference;
+  const match = /^([A-Za-z]*)(\d+)$/.exec(latestRef);
+  if (!match) return latestRef;
+  const [, prefix, numericValue] = match;
+  const parsed = Number(numericValue);
+  if (!Number.isSafeInteger(parsed)) return latestRef;
+  return `${prefix}${String(parsed + 1).padStart(numericValue.length, "0")}`;
+}
+
+export async function getNextDepositReferenceNo() {
+  const latestRef = await prisma.deposit.findFirst({
+    orderBy: { Id: "desc" },
+    select: { ReferenceNo: true },
+  });
+  const referenceNo = nextReferenceValue(
+    latestRef?.ReferenceNo?.trim() ? latestRef.ReferenceNo.trim() : "",
+  );
+  return { referenceNo, ReferenceNo: referenceNo };
+}
+
 export async function listDeposits() {
   const rows = await prisma.deposit.findMany({
     orderBy: { Id: "asc" },

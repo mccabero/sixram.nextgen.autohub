@@ -195,8 +195,8 @@ export default function InvoiceTable({ items }: { items?: Item[] }){
                 <th className="px-5 py-3">Invoice Date</th>
                 <th className="px-5 py-3">Customer Name</th>
                 <th className="px-5 py-3">JO No</th>
-                <th className="px-5 py-3 text-right">Amount</th>
                 <th className="px-5 py-3 text-right">Deposit</th>
+                <th className="px-5 py-3 text-right">Amount</th>
                 <th className="px-5 py-3">Type</th>
                 <th className="px-5 py-3">Status</th>
                 <th className="px-5 py-3 text-right">
@@ -216,8 +216,8 @@ export default function InvoiceTable({ items }: { items?: Item[] }){
                   <td className="px-5 py-4 align-middle text-sm text-slate-600 dark:text-slate-300">{formatShortDate(r.invoiceDate)}</td>
                   <td className="px-5 py-4 align-middle text-sm font-semibold text-slate-900 dark:text-slate-100">{r.customerName}</td>
                   <td className="px-5 py-4 align-middle text-sm text-slate-600 dark:text-slate-300">{r.joNo}</td>
-                  <td className="px-5 py-4 align-middle text-sm text-right text-slate-900 dark:text-slate-100 font-semibold tabular-nums">{currency(r.amount)}</td>
                   <td className="px-5 py-4 align-middle text-sm text-right text-slate-600 dark:text-slate-300 tabular-nums">{currency(r.deposit)}</td>
+                  <td className="px-5 py-4 align-middle text-sm text-right text-slate-900 dark:text-slate-100 font-semibold tabular-nums">{currency(r.amount)}</td>
                   <td className="px-5 py-4 align-middle"><TypePill t={r.invoiceType} /></td>
                   <td className="px-5 py-4 align-middle"><StatusBadge status={r.status} /></td>
                   <td className="px-5 py-4 align-middle text-right">

@@ -74,6 +74,7 @@ type InvoiceOption = {
   jobOrderNo: string
   totalAmount: number
   vat12: number
+  depositAmount: number
   paidAmount: number
   balanceDue: number
   status: string
@@ -337,6 +338,7 @@ function normalizeInvoices(items: any[]): InvoiceOption[] {
     jobOrderNo: String(item.jobOrder ?? item.jobOrderNo ?? item.JobOrder ?? ''),
     totalAmount: Number(item.totalAmount ?? item.TotalAmount ?? 0) || 0,
     vat12: Number(item.vat12 ?? item.VAT12 ?? 0) || 0,
+    depositAmount: Number(item.depositAmount ?? item.DepositAmount ?? 0) || 0,
     paidAmount: Number(item.paidAmount ?? item.PaidAmount ?? 0) || 0,
     balanceDue: Math.max(0, Number(item.balanceDue ?? item.BalanceDue ?? 0) || 0),
     status: String(item.status ?? item.Status ?? ''),
@@ -459,7 +461,9 @@ export default function ManagePayment() {
           })
           setSavedPaymentBalance(Math.max(0, Number(payment.balance ?? payment.Balance ?? 0) || 0))
 
-          const normalizedDetails = details.map((detail: any) => {
+          const normalizedDetails = details
+            .filter((detail: any) => !Boolean(detail.isDeposit ?? detail.IsDeposit ?? false))
+            .map((detail: any) => {
             const row = createDetailRow(String(detail.invoiceId ?? detail.InvoiceId ?? ''))
             return {
               ...row,
@@ -948,6 +952,30 @@ export default function ManagePayment() {
       || status.name.toUpperCase().includes('PAID')
     )
 
+    // Payment fully covered by deposit — no payment detail rows exist, just update status
+    if (form.isFullyPaid && detailRows.length === 0 && !isAddMode && routeId) {
+      if (saving) return
+      if (typeof currentUserId !== 'number') {
+        showToast('Unable to identify the current user', 'error')
+        return
+      }
+      setSaving(true)
+      try {
+        await updatePayment(routeId, {
+          IsFullyPaid: true,
+          JobStatusId: Number(completedStatus?.id ?? form.jobStatusId),
+          UpdatedById: currentUserId,
+        })
+        showToast('Payment completed successfully', 'success')
+        navigate('/operations/payment')
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : 'Failed to complete payment', 'error')
+      } finally {
+        setSaving(false)
+      }
+      return
+    }
+
     await persistPayment({
       forceIsFullyPaid: true,
       forceJobStatusId: completedStatus?.id ?? form.jobStatusId,
@@ -975,6 +1003,12 @@ export default function ManagePayment() {
       {isReadOnly && (
         <div className="mt-3 rounded border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">
           This payment is completed and cannot be edited.
+        </div>
+      )}
+
+      {!isAddMode && form.isFullyPaid && detailRows.length === 0 && isOpenStatus && (
+        <div className="mt-3 rounded border border-sky-200 bg-sky-50 px-4 py-2 text-sm text-sky-800">
+          This payment is fully covered by a deposit. Click <strong>Complete Payment</strong> to finalize it.
         </div>
       )}
 
@@ -1140,6 +1174,7 @@ export default function ManagePayment() {
                   <th className="pb-2 font-medium pr-4">Invoice Date</th>
                   <th className="pb-2 font-medium pr-4">Due Date</th>
                   <th className="pb-2 font-medium pr-4">Job Order No.</th>
+                  <th className="pb-2 font-medium pr-4 text-right">Deposit</th>
                   <th className="pb-2 font-medium pr-4 text-right">Amount Due</th>
                   <th className="pb-2 font-medium pr-4 text-right">Paid</th>
                   <th className="pb-2 font-medium pr-4 text-right">Outstanding</th>
@@ -1148,7 +1183,7 @@ export default function ManagePayment() {
               <tbody>
                 {customerInvoices.length === 0 && (
                   <tr>
-                    <td colSpan={8} className="py-6 text-center text-slate-400">
+                    <td colSpan={9} className="py-6 text-center text-slate-400">
                       {form.customerId ? 'No open invoices found for this customer.' : 'Select a customer to load invoices.'}
                     </td>
                   </tr>
@@ -1164,6 +1199,9 @@ export default function ManagePayment() {
                       <td className="py-3 pr-4 text-slate-600">{invoice.invoiceDate || '-'}</td>
                       <td className="py-3 pr-4 text-slate-600">{invoice.dueDate || '-'}</td>
                       <td className="py-3 pr-4 text-slate-600">{invoice.jobOrderNo || '-'}</td>
+                      <td className="py-3 pr-4 text-right tabular-nums text-slate-600">
+                        {invoice.depositAmount > 0 ? formatMoney(invoice.depositAmount) : '-'}
+                      </td>
                       <td className="py-3 pr-4 text-right tabular-nums text-slate-600">
                         {formatMoney(Number(invoice.totalAmount || 0))}
                       </td>

@@ -40,6 +40,8 @@ const ManageAppointment = lazy(() => import('../pages/operations/ManageAppointme
 const Invoice = lazy(() => import('../pages/operations/Invoice'))
 const Payment = lazy(() => import('../pages/operations/Payment'))
 const ManagePayment = lazy(() => import('../pages/operations/ManagePayment'))
+const Deposit = lazy(() => import('../pages/operations/Deposit'))
+const ManageDeposit = lazy(() => import('../pages/operations/ManageDeposit'))
 const Expenses = lazy(() => import('../pages/operations/Expenses'))
 const ManageExpenses = lazy(() => import('../pages/operations/ManageExpenses'))
 const CameraEvents = lazy(() => import('../pages/administrators/CameraEvents'))
@@ -186,6 +188,9 @@ export default function AppRoutes() {
           <Route path="/operations/payment" element={<Payment />} />
           <Route path="/operations/payment/add" element={<ManagePayment />} />
           <Route path="/operations/payment/:id" element={<ManagePayment />} />
+          <Route path="/operations/deposit" element={<Deposit />} />
+          <Route path="/operations/deposit/add" element={<ManageDeposit />} />
+          <Route path="/operations/deposit/:id" element={<ManageDeposit />} />
           <Route path="/operations/expenses" element={<Expenses />} />
           <Route path="/operations/expenses/add" element={<ManageExpenses />} />
           <Route path="/operations/expenses/:id" element={<ManageExpenses />} />

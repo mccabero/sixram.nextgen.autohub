@@ -922,7 +922,10 @@ export default function ManageInvoice() {
       setLinkedPayment({ id: paymentId, referenceNo: result?.referenceNo ?? result?.ReferenceNo ?? '' })
 
       setForm((f: any) => ({ ...f, status: 'CONVERTED' }))
-      showToast('Payment record created successfully', 'success')
+      const msg = result?.fullyPaidByDeposit
+        ? 'Invoice fully settled by deposit — payment record created'
+        : 'Payment record created successfully'
+      showToast(msg, 'success')
       navigate(`/operations/payment/${paymentId}`, {
         state: {
           sourceInvoiceId: String(id),

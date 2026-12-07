@@ -15,6 +15,7 @@ export const navigationItems: NavItem[] = [
     { to: '/operations/jobs-board', label: 'Jobs Board', permissionKey: 'page.operations.jobs_board.view' },
     { to: '/operations/invoice', label: 'Invoice', permissionKey: 'page.operations.invoice.view' },
     { to: '/operations/payment', label: 'Payment', permissionKey: 'page.operations.payment.view' },
+    { to: '/operations/deposit', label: 'Deposit', permissionKey: 'page.operations.deposit.view' },
     { to: '/operations/expenses', label: 'Expenses', permissionKey: 'page.operations.expenses.view' },
   ] },
   { to: '/management', label: 'Management', icon: FileText, roles: ['ADMIN', 'STAFF'], permissionKey: 'page.management.view', children: [
@@ -59,6 +60,7 @@ export const childIconMap: Record<string, any> = {
   '/operations/jobs-board': Grid,
   '/operations/invoice': FileCheck,
   '/operations/payment': CreditCard,
+  '/operations/deposit': DollarSign,
   '/operations/expenses': FileText,
   '/administrators/camera-events': Activity,
   '/management/packages': FilePlus,

@@ -327,6 +327,12 @@ export const getExpenseById = (id: string) =>
 export const deleteExpense = (id: string | number) =>
   sendJson(`/api/operations/expenses/${id}`, 'DELETE')
 
+export const getNextDepositReferenceNo = () =>
+  sendJson('/api/operations/deposits/next-reference', 'GET')
+
+export const getDepositById = (id: string | number) =>
+  sendJson(`/api/operations/deposits/${id}`, 'GET')
+
 export const saveDeposit = (body: Record<string, unknown>) =>
   sendJson('/api/operations/deposits', 'POST', body)
 
