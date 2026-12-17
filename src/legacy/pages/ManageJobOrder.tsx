@@ -1316,7 +1316,7 @@ export default function ManageJobOrder() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           {[
             { label: 'Services', value: activeServiceCount, tone: 'bg-sky-50 text-sky-700 border-sky-100', icon: Wrench },
-            { label: 'Technicians', value: selectedTechnicianCount, tone: 'bg-violet-50 text-violet-700 border-violet-100', icon: User },
+            { label: 'Service Personnels', value: selectedTechnicianCount, tone: 'bg-violet-50 text-violet-700 border-violet-100', icon: User },
             { label: 'Job Order Total', value: fmt(totalAmount), tone: 'bg-amber-50 text-amber-700 border-amber-100', icon: DollarSign }
           ].map(card => (
             <div key={card.label} className={`rounded border px-4 py-3 ${card.tone}`}>
@@ -1489,7 +1489,7 @@ export default function ManageJobOrder() {
         <div className="bg-white rounded shadow-sm">
           <div className="rounded border">
             <div className="bg-gray-100 px-4 py-2 flex items-center justify-between rounded-t">
-              <div className="text-sm font-medium text-slate-700">Services / Labor</div>
+              <div className="text-sm font-medium text-slate-700">Services</div>
               {!isLockedForEditing && form.serviceGroupId && (
                 <button
                   onClick={() => { setShowBrowseModal(true); loadPackages() }}

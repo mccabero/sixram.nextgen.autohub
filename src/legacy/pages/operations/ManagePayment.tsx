@@ -1174,8 +1174,8 @@ export default function ManagePayment() {
                   <th className="pb-2 font-medium pr-4">Invoice Date</th>
                   <th className="pb-2 font-medium pr-4">Due Date</th>
                   <th className="pb-2 font-medium pr-4">Job Order No.</th>
-                  <th className="pb-2 font-medium pr-4 text-right">Deposit</th>
                   <th className="pb-2 font-medium pr-4 text-right">Amount Due</th>
+                  <th className="pb-2 font-medium pr-4 text-right">Deposit</th>
                   <th className="pb-2 font-medium pr-4 text-right">Paid</th>
                   <th className="pb-2 font-medium pr-4 text-right">Outstanding</th>
                 </tr>
@@ -1200,13 +1200,13 @@ export default function ManagePayment() {
                       <td className="py-3 pr-4 text-slate-600">{invoice.dueDate || '-'}</td>
                       <td className="py-3 pr-4 text-slate-600">{invoice.jobOrderNo || '-'}</td>
                       <td className="py-3 pr-4 text-right tabular-nums text-slate-600">
-                        {invoice.depositAmount > 0 ? formatMoney(invoice.depositAmount) : '-'}
-                      </td>
-                      <td className="py-3 pr-4 text-right tabular-nums text-slate-600">
                         {formatMoney(Number(invoice.totalAmount || 0))}
                       </td>
                       <td className="py-3 pr-4 text-right tabular-nums text-slate-600">
-                        {formatMoney(Number(invoice.paidAmount || 0))}
+                        {invoice.depositAmount > 0 ? formatMoney(invoice.depositAmount) : '-'}
+                      </td>
+                      <td className="py-3 pr-4 text-right tabular-nums text-slate-600">
+                        {formatMoney(Math.max(0, Number(invoice.paidAmount || 0) - Number(initialPaymentAmountByInvoice[invoice.id] ?? 0)))}
                       </td>
                       <td className="py-3 pr-4 text-right tabular-nums text-slate-800">
                         {formatMoney(getInvoiceOutstandingAmount(invoice.id))}

@@ -1,0 +1,3 @@
+ALTER TABLE "Customers" DROP COLUMN IF EXISTS "CompanyName";
+ALTER TABLE "Customers" DROP COLUMN IF EXISTS "CompanyAddress";
+ALTER TABLE "Customers" DROP COLUMN IF EXISTS "CompanyNo";

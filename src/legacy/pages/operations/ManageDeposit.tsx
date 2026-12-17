@@ -301,14 +301,15 @@ export default function ManageDeposit() {
                     onClear={() => updateField('jobStatusId', '')}
                     placeholder="Select status"
                     icon={<Tag size={16} />}
+                    disabled
                   />
                 </div>
 
                 <div>
                   <label className="block text-sm font-medium text-slate-700">Reference No.</label>
-                  <div className="mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2">
+                  <div className="mt-2 flex items-center gap-2 bg-gray-50 border rounded px-3 py-2">
                     <Hash className="text-slate-400 shrink-0" size={16} />
-                    <input placeholder="DEP000123" value={form.referenceNo} onChange={e => updateField('referenceNo', e.target.value)} className="w-full bg-transparent outline-none text-sm" />
+                    <input placeholder="DEP000123" value={form.referenceNo} readOnly className="w-full bg-transparent outline-none text-sm text-slate-500 cursor-not-allowed" />
                   </div>
                 </div>
 

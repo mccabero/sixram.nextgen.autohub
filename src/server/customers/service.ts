@@ -27,9 +27,6 @@ type CustomerRow = {
   Email: string | null;
   HomeAddress: string | null;
   Notes: string | null;
-  CompanyName: string | null;
-  CompanyAddress: string | null;
-  CompanyNo: string | null;
   IsActive: boolean;
   LaborDiscountRate: DecimalValue;
   ProductDiscountRate: DecimalValue;
@@ -54,9 +51,6 @@ export const customerSelect = {
   Email: true,
   HomeAddress: true,
   Notes: true,
-  CompanyName: true,
-  CompanyAddress: true,
-  CompanyNo: true,
   IsActive: true,
   LaborDiscountRate: true,
   ProductDiscountRate: true,
@@ -165,9 +159,6 @@ export async function createCustomer(body: JsonRecord, actorUserId: number) {
         HomeAddress:
           readString(body, "homeAddress", "HomeAddress", "address") ?? null,
         Notes: readString(body, "notes", "Notes"),
-        CompanyName: readString(body, "companyName", "CompanyName"),
-        CompanyAddress: readString(body, "companyAddress", "CompanyAddress"),
-        CompanyNo: readString(body, "companyNo", "CompanyNo"),
         IsActive: readBoolean(body, "isActive", "IsActive") ?? false,
         LaborDiscountRate:
           readDecimal(body, "laborDiscountRate", "LaborDiscountRate") ?? 0,
@@ -238,16 +229,6 @@ export async function updateCustomer(
     "address",
   );
   setIfPresent(data, "Notes", body, readString, "notes", "Notes");
-  setIfPresent(data, "CompanyName", body, readString, "companyName", "CompanyName");
-  setIfPresent(
-    data,
-    "CompanyAddress",
-    body,
-    readString,
-    "companyAddress",
-    "CompanyAddress",
-  );
-  setIfPresent(data, "CompanyNo", body, readString, "companyNo", "CompanyNo");
   setIfPresent(data, "IsActive", body, readBoolean, "isActive", "IsActive");
   setIfPresent(
     data,
@@ -309,9 +290,6 @@ export function mapCustomer(row: CustomerRow) {
     email: row.Email,
     homeAddress: row.HomeAddress,
     notes: row.Notes,
-    companyName: row.CompanyName,
-    companyAddress: row.CompanyAddress,
-    companyNo: row.CompanyNo,
     isActive: row.IsActive,
     laborDiscountRate: row.LaborDiscountRate,
     productDiscountRate: row.ProductDiscountRate,

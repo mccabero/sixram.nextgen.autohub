@@ -7,11 +7,15 @@ import { getJobOrder } from "@/server/operations/job-orders";
 import { getPayment } from "@/server/operations/payments";
 import {
   renderAvailmentHtml,
+  renderDailySalesHtml,
   renderInspectionHtml,
+  renderMonthlySalesSummaryHtml,
   type AvailmentPrintData,
+  type DailySalesPrintData,
   type InspectionChecklistGroup,
   type InspectionPrintData,
   type InspectionRecommendation,
+  type MonthlySalesPrintData,
   type PrintPage,
   type PrintTable,
   type ReportCompany,
@@ -103,76 +107,33 @@ export async function buildDailySalesJson(searchParams: URLSearchParams) {
 }
 
 export async function buildDailySalesPrintPage(searchParams: URLSearchParams) {
-  const report = await buildDailySalesReport(searchParams);
+  const [report, companies] = await Promise.all([
+    buildDailySalesReport(searchParams),
+    getCompanies(),
+  ]);
+
+  const collected = report.paymentBreakdown.reduce((s, item) => s + item.amount, 0);
+  const transactionCount = report.rows.filter((r) => r.date !== null).length;
+  const reportDate = report.range.startDate.toLocaleDateString("en-US", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+
+  const data: DailySalesPrintData = {
+    companies,
+    reportDate,
+    rows: report.rows,
+    totals: report.totals,
+    paymentBreakdown: report.paymentBreakdown,
+    transactionCount,
+    collected,
+  };
 
   return {
-    filename: `daily-sales-${formatCompactDate(report.range.startDate)}-${formatCompactDate(report.range.endDate)}.html`,
-    page: {
-      title: "Daily Sales Report",
-      subtitle: dateCoverage(report.range),
-      companies: await getCompanies(),
-      summaries: [
-        {
-          title: "Column Totals",
-          items: [
-            { label: "Service Amount", value: report.totals.serviceAmount },
-            { label: "Discount", value: report.totals.discount },
-            { label: "Selling Price", value: report.totals.sellingPrice },
-            { label: "Grand Total", value: report.totals.grandTotal },
-            { label: "Deposit", value: report.totals.deposit },
-          ],
-        },
-        {
-          title: "Payment Breakdown",
-          items: report.paymentBreakdown.map((item) => ({
-            label: item.label,
-            value: item.amount,
-          })),
-        },
-      ],
-      tables: [
-        {
-          columns: [
-            "Date",
-            "Customer",
-            "Vehicle",
-            "Particulars",
-            "Service Amount",
-            "Discount",
-            "Selling Price",
-            "Total",
-            "Invoice Ref. No.",
-            "Mode of Payment",
-          ],
-          rows: report.rows.map((row) =>
-            row.emphasize
-              ? [
-                  "__section",
-                  [
-                    row.date ? formatDisplayDate(row.date) : "",
-                    row.customerName,
-                    row.vehicleSummary,
-                    row.particulars,
-                  ]
-                    .filter(Boolean)
-                    .join(" | "),
-                ]
-              : [
-                  row.date,
-                  row.customerName,
-                  row.vehicleSummary,
-                  row.particulars,
-                  row.serviceAmount,
-                  row.discount,
-                  row.sellingPrice,
-                  row.total,
-                  row.invoiceRefNo,
-                  row.modeOfPayment,
-                ],
-          ),
-        },
-      ],
-    } satisfies PrintPage,
+    filename: `daily-sales-${formatCompactDate(report.range.startDate)}.html`,
+    html: renderDailySalesHtml(data),
   };
 }
 
@@ -180,73 +141,39 @@ export async function buildMonthlySalesSummaryPrintPage(
   searchParams: URLSearchParams,
 ) {
   const range = parseReportDateRange(searchParams);
-  const report = await buildMonthlySalesSummaryReport(range);
+  const [report, companies] = await Promise.all([
+    buildMonthlySalesSummaryReport(range),
+    getCompanies(),
+  ]);
+
+  const fmtLong = (d: Date) =>
+    d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+
+  const bestDay = report.rows.reduce<(typeof report.rows)[0] | null>(
+    (best, row) => (row.sales > (best?.sales ?? 0) ? row : best),
+    null,
+  );
+
+  const data: MonthlySalesPrintData = {
+    companies,
+    startDate: fmtLong(range.startDate),
+    endDate: fmtLong(range.endDate),
+    rows: report.rows,
+    totals: report.totals,
+    daysActive: report.rows.length,
+    bestDayAmount: bestDay?.sales ?? 0,
+    bestDayLabel: bestDay
+      ? bestDay.date.toLocaleDateString("en-US", {
+          weekday: "short",
+          month: "short",
+          day: "numeric",
+        })
+      : "—",
+  };
 
   return {
     filename: `monthly-sales-summary-${formatCompactDate(range.startDate)}-${formatCompactDate(range.endDate)}.html`,
-    page: {
-      title: "Monthly Sales Summary",
-      subtitle: dateCoverage(range),
-      companies: await getCompanies(),
-      summaries: [
-        {
-          title: "Totals",
-          items: [
-            { label: "Sales", value: report.totals.sales },
-            { label: "Cash", value: report.totals.cash },
-            { label: "Local Credit Card", value: report.totals.localCreditCard },
-            { label: "Maya", value: report.totals.maya },
-            { label: "GCash", value: report.totals.gCash },
-            { label: "Bank Transfer", value: report.totals.bankTransfer },
-            { label: "Local Debit Card", value: report.totals.localDebitCard },
-            { label: "E-Sales", value: report.totals.es },
-            { label: "Discount", value: report.totals.discount },
-          ],
-        },
-      ],
-      tables: [
-        {
-          columns: [
-            "Date",
-            "Sales",
-            "Cash",
-            "Local Credit Card",
-            "Maya",
-            "GCash",
-            "Bank Transfer",
-            "Local Debit Card",
-            "E-Sales",
-            "Discount",
-          ],
-          rows: report.rows.map((row) => [
-            row.date,
-            row.sales,
-            row.cash,
-            row.localCreditCard,
-            row.maya,
-            row.gCash,
-            row.bankTransfer,
-            row.localDebitCard,
-            row.es,
-            row.discount,
-          ]),
-          footer: [
-            [
-              "Total",
-              report.totals.sales,
-              report.totals.cash,
-              report.totals.localCreditCard,
-              report.totals.maya,
-              report.totals.gCash,
-              report.totals.bankTransfer,
-              report.totals.localDebitCard,
-              report.totals.es,
-              report.totals.discount,
-            ],
-          ],
-        },
-      ],
-    } satisfies PrintPage,
+    html: renderMonthlySalesSummaryHtml(data),
   };
 }
 
@@ -481,7 +408,6 @@ async function buildDailySalesReport(searchParams: URLSearchParams) {
         select: {
           FirstName: true,
           LastName: true,
-          CompanyName: true,
         },
       },
       JobStatus: {
@@ -1095,7 +1021,7 @@ async function buildEstimatePrintPage(id: number) {
     estimate.customerId
       ? prisma.customer.findUnique({
           where: { Id: estimate.customerId },
-          select: { MobileNumber: true, Email: true, HomeAddress: true, CompanyAddress: true },
+          select: { MobileNumber: true, Email: true, HomeAddress: true },
         })
       : Promise.resolve(null),
   ]);
@@ -1109,7 +1035,7 @@ async function buildEstimatePrintPage(id: number) {
     customerName: customerName(estimate.customer),
     customerMobile: customerExtra?.MobileNumber ?? "",
     customerEmail: customerExtra?.Email ?? "",
-    customerAddress: customerExtra?.HomeAddress ?? customerExtra?.CompanyAddress ?? "",
+    customerAddress: customerExtra?.HomeAddress ?? "",
     vehicleMake: estimate.vehicle?.vehicleModel?.vehicleMake?.name ?? "",
     vehicleModel: estimate.vehicle?.vehicleModel?.name ?? "",
     plateNo: estimate.vehicle?.plateNo ?? "",
@@ -1994,15 +1920,12 @@ function customerName(
         FirstName?: string | null;
         lastName?: string | null;
         LastName?: string | null;
-        companyName?: string | null;
-        CompanyName?: string | null;
       }
     | null,
 ) {
   const firstName = customer?.firstName ?? customer?.FirstName ?? "";
   const lastName = customer?.lastName ?? customer?.LastName ?? "";
-  const companyName = customer?.companyName ?? customer?.CompanyName ?? "";
-  return `${firstName} ${lastName}`.trim() || companyName.trim();
+  return `${firstName} ${lastName}`.trim();
 }
 
 function userName(

@@ -124,7 +124,6 @@ const jobOrderDetailSelect = {
       Id: true,
       FirstName: true,
       LastName: true,
-      CompanyName: true,
     },
   },
   AdvisorUser: {
@@ -428,7 +427,6 @@ export async function getJobOrder(id: number) {
           id: row.Customer.Id,
           firstName: row.Customer.FirstName ?? "",
           lastName: row.Customer.LastName ?? "",
-          companyName: row.Customer.CompanyName ?? "",
         }
       : null,
     advisorUser: mapUser(row.AdvisorUser),

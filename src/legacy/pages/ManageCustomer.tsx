@@ -5,7 +5,7 @@ import VehicleListTable from '../components/tables/VehicleListTable'
 import CustomerEstimateTable from '../components/tables/CustomerEstimateTable'
 import CustomerJobOrderTable from '../components/tables/CustomerJobOrderTable'
 import CustomerInvoiceTable from '../components/tables/CustomerInvoiceTable'
-import { ChevronDown, ChevronUp, User, Hash, Calendar, Mail, Phone, Percent, Building, MapPin, FileText } from 'lucide-react'
+import { ChevronDown, ChevronUp, User, Hash, Calendar, Mail, Phone, Percent, MapPin, FileText } from 'lucide-react'
 import { fetchCustomerById, updateCustomerById, createCustomer } from '../services/customerService'
 import { useToast } from '../contexts/toast'
 import ConfirmModal from '../components/ui/ConfirmModal'
@@ -64,9 +64,6 @@ export default function ManageCustomer(){
     email: '',
     mobile: '',
     homeAddress: '',
-    companyName: '',
-    companyNo: '',
-    companyAddress: '',
     laborDiscount: '0',
     productDiscount: '0',
     isVatExcept: false,
@@ -169,8 +166,6 @@ export default function ManageCustomer(){
           email: src?.email ?? src?.emailAddress ?? src?.email_address ?? f.email,
           mobile: src?.mobile ?? src?.mobileNumber ?? src?.mobile_number ?? f.mobile,
           homeAddress: src?.address ?? src?.homeAddress ?? src?.home_address ?? f.homeAddress,
-          companyName: src?.companyName ?? src?.company_name ?? src?.company ?? f.companyName,
-          companyAddress: src?.companyAddress ?? src?.company_address ?? f.companyAddress,
           laborDiscount: toRateStr(
             src?.laborDiscountRate ?? src?.laborDiscount ?? src?.LaborDiscountRate ??
             src?.labor_discount ?? src?.LabourDiscountRate ?? src?.labourDiscountRate ??
@@ -180,7 +175,6 @@ export default function ManageCustomer(){
             src?.productDiscountRate ?? src?.productDiscount ?? src?.ProductDiscountRate ??
             src?.product_discount ?? src?.productDiscountRage ?? 0
           ),
-          companyNo: src?.CompanyNo ?? src?.companyNo ?? src?.CompanyContactNumber ?? src?.companyContact ?? src?.companyContactNumber ?? src?.company_contact ?? src?.companyNumber ?? f.companyNo,
           isVatExcept: typeof src?.isVatExcept !== 'undefined' ? Boolean(src.isVatExcept) : (typeof src?.is_vat_except !== 'undefined' ? Boolean(src.is_vat_except) : f.isVatExcept),
           isWithholdingAllowed: typeof src?.isWithholdingAllowed !== 'undefined' ? Boolean(src.isWithholdingAllowed) : (typeof src?.is_withholding_allowed !== 'undefined' ? Boolean(src.is_withholding_allowed) : f.isWithholdingAllowed),
           isChangan: typeof src?.isChangan !== 'undefined' ? Boolean(src.isChangan) : (typeof src?.is_changan !== 'undefined' ? Boolean(src.is_changan) : f.isChangan),
@@ -249,9 +243,6 @@ setErrors(e)
           email: form.email ?? null,
           homeAddress: form.homeAddress ?? null,
           notes: form.notes ?? null,
-          companyName: form.companyName ?? null,
-          companyAddress: form.companyAddress ?? null,
-          companyNo: form.companyNo ?? null,
           isActive: !!form.isActive,
           laborDiscountRate: (form.laborDiscount !== '' && form.laborDiscount != null) ? Number(form.laborDiscount) : 0,
           productDiscountRate: (form.productDiscount !== '' && form.productDiscount != null) ? Number(form.productDiscount) : 0,
@@ -294,9 +285,6 @@ setErrors(e)
         email: form.email ?? null,
         homeAddress: form.homeAddress ?? null,
         notes: form.notes ?? null,
-        companyName: form.companyName ?? null,
-        companyAddress: form.companyAddress ?? null,
-        companyNo: form.companyNo ?? null,
         isActive: !!form.isActive,
         laborDiscountRate: (form.laborDiscount !== '' && form.laborDiscount != null) ? Number(form.laborDiscount) : 0,
         productDiscountRate: (form.productDiscount !== '' && form.productDiscount != null) ? Number(form.productDiscount) : 0,
@@ -467,31 +455,6 @@ setErrors(e)
                         <div className="mt-2 flex items-start gap-2 bg-white border rounded px-3 py-2">
                           <MapPin className="text-slate-400 shrink-0 mt-0.5" size={16} />
                           <textarea placeholder="House no., street, barangay, city" value={form.homeAddress} onChange={e => updateField('homeAddress', e.target.value)} className="w-full bg-transparent outline-none text-sm resize-none h-20" />
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                          <label className="block text-sm font-medium text-slate-700">Company Name</label>
-                          <div className="mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2">
-                            <Building className="text-slate-400 shrink-0" size={16} />
-                            <input placeholder="Company name (optional)" value={form.companyName} onChange={e => updateField('companyName', e.target.value)} className="w-full bg-transparent outline-none text-sm" />
-                          </div>
-                        </div>
-                        <div>
-                          <label className="block text-sm font-medium text-slate-700">Company Contact Number</label>
-                          <div className="mt-2 flex items-center gap-2 bg-white border rounded px-3 py-2">
-                            <Phone className="text-slate-400 shrink-0" size={16} />
-                            <input placeholder="(02) 1234-5678" value={form.companyNo} onChange={e => updateField('companyNo', e.target.value)} className="w-full bg-transparent outline-none text-sm" />
-                          </div>
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="block text-sm font-medium text-slate-700">Company Address</label>
-                        <div className="mt-2 flex items-start gap-2 bg-white border rounded px-3 py-2">
-                          <MapPin className="text-slate-400 shrink-0 mt-0.5" size={16} />
-                          <textarea placeholder="Company address" value={form.companyAddress} onChange={e => updateField('companyAddress', e.target.value)} className="w-full bg-transparent outline-none text-sm resize-none h-20" />
                         </div>
                       </div>
                     </div>

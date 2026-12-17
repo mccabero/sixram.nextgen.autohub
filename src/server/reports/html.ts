@@ -1063,3 +1063,734 @@ export function renderInspectionHtml(data: InspectionPrintData): string {
 </body>
 </html>`;
 }
+
+// ─── Daily Sales Report renderer ─────────────────────────────────────────────
+
+export type DailySalesReportRow = {
+  date: Date | null;
+  customerName: string;
+  vehicleSummary: string;
+  particulars: string;
+  serviceAmount: number | null;
+  discount: number | null;
+  sellingPrice: number | null;
+  total: number | null;
+  invoiceRefNo: string;
+  modeOfPayment: string;
+  emphasize: boolean;
+};
+
+export type DailySalesPrintData = {
+  companies: ReportCompany[];
+  reportDate: string;
+  rows: DailySalesReportRow[];
+  totals: {
+    serviceAmount: number;
+    discount: number;
+    sellingPrice: number;
+    grandTotal: number;
+    deposit: number;
+  };
+  paymentBreakdown: Array<{ label: string; amount: number }>;
+  transactionCount: number;
+  collected: number;
+};
+
+export function renderDailySalesHtml(data: DailySalesPrintData): string {
+  const companies = normalizeCompanies(data.companies);
+  const co1 = companies[0];
+  const co2 = companies[1];
+
+  const P = "&#x20B1;";
+  const fv = (s: string) => escapeHtml(s || "");
+  const fmtN = (n: number) => escapeHtml(formatNumber(n));
+  const fmtNz = (n: number | null | undefined) =>
+    n == null || n === 0 ? "" : escapeHtml(formatNumber(n));
+
+  const printedAt = new Date().toLocaleString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  const coLogo = (co: ReportCompany) =>
+    co.logoUrl
+      ? `<img src="${escapeHtml(co.logoUrl)}" alt="${fv(co.name)}" class="co-logo" onerror="this.style.display='none'" />`
+      : "";
+
+  const coContactLine = (co: ReportCompany) => {
+    const parts = [co.mobileNumber, co.email].filter(Boolean);
+    return parts.length > 0
+      ? `<div class="co-inf">${parts.map(fv).join("&nbsp;|&nbsp;")}</div>`
+      : "";
+  };
+
+  // Build table rows
+  let invoiceIdx = 0;
+  const tableRows: string[] = [];
+  for (const row of data.rows) {
+    if (row.emphasize) {
+      invoiceIdx++;
+      const label = [
+        row.date
+          ? row.date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+          : "",
+        row.customerName,
+        row.vehicleSummary,
+        row.particulars,
+      ]
+        .filter(Boolean)
+        .join("  •  ");
+      tableRows.push(
+        `<tr class="sec-row"><td colspan="11">${escapeHtml(label)}</td></tr>`,
+      );
+      continue;
+    }
+    const isNewInvoice = row.date !== null;
+    if (isNewInvoice) invoiceIdx++;
+    const cls = invoiceIdx % 2 === 0 ? "row-b" : "row-a";
+    const dateStr = row.date
+      ? row.date.toLocaleDateString("en-US", { month: "short", day: "numeric" })
+      : "";
+    tableRows.push(
+      `<tr class="${cls}">
+        <td class="tc mono">${isNewInvoice ? invoiceIdx : ""}</td>
+        <td class="nowrap">${escapeHtml(dateStr)}</td>
+        <td>${fv(row.customerName)}</td>
+        <td class="vehicle">${fv(row.vehicleSummary)}</td>
+        <td>${fv(row.particulars)}</td>
+        <td class="num">${fmtNz(row.serviceAmount)}</td>
+        <td class="num">${fmtNz(row.discount)}</td>
+        <td class="num">${fmtNz(row.sellingPrice)}</td>
+        <td class="num bold">${fmtNz(row.total)}</td>
+        <td class="mono ref">${fv(row.invoiceRefNo)}</td>
+        <td>${fv(row.modeOfPayment)}</td>
+      </tr>`,
+    );
+  }
+
+  const hasData = data.rows.some((r) => !r.emphasize);
+
+  const payCards = data.paymentBreakdown
+    .map(
+      (item) =>
+        `<div class="pay-card">
+          <div class="pay-lbl">${fv(item.label)}</div>
+          <div class="pay-amt">${P}&nbsp;${fmtN(item.amount)}</div>
+        </div>`,
+    )
+    .join("");
+
+  return `<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Daily Sales Report — ${fv(data.reportDate)}</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --primary: #0f4c81;
+      --primary-dk: #0a3660;
+      --primary-lt: #dbeafe;
+      --accent: #0284c7;
+      --text: #1e293b;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --soft: #f8fafc;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #e2e8f0;
+      color: var(--text);
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 10.5px;
+      line-height: 1.4;
+    }
+    .page {
+      width: min(1300px, calc(100% - 24px));
+      margin: 20px auto;
+      background: white;
+      border: 1px solid var(--line);
+    }
+    /* Header */
+    .hdr {
+      background: var(--primary-dk);
+      color: white;
+      padding: 14px 20px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 16px;
+    }
+    .co-side { font-size: 9.5px; line-height: 1.6; }
+    .co-side.r { text-align: right; }
+    .co-logo { max-height: 46px; max-width: 110px; object-fit: contain; display: block; margin-bottom: 3px; }
+    .co-side.r .co-logo { margin-left: auto; }
+    .co-nm { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .co-inf { opacity: 0.78; font-size: 9px; }
+    .hdr-ctr { text-align: center; }
+    .hdr-title { font-size: 20px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap; }
+    .hdr-sub { font-size: 11px; opacity: 0.82; margin-top: 4px; }
+    /* KPI strip */
+    .kpi-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-bottom: 2px solid var(--primary);
+    }
+    .kpi { padding: 12px 16px; border-right: 1px solid var(--line); }
+    .kpi:last-child { border-right: none; }
+    .kpi-lbl { font-size: 9px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); margin-bottom: 3px; }
+    .kpi-val { font-size: 20px; font-weight: 700; color: var(--primary); font-variant-numeric: tabular-nums; }
+    .kpi-hint { font-size: 9px; color: var(--muted); margin-top: 2px; }
+    /* Body */
+    .body { padding: 14px 18px; }
+    /* Table */
+    table { width: 100%; border-collapse: collapse; font-size: 10px; }
+    caption { text-align: left; font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); padding-bottom: 5px; }
+    th {
+      background: var(--primary-dk);
+      color: white;
+      padding: 6px 7px;
+      text-align: left;
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+      border: 1px solid var(--primary-dk);
+    }
+    td { border: 1px solid var(--line); padding: 5px 7px; vertical-align: top; }
+    .row-a td { background: white; }
+    .row-b td { background: #f1f5f9; }
+    tfoot td { background: var(--primary); color: white; font-weight: 700; border-color: var(--primary); }
+    .sec-row td {
+      background: var(--primary-lt) !important;
+      color: var(--primary-dk);
+      font-weight: 700;
+      border-color: #bfdbfe !important;
+      font-size: 10px;
+    }
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .tc { text-align: center; }
+    .bold { font-weight: 700; }
+    .mono { font-family: monospace; font-size: 9.5px; }
+    .ref { color: var(--muted); }
+    .nowrap { white-space: nowrap; }
+    .vehicle { max-width: 110px; }
+    .empty-row td { text-align: center; color: var(--muted); padding: 20px; }
+    /* Payment breakdown */
+    .s-hdr {
+      font-size: 9.5px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--muted);
+      border-bottom: 1px solid var(--line); padding-bottom: 4px; margin: 14px 0 8px;
+    }
+    .pay-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 7px; }
+    .pay-card {
+      border: 1px solid var(--line);
+      border-left: 3px solid var(--accent);
+      padding: 8px 10px;
+      background: var(--soft);
+      border-radius: 2px;
+    }
+    .pay-card.deposit { border-left-color: var(--primary); }
+    .pay-card.grand { border-left-color: #22c55e; background: #f0fdf4; }
+    .pay-card.grand .pay-amt { color: #15803d; }
+    .pay-lbl { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 3px; }
+    .pay-amt { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    /* Footer */
+    .rpt-footer {
+      border-top: 1px solid var(--line);
+      padding: 7px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 8.5px;
+      color: var(--muted);
+      background: var(--soft);
+    }
+    @media print {
+      @page { size: A3 landscape; margin: 8mm 10mm; }
+      body { background: white; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .page { width: 100%; max-width: none; margin: 0; border: 0; }
+      tr { page-break-inside: avoid; }
+      .sec-row { page-break-after: avoid; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <header class="hdr">
+    <div class="co-side">
+      ${coLogo(co1)}
+      <div class="co-nm">${fv(co1.name)}</div>
+      ${co1.address ? `<div class="co-inf">${fv(co1.address)}</div>` : ""}
+      ${coContactLine(co1)}
+      ${co1.tin ? `<div class="co-inf">TIN: ${fv(co1.tin)}</div>` : ""}
+    </div>
+    <div class="hdr-ctr">
+      <div class="hdr-title">Daily Sales Report</div>
+      <div class="hdr-sub">${fv(data.reportDate)}</div>
+    </div>
+    <div class="co-side r">
+      ${coLogo(co2)}
+      ${co2.name ? `<div class="co-nm">${fv(co2.name)}</div>` : ""}
+      ${co2.address ? `<div class="co-inf">${fv(co2.address)}</div>` : ""}
+      ${coContactLine(co2)}
+    </div>
+  </header>
+
+  <div class="kpi-bar">
+    <div class="kpi">
+      <div class="kpi-lbl">Total Transactions</div>
+      <div class="kpi-val">${data.transactionCount}</div>
+      <div class="kpi-hint">invoices processed today</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">Gross Sales</div>
+      <div class="kpi-val">${P}&nbsp;${fmtN(data.totals.serviceAmount)}</div>
+      <div class="kpi-hint">before discounts</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">Total Discount</div>
+      <div class="kpi-val">${P}&nbsp;${fmtN(data.totals.discount)}</div>
+      <div class="kpi-hint">discounts applied</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">Net Collected</div>
+      <div class="kpi-val">${P}&nbsp;${fmtN(data.collected)}</div>
+      <div class="kpi-hint">actual payments received</div>
+    </div>
+  </div>
+
+  <div class="body">
+    <table>
+      <caption>Transaction Details — ${fv(data.reportDate)}</caption>
+      <thead>
+        <tr>
+          <th style="width:28px">#</th>
+          <th style="width:65px">Date</th>
+          <th>Customer</th>
+          <th style="width:110px">Vehicle</th>
+          <th>Particulars</th>
+          <th style="width:88px; text-align:right">Svc. Amount</th>
+          <th style="width:72px; text-align:right">Discount</th>
+          <th style="width:88px; text-align:right">Selling Price</th>
+          <th style="width:78px; text-align:right">Total</th>
+          <th style="width:88px">Invoice No.</th>
+          <th style="width:88px">Payment Mode</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${tableRows.length > 0
+          ? tableRows.join("")
+          : `<tr class="empty-row"><td colspan="11">No transactions recorded for this date.</td></tr>`}
+      </tbody>
+      ${hasData
+        ? `<tfoot>
+          <tr>
+            <td colspan="5" style="text-align:right; letter-spacing:0.05em; font-size:9px">COLUMN TOTALS</td>
+            <td class="num">${fmtN(data.totals.serviceAmount)}</td>
+            <td class="num">${fmtN(data.totals.discount)}</td>
+            <td class="num">${fmtN(data.totals.sellingPrice)}</td>
+            <td class="num">${fmtN(data.totals.grandTotal)}</td>
+            <td colspan="2"></td>
+          </tr>
+        </tfoot>`
+        : ""}
+    </table>
+
+    ${data.paymentBreakdown.length > 0 || data.totals.deposit > 0
+      ? `<div class="s-hdr">Payment Breakdown</div>
+        <div class="pay-grid">
+          ${payCards}
+          ${data.totals.deposit > 0
+            ? `<div class="pay-card deposit">
+                <div class="pay-lbl">Deposit Applied</div>
+                <div class="pay-amt">${P}&nbsp;${fmtN(data.totals.deposit)}</div>
+              </div>`
+            : ""}
+          <div class="pay-card grand">
+            <div class="pay-lbl">Grand Total (Invoiced)</div>
+            <div class="pay-amt">${P}&nbsp;${fmtN(data.totals.grandTotal)}</div>
+          </div>
+        </div>`
+      : ""}
+  </div>
+
+  <footer class="rpt-footer">
+    <span>Daily Sales Report &nbsp;&bull;&nbsp; ${fv(data.reportDate)}</span>
+    <span>Printed: ${escapeHtml(printedAt)}</span>
+  </footer>
+
+</div>
+</body>
+</html>`;
+}
+
+// ─── Monthly Sales Summary renderer ──────────────────────────────────────────
+
+export type MonthlySalesRow = {
+  date: Date;
+  sales: number;
+  cash: number;
+  localCreditCard: number;
+  maya: number;
+  gCash: number;
+  bankTransfer: number;
+  localDebitCard: number;
+  es: number;
+  discount: number;
+};
+
+export type MonthlySalesPrintData = {
+  companies: ReportCompany[];
+  startDate: string;
+  endDate: string;
+  rows: MonthlySalesRow[];
+  totals: {
+    sales: number;
+    cash: number;
+    localCreditCard: number;
+    maya: number;
+    gCash: number;
+    bankTransfer: number;
+    localDebitCard: number;
+    es: number;
+    discount: number;
+  };
+  daysActive: number;
+  bestDayAmount: number;
+  bestDayLabel: string;
+};
+
+export function renderMonthlySalesSummaryHtml(data: MonthlySalesPrintData): string {
+  const companies = normalizeCompanies(data.companies);
+  const co1 = companies[0];
+  const co2 = companies[1];
+
+  const P = "&#x20B1;";
+  const fv = (s: string) => escapeHtml(s || "");
+  const fmtN = (n: number) => escapeHtml(formatNumber(n));
+  const fmtNz = (n: number) => (n === 0 ? "" : escapeHtml(formatNumber(n)));
+
+  const printedAt = new Date().toLocaleString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  const coLogo = (co: ReportCompany) =>
+    co.logoUrl
+      ? `<img src="${escapeHtml(co.logoUrl)}" alt="${fv(co.name)}" class="co-logo" onerror="this.style.display='none'" />`
+      : "";
+
+  const coContactLine = (co: ReportCompany) => {
+    const parts = [co.mobileNumber, co.email].filter(Boolean);
+    return parts.length > 0
+      ? `<div class="co-inf">${parts.map(fv).join("&nbsp;|&nbsp;")}</div>`
+      : "";
+  };
+
+  const netRevenue = data.totals.sales - data.totals.discount;
+
+  const fmtRowDate = (d: Date) =>
+    d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
+
+  // Table rows
+  const tableRows = data.rows
+    .map(
+      (row, i) =>
+        `<tr class="${i % 2 === 0 ? "row-a" : "row-b"}">
+          <td class="nowrap">${escapeHtml(fmtRowDate(row.date))}</td>
+          <td class="num bold">${fmtN(row.sales)}</td>
+          <td class="num">${fmtNz(row.cash)}</td>
+          <td class="num">${fmtNz(row.localCreditCard)}</td>
+          <td class="num">${fmtNz(row.maya)}</td>
+          <td class="num">${fmtNz(row.gCash)}</td>
+          <td class="num">${fmtNz(row.bankTransfer)}</td>
+          <td class="num">${fmtNz(row.localDebitCard)}</td>
+          <td class="num">${fmtNz(row.es)}</td>
+          <td class="num disc">${fmtNz(row.discount)}</td>
+        </tr>`,
+    )
+    .join("");
+
+  // Payment channel mix (only channels with data)
+  type ChannelDef = { label: string; amount: number; color: string };
+  const channels: ChannelDef[] = [
+    { label: "Cash", amount: data.totals.cash, color: "#22c55e" },
+    { label: "Credit Card", amount: data.totals.localCreditCard, color: "#3b82f6" },
+    { label: "Maya", amount: data.totals.maya, color: "#a855f7" },
+    { label: "GCash", amount: data.totals.gCash, color: "#06b6d4" },
+    { label: "Bank Transfer", amount: data.totals.bankTransfer, color: "#f59e0b" },
+    { label: "Debit Card", amount: data.totals.localDebitCard, color: "#6366f1" },
+    { label: "E-Sales", amount: data.totals.es, color: "#ef4444" },
+  ].filter((ch) => ch.amount > 0);
+
+  const baseForPct = Math.max(netRevenue, 0.01);
+  const channelCards = channels
+    .map((ch) => {
+      const pct = Math.min(100, (ch.amount / baseForPct) * 100);
+      return `<div class="ch-card">
+        <div class="ch-top">
+          <span class="ch-lbl">${escapeHtml(ch.label)}</span>
+          <span class="ch-pct">${pct.toFixed(1)}%</span>
+        </div>
+        <div class="ch-amt">${P}&nbsp;${fmtN(ch.amount)}</div>
+        <div class="ch-bar-bg">
+          <div class="ch-bar" style="width:${pct.toFixed(1)}%;background:${ch.color}"></div>
+        </div>
+      </div>`;
+    })
+    .join("");
+
+  const periodLabel =
+    data.startDate === data.endDate
+      ? fv(data.startDate)
+      : `${fv(data.startDate)} &mdash; ${fv(data.endDate)}`;
+
+  return `<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Monthly Sales Summary</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --primary: #0f4c81;
+      --primary-dk: #0a3660;
+      --text: #1e293b;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --soft: #f8fafc;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: #e2e8f0;
+      color: var(--text);
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 10.5px;
+      line-height: 1.4;
+    }
+    .page {
+      width: min(1120px, calc(100% - 24px));
+      margin: 20px auto;
+      background: white;
+      border: 1px solid var(--line);
+    }
+    /* Header */
+    .hdr {
+      background: var(--primary-dk);
+      color: white;
+      padding: 14px 20px;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 16px;
+    }
+    .co-side { font-size: 9.5px; line-height: 1.6; }
+    .co-side.r { text-align: right; }
+    .co-logo { max-height: 46px; max-width: 110px; object-fit: contain; display: block; margin-bottom: 3px; }
+    .co-side.r .co-logo { margin-left: auto; }
+    .co-nm { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+    .co-inf { opacity: 0.78; font-size: 9px; }
+    .hdr-ctr { text-align: center; }
+    .hdr-title { font-size: 20px; font-weight: 900; text-transform: uppercase; letter-spacing: 0.08em; white-space: nowrap; }
+    .hdr-sub { font-size: 11px; opacity: 0.82; margin-top: 4px; }
+    /* KPI strip */
+    .kpi-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-bottom: 2px solid var(--primary);
+    }
+    .kpi { padding: 12px 16px; border-right: 1px solid var(--line); }
+    .kpi:last-child { border-right: none; }
+    .kpi-lbl { font-size: 9px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); margin-bottom: 3px; }
+    .kpi-val { font-size: 20px; font-weight: 700; color: var(--primary); font-variant-numeric: tabular-nums; }
+    .kpi-hint { font-size: 9px; color: var(--muted); margin-top: 2px; }
+    /* Body */
+    .body { padding: 14px 18px; }
+    /* Table */
+    table { width: 100%; border-collapse: collapse; font-size: 10px; }
+    caption { text-align: left; font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); padding-bottom: 5px; }
+    th {
+      background: var(--primary-dk);
+      color: white;
+      padding: 6px 7px;
+      text-align: right;
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+      border: 1px solid var(--primary-dk);
+    }
+    th:first-child { text-align: left; }
+    td { border: 1px solid var(--line); padding: 5px 7px; vertical-align: top; }
+    .row-a td { background: white; }
+    .row-b td { background: #f1f5f9; }
+    tfoot td {
+      background: var(--primary);
+      color: white;
+      font-weight: 700;
+      border-color: var(--primary);
+      text-align: right;
+    }
+    tfoot td:first-child { text-align: left; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .bold { font-weight: 700; }
+    .nowrap { white-space: nowrap; }
+    .disc { color: #dc2626; }
+    .empty-row td { text-align: center; color: var(--muted); padding: 20px; }
+    /* Channel mix */
+    .s-hdr {
+      font-size: 9.5px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--muted);
+      border-bottom: 1px solid var(--line); padding-bottom: 4px; margin: 14px 0 8px;
+    }
+    .ch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 8px; }
+    .ch-card { border: 1px solid var(--line); padding: 8px 10px; border-radius: 2px; background: var(--soft); }
+    .ch-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 2px; }
+    .ch-lbl { font-size: 9.5px; font-weight: 700; color: var(--text); }
+    .ch-pct { font-size: 9px; color: var(--muted); font-weight: 600; }
+    .ch-amt { font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; margin-bottom: 5px; }
+    .ch-bar-bg { height: 5px; background: var(--line); border-radius: 3px; overflow: hidden; }
+    .ch-bar { height: 100%; border-radius: 3px; }
+    /* Best day callout */
+    .best-day {
+      margin-top: 12px; padding: 10px 14px;
+      border: 1px solid var(--line); border-left: 3px solid var(--primary);
+      background: var(--soft); border-radius: 2px; font-size: 10.5px;
+    }
+    /* Footer */
+    .rpt-footer {
+      border-top: 1px solid var(--line);
+      padding: 7px 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 8.5px;
+      color: var(--muted);
+      background: var(--soft);
+    }
+    @media print {
+      @page { size: A4 landscape; margin: 8mm 10mm; }
+      body { background: white; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .page { width: 100%; max-width: none; margin: 0; border: 0; }
+      tr { page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <header class="hdr">
+    <div class="co-side">
+      ${coLogo(co1)}
+      <div class="co-nm">${fv(co1.name)}</div>
+      ${co1.address ? `<div class="co-inf">${fv(co1.address)}</div>` : ""}
+      ${coContactLine(co1)}
+      ${co1.tin ? `<div class="co-inf">TIN: ${fv(co1.tin)}</div>` : ""}
+    </div>
+    <div class="hdr-ctr">
+      <div class="hdr-title">Monthly Sales Summary</div>
+      <div class="hdr-sub">${periodLabel}</div>
+    </div>
+    <div class="co-side r">
+      ${coLogo(co2)}
+      ${co2.name ? `<div class="co-nm">${fv(co2.name)}</div>` : ""}
+      ${co2.address ? `<div class="co-inf">${fv(co2.address)}</div>` : ""}
+      ${coContactLine(co2)}
+    </div>
+  </header>
+
+  <div class="kpi-bar">
+    <div class="kpi">
+      <div class="kpi-lbl">Days w/ Sales</div>
+      <div class="kpi-val">${data.daysActive}</div>
+      <div class="kpi-hint">active days in period</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">Gross Sales</div>
+      <div class="kpi-val">${P}&nbsp;${fmtN(data.totals.sales)}</div>
+      <div class="kpi-hint">before discounts</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">Total Discount</div>
+      <div class="kpi-val">${P}&nbsp;${fmtN(data.totals.discount)}</div>
+      <div class="kpi-hint">discounts applied</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-lbl">Net Revenue</div>
+      <div class="kpi-val">${P}&nbsp;${fmtN(netRevenue)}</div>
+      <div class="kpi-hint">after discounts</div>
+    </div>
+  </div>
+
+  <div class="body">
+    <table>
+      <caption>Daily Breakdown</caption>
+      <thead>
+        <tr>
+          <th style="width:90px; text-align:left">Date</th>
+          <th style="width:88px">Sales</th>
+          <th style="width:72px">Cash</th>
+          <th style="width:84px">Credit Card</th>
+          <th style="width:72px">Maya</th>
+          <th style="width:72px">GCash</th>
+          <th style="width:88px">Bank Transfer</th>
+          <th style="width:72px">Debit Card</th>
+          <th style="width:68px">E-Sales</th>
+          <th style="width:72px">Discount</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${tableRows || `<tr class="empty-row"><td colspan="10">No data for the selected period.</td></tr>`}
+      </tbody>
+      ${data.rows.length > 0
+        ? `<tfoot>
+          <tr>
+            <td>TOTAL</td>
+            <td>${fmtN(data.totals.sales)}</td>
+            <td>${fmtNz(data.totals.cash)}</td>
+            <td>${fmtNz(data.totals.localCreditCard)}</td>
+            <td>${fmtNz(data.totals.maya)}</td>
+            <td>${fmtNz(data.totals.gCash)}</td>
+            <td>${fmtNz(data.totals.bankTransfer)}</td>
+            <td>${fmtNz(data.totals.localDebitCard)}</td>
+            <td>${fmtNz(data.totals.es)}</td>
+            <td>${fmtNz(data.totals.discount)}</td>
+          </tr>
+        </tfoot>`
+        : ""}
+    </table>
+
+    ${channels.length > 0
+      ? `<div class="s-hdr">Payment Channel Mix</div>
+        <div class="ch-grid">${channelCards}</div>`
+      : ""}
+
+    ${data.bestDayAmount > 0
+      ? `<div class="best-day">
+          <strong>Best Sales Day:</strong>&nbsp;
+          ${fv(data.bestDayLabel)} &nbsp;&mdash;&nbsp; ${P}&nbsp;${fmtN(data.bestDayAmount)}
+        </div>`
+      : ""}
+  </div>
+
+  <footer class="rpt-footer">
+    <span>Monthly Sales Summary &nbsp;&bull;&nbsp; ${periodLabel}</span>
+    <span>Printed: ${escapeHtml(printedAt)}</span>
+  </footer>
+
+</div>
+</body>
+</html>`;
+}

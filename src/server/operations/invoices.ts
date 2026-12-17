@@ -74,11 +74,8 @@ const invoiceDetailSelect = {
       Id: true,
       FirstName: true,
       LastName: true,
-      CompanyName: true,
       HomeAddress: true,
-      CompanyAddress: true,
       MobileNumber: true,
-      CompanyNo: true,
     },
   },
   AdvisorUser: {
@@ -344,11 +341,8 @@ export async function getInvoice(id: number) {
           id: row.Customer.Id,
           firstName: row.Customer.FirstName ?? "",
           lastName: row.Customer.LastName ?? "",
-          companyName: row.Customer.CompanyName ?? "",
           homeAddress: row.Customer.HomeAddress ?? "",
-          companyAddress: row.Customer.CompanyAddress ?? "",
           mobileNumber: row.Customer.MobileNumber ?? "",
-          companyNo: row.Customer.CompanyNo ?? "",
         }
       : null,
     advisorUser: mapUser(row.AdvisorUser),

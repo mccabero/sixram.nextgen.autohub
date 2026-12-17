@@ -1576,7 +1576,7 @@ export default function ManageEstimate() {
         <div className="grid grid-cols-2 xl:grid-cols-3 gap-3">
           {[
             { label: 'Services', value: activeServiceCount, tone: 'bg-sky-50 text-sky-700 border-sky-100', icon: Wrench },
-            { label: 'Detailers', value: selectedTechnicianCount, tone: 'bg-violet-50 text-violet-700 border-violet-100', icon: User },
+            { label: 'Service Personnel', value: selectedTechnicianCount, tone: 'bg-violet-50 text-violet-700 border-violet-100', icon: User },
             { label: 'Availment Total', value: fmt(totalAmount), tone: 'bg-amber-50 text-amber-700 border-amber-100', icon: DollarSign }
           ].map(card => (
             <div key={card.label} className={`rounded border px-4 py-3 ${card.tone}`}>
@@ -2127,7 +2127,7 @@ export default function ManageEstimate() {
                               <div className="min-w-0">
                                 <div className="text-sm font-medium text-slate-800 truncate">{s.name}</div>
                                 {s.description && <div className="mt-0.5 text-[11px] text-slate-400 leading-tight line-clamp-2">{s.description}</div>}
-                                <div className="mt-1 text-xs text-slate-500 tabular-nums">{fmt(Number(s.standardRate ?? s.rate ?? 0))} / {Number(s.standardHours ?? 1)} hr{Number(s.standardHours ?? 1) !== 1 ? 's' : ''}</div>
+                                <div className="mt-1 text-xs font-semibold text-sky-700 tabular-nums">{fmt(Number(s.standardRate ?? s.rate ?? 0))}</div>
                               </div>
                               <div className={`shrink-0 mt-0.5 w-4 h-4 rounded border flex items-center justify-center ${selected ? 'bg-sky-600 border-sky-600' : 'border-slate-300 bg-white'}`}>
                                 {selected && <Check size={10} className="text-white" />}
@@ -2174,10 +2174,9 @@ export default function ManageEstimate() {
                           >
                             <div className="flex items-start justify-between gap-2">
                               <div className="min-w-0">
-                                <div className="text-xs text-slate-400 font-mono">{p.code ?? p.id}</div>
                                 <div className="text-sm font-medium text-slate-800 truncate">{p.name ?? p.title}</div>
                                 {(p.summary ?? p.description ?? p.subtitle) && <div className="mt-0.5 text-[11px] text-slate-400 leading-tight line-clamp-2">{p.summary ?? p.description ?? p.subtitle}</div>}
-                                <div className="mt-1 text-xs text-slate-500 tabular-nums">{fmt(getPackageAmount(p))}</div>
+                                <div className="mt-1 text-xs font-semibold text-sky-700 tabular-nums">{fmt(getPackageAmount(p))}</div>
                               </div>
                               <div className={`shrink-0 mt-0.5 w-4 h-4 rounded-full border flex items-center justify-center ${selected ? 'bg-sky-600 border-sky-600' : 'border-slate-300 bg-white'}`}>
                                 {selected && <Check size={10} className="text-white" />}

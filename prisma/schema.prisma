@@ -79,9 +79,6 @@ model Customer {
   Email                  String?   @db.VarChar(100)
   HomeAddress            String?   @db.Text
   Notes                  String?   @db.Text
-  CompanyName            String?   @db.Text
-  CompanyAddress         String?   @db.Text
-  CompanyNo              String?   @db.VarChar(50)
   IsActive               Boolean
   LaborDiscountRate      Decimal   @db.Decimal(18, 2)
   ProductDiscountRate    Decimal   @db.Decimal(18, 2)
